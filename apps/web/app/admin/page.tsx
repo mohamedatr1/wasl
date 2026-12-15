@@ -5,7 +5,7 @@ import { api, firstSuccess, qs, toPage } from "@/lib/api";
 import { formatDate, formatMoneyMinor, idOf, pickNum, pickStr, type AnyRecord } from "@/lib/format";
 import { useAsync } from "@/lib/hooks";
 import { AnalyticsView } from "@/components/AnalyticsView";
-import { Card, ErrorBanner, PageHeader, SkeletonCard, StatusBadge, btnGhost } from "@/components/ui";
+import { Card, ErrorBanner, PageHeader, SkeletonCard, StatusBadge, btnGhost, tableCls, tableScrollCls } from "@/components/ui";
 
 export default function AdminOverviewPage() {
   const analytics = useAsync(() => api.get<unknown>("/admin/analytics/summary"), []);
@@ -26,7 +26,7 @@ export default function AdminOverviewPage() {
     <div>
       <PageHeader
         title="Platform overview"
-        description="Operational figures reported by the administration analytics API."
+        description="Marketplace orders, revenue and catalog activity at a glance."
         actions={
           <Link href="/admin/analytics" className={btnGhost}>
             Full analytics →
@@ -41,7 +41,7 @@ export default function AdminOverviewPage() {
       ) : analytics.error ? (
         <ErrorBanner error={analytics.error} onRetry={analytics.reload} title="Analytics unavailable" />
       ) : (
-        <AnalyticsView data={analytics.data} title="Platform at a glance" />
+        <AnalyticsView data={analytics.data} variant="admin" title="Platform at a glance" />
       )}
 
       <Card className="mt-6 overflow-hidden">
@@ -63,8 +63,8 @@ export default function AdminOverviewPage() {
           ) : (orders.data?.items ?? []).length === 0 ? (
             <p className="text-sm text-ink-soft">No orders have been placed yet.</p>
           ) : (
-            <div className="thin-scroll overflow-x-auto">
-              <table className="w-full min-w-[560px] text-left text-sm">
+            <div className={tableScrollCls}>
+              <table className={`${tableCls} min-w-[560px]`}>
                 <thead>
                   <tr className="border-b border-line text-xs tracking-wide text-ink-soft uppercase">
                     <th scope="col" className="pb-2 pr-3 font-semibold">Order</th>

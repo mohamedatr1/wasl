@@ -9,6 +9,7 @@ import {
   Card,
   EmptyState,
   ErrorBanner,
+  MediaImg,
   PageHeader,
   Pagination,
   StatusBadge,
@@ -17,6 +18,9 @@ import {
   btnSmall,
   inputCls,
   labelCls,
+  selectCls,
+  tableCls,
+  tableScrollCls,
 } from "@/components/ui";
 
 function variantStock(p: AnyRecord): number | undefined {
@@ -79,7 +83,7 @@ export default function SellerProductsPage() {
       <div className="mb-4 flex flex-wrap items-end gap-3">
         <div className="min-w-[220px] flex-1">
           <label htmlFor="product-search" className={labelCls}>
-            Search this page
+            Search
           </label>
           <input
             id="product-search"
@@ -93,13 +97,12 @@ export default function SellerProductsPage() {
           <label htmlFor="product-status" className={labelCls}>
             Status
           </label>
-          <select id="product-status" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className={inputCls}>
+          <select id="product-status" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className={selectCls}>
             <option value="">All statuses</option>
             <option value="published">Published</option>
             <option value="draft">Draft</option>
-            <option value="pending_review">Pending review</option>
+            <option value="moderation">Moderation</option>
             <option value="suspended">Suspended</option>
-            <option value="archived">Archived</option>
           </select>
         </div>
       </div>
@@ -124,14 +127,14 @@ export default function SellerProductsPage() {
             }
           />
         ) : (
-          <div className="thin-scroll overflow-x-auto">
-            <table className="w-full min-w-[720px] text-left text-sm">
+          <div className={tableScrollCls}>
+            <table className={`${tableCls} min-w-[720px]`}>
               <thead>
                 <tr className="border-b border-line text-xs tracking-wide text-ink-soft uppercase">
                   <th scope="col" className="pb-2 pr-3 font-semibold">Product</th>
                   <th scope="col" className="pb-2 pr-3 font-semibold">SKU</th>
                   <th scope="col" className="pb-2 pr-3 font-semibold">Status</th>
-                  <th scope="col" className="pb-2 pr-3 font-semibold text-right">From</th>
+                  <th scope="col" className="pb-2 pr-3 font-semibold text-right">Price from</th>
                   <th scope="col" className="pb-2 pr-3 font-semibold text-right">Stock</th>
                   <th scope="col" className="pb-2 font-semibold text-right">Actions</th>
                 </tr>
@@ -139,10 +142,16 @@ export default function SellerProductsPage() {
               <tbody>
                 {items.map((p, i) => {
                   const stock = variantStock(p);
+                  const title = localized(p, "title") || localized(p, "name") || "Untitled";
+                  const media = Array.isArray(p.media) ? (p.media as AnyRecord[]) : [];
+                  const thumb = media.length ? pickStr(media[0], ["url", "image_url", "src"]) : pickStr(p, ["image_url", "thumbnail_url"]);
                   return (
                     <tr key={idOf(p) || i} className="border-b border-line/60 last:border-0 hover:bg-cream/50">
                       <td className="py-2.5 pr-3 font-medium text-ink">
-                        {localized(p, "title") || localized(p, "name") || "Untitled"}
+                        <Link href={`/seller/products/${idOf(p)}/edit`} className="flex items-center gap-3 hover:text-forest">
+                          <MediaImg src={thumb || undefined} alt={title} fallbackLabel={title} className="h-10 w-10 shrink-0 rounded-lg border border-line object-cover text-xs" />
+                          <span className="min-w-0">{title}</span>
+                        </Link>
                       </td>
                       <td className="py-2.5 pr-3 text-ink-soft">{pickStr(p, ["sku"]) || "—"}</td>
                       <td className="py-2.5 pr-3">

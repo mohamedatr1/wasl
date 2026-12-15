@@ -6,20 +6,34 @@ import { formatDate, idOf, localized, pickNum, pickStr, truncate, type AnyRecord
 import { useAsync } from "@/lib/hooks";
 import {
   Card,
+  ConfirmDialog,
   EmptyState,
   ErrorBanner,
   PageHeader,
   Pagination,
   Spinner,
+  Stars,
   StatusBadge,
   TableSkeleton,
+  btnDanger,
   btnSmall,
+  tableCls,
+  tableScrollCls,
 } from "@/components/ui";
+
+type ReviewAction = "approve" | "hide" | "delete";
+
+function reviewStatus(r: AnyRecord): string {
+  const s = pickStr(r, ["status", "moderation_status"]);
+  if (s) return s;
+  return r.is_visible === false ? "hidden" : "visible";
+}
 
 export default function AdminReviewsPage() {
   const [page, setPage] = useState(1);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<ApiError | null>(null);
+  const [pending, setPending] = useState<{ review: AnyRecord; action: ReviewAction } | null>(null);
   const limit = 20;
 
   const { data, loading, error, reload } = useAsync(
@@ -27,10 +41,10 @@ export default function AdminReviewsPage() {
     [page],
   );
 
-  async function moderate(review: AnyRecord, action: "approve" | "hide" | "delete") {
+  async function confirmModerate() {
+    if (!pending) return;
+    const { review, action } = pending;
     const id = idOf(review);
-    if (action === "delete" && !window.confirm("Delete this review permanently?")) return;
-    if (action !== "delete" && !window.confirm(`${action === "approve" ? "Approve" : "Hide"} this review?`)) return;
     setBusyId(id);
     setActionError(null);
     try {
@@ -44,9 +58,11 @@ export default function AdminReviewsPage() {
           () => api.patch(`/admin/reviews/${id}`, { status, is_visible: action === "approve" }),
         ]);
       }
+      setPending(null);
       reload();
     } catch (e) {
       setActionError(e instanceof ApiError ? e : new ApiError("Review moderation failed"));
+      setPending(null);
     } finally {
       setBusyId(null);
     }
@@ -71,8 +87,8 @@ export default function AdminReviewsPage() {
         ) : (data?.items ?? []).length === 0 ? (
           <EmptyState title="No reviews to moderate" description="Reviews submitted by customers will appear here." />
         ) : (
-          <div className="thin-scroll overflow-x-auto">
-            <table className="w-full min-w-[760px] text-left text-sm">
+          <div className={tableScrollCls}>
+            <table className={`${tableCls} min-w-[760px]}`}>
               <thead>
                 <tr className="border-b border-line text-xs tracking-wide text-ink-soft uppercase">
                   <th scope="col" className="pb-2 pr-3 font-semibold">Product / author</th>
@@ -86,6 +102,8 @@ export default function AdminReviewsPage() {
                   const id = idOf(r) || String(i);
                   const product = (r.product ?? {}) as AnyRecord;
                   const rating = pickNum(r, ["rating", "stars", "score"]);
+                  const status = reviewStatus(r);
+                  const busy = busyId === id;
                   return (
                     <tr key={id} className="border-b border-line/60 align-top last:border-0 hover:bg-cream/50">
                       <td className="py-2.5 pr-3">
@@ -97,19 +115,30 @@ export default function AdminReviewsPage() {
                         </span>
                       </td>
                       <td className="max-w-md py-2.5 pr-3 text-ink">
-                        {rating !== undefined ? <span className="mb-0.5 block text-xs font-semibold text-terra">{rating}/5 ★</span> : null}
+                        <span className="mb-0.5 block">
+                          <Stars rating={rating} />
+                        </span>
                         {truncate(pickStr(r, ["comment", "body", "text", "content"]), 220) || "—"}
                       </td>
-                      <td className="py-2.5 pr-3"><StatusBadge status={pickStr(r, ["status", "moderation_status"]) || (r.is_visible === false ? "hidden" : "visible")} /></td>
+                      <td className="py-2.5 pr-3"><StatusBadge status={status} /></td>
                       <td className="py-2.5 whitespace-nowrap">
                         <span className="flex justify-end gap-1.5">
-                          <button type="button" className={btnSmall} disabled={busyId === id} onClick={() => void moderate(r, "approve")}>
-                            {busyId === id ? <Spinner label="" /> : "Approve"}
-                          </button>
-                          <button type="button" className={`${btnSmall} hover:border-terra hover:text-terra-dark`} disabled={busyId === id} onClick={() => void moderate(r, "hide")}>
-                            Hide
-                          </button>
-                          <button type="button" className={`${btnSmall} hover:border-danger hover:text-danger`} disabled={busyId === id} onClick={() => void moderate(r, "delete")}>
+                          {status !== "approved" ? (
+                            <button type="button" className={btnSmall} disabled={busy} onClick={() => setPending({ review: r, action: "approve" })}>
+                              {busy ? <Spinner label="" /> : "Approve"}
+                            </button>
+                          ) : null}
+                          {status !== "hidden" ? (
+                            <button
+                              type="button"
+                              className="inline-flex items-center justify-center gap-1.5 rounded-md border border-terra/50 bg-white px-2.5 py-1.5 text-xs font-semibold text-terra-dark transition hover:bg-terra-soft disabled:cursor-not-allowed disabled:opacity-50"
+                              disabled={busy}
+                              onClick={() => setPending({ review: r, action: "hide" })}
+                            >
+                              Hide
+                            </button>
+                          ) : null}
+                          <button type="button" className={btnDanger} disabled={busy} onClick={() => setPending({ review: r, action: "delete" })}>
                             Delete
                           </button>
                         </span>
@@ -124,6 +153,31 @@ export default function AdminReviewsPage() {
       </Card>
 
       {data && !error ? <Pagination page={data.page} total={data.total} limit={data.limit} onPage={setPage} /> : null}
+
+      <ConfirmDialog
+        open={pending !== null}
+        title={
+          pending?.action === "approve"
+            ? "Approve this review?"
+            : pending?.action === "hide"
+              ? "Hide this review?"
+              : "Delete this review?"
+        }
+        description={
+          pending?.action === "approve"
+            ? "The review will be visible on the product page."
+            : pending?.action === "hide"
+              ? "The review will be hidden from shoppers but kept on record."
+              : "The review will be permanently deleted. This cannot be undone."
+        }
+        confirmLabel={
+          pending?.action === "approve" ? "Approve review" : pending?.action === "hide" ? "Hide review" : "Delete review"
+        }
+        danger={pending?.action === "delete"}
+        busy={busyId !== null}
+        onConfirm={() => void confirmModerate()}
+        onCancel={() => setPending(null)}
+      />
     </div>
   );
 }

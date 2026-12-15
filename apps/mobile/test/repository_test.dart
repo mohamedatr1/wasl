@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
@@ -179,6 +180,190 @@ void main() {
     expect(seenAuthOnRetry, 'Bearer new-access');
     expect(storage.access, 'new-access');
     expect(storage.refresh, 'new-refresh');
+  });
+
+  test('wishlist uses /wishlist/items routes with numeric product_id',
+      () async {
+    final FakeAdapter adapter = FakeAdapter((RequestOptions options) {
+      return Response<dynamic>(
+        requestOptions: options,
+        statusCode: 201,
+        data: <String, dynamic>{'id': 1, 'product_id': 128},
+      );
+    });
+    final WishlistRepository repo =
+        WishlistRepository(_client(adapter, FakeTokenStorage()));
+
+    await repo.add('128');
+    expect(adapter.requests.last.path, contains('/wishlist/items'));
+    expect(adapter.requests.last.method, 'POST');
+    expect((adapter.requests.last.data as Map)['product_id'], 128);
+
+    await repo.remove('128');
+    expect(adapter.requests.last.method, 'DELETE');
+    expect(adapter.requests.last.path, contains('/wishlist/items/128'));
+  });
+
+  test('cart add sends numeric variant_id with no fallback routes', () async {
+    int calls = 0;
+    final FakeAdapter adapter = FakeAdapter((RequestOptions options) {
+      calls++;
+      return Response<dynamic>(
+        requestOptions: options,
+        statusCode: 404,
+        data: <String, dynamic>{
+          'error': <String, String>{
+            'code': 'variant_not_found',
+            'message': 'missing',
+          },
+        },
+      );
+    });
+    final CartRepository repo =
+        CartRepository(_client(adapter, FakeTokenStorage()));
+
+    await expectLater(
+      repo.addItem('128', variantId: '286'),
+      throwsA(predicate<dynamic>((dynamic e) => e.toString().contains('variant_not_found'))),
+    );
+    expect(calls, 1); // no POST /cart fallback attempt
+    final Map data = adapter.requests.single.data as Map;
+    expect(data['product_id'], 128);
+    expect(data['variant_id'], 286);
+  });
+
+  test('register sends full_name (backend RegisterIn)', () async {
+    final FakeAdapter adapter = FakeAdapter((RequestOptions options) {
+      return Response<dynamic>(
+        requestOptions: options,
+        statusCode: 201,
+        data: <String, dynamic>{
+          'access_token': 'a',
+          'refresh_token': 'r',
+          'user': <String, dynamic>{
+            'id': 77,
+            'email': 'a@b.dz',
+            'full_name': 'Amine Benali',
+          },
+        },
+      );
+    });
+    final AuthRepository repo =
+        AuthRepository(_client(adapter, FakeTokenStorage()));
+
+    await repo.register('Amine Benali', 'a@b.dz', 'password123');
+    final Map data = adapter.requests.single.data as Map;
+    expect(adapter.requests.single.path, contains('/auth/register'));
+    expect(data['full_name'], 'Amine Benali');
+    expect(data.containsKey('name'), isFalse);
+    expect(repo.lastUser?.name, 'Amine Benali');
+  });
+
+  test('address create sends address_line + clean wilaya + wilaya_code',
+      () async {
+    final FakeAdapter adapter = FakeAdapter((RequestOptions options) {
+      return Response<dynamic>(
+        requestOptions: options,
+        statusCode: 201,
+        data: <String, dynamic>{
+          'id': 3,
+          'full_name': 'Amine Benali',
+          'phone': '0550123456',
+          'wilaya': 'Alger',
+          'wilaya_code': '16',
+          'commune': 'Alger Centre',
+          'address_line': '1 Rue Didouche Mourad',
+          'is_default': false,
+        },
+      );
+    });
+    final UserRepository repo =
+        UserRepository(_client(adapter, FakeTokenStorage()));
+
+    await repo.createAddress(const Address(
+      fullName: 'Amine Benali',
+      phone: '0550123456',
+      wilaya: '16 – Alger',
+      commune: 'Alger Centre',
+      line1: '1 Rue Didouche Mourad',
+    ));
+    final Map data = adapter.requests.single.data as Map;
+    expect(data['address_line'], '1 Rue Didouche Mourad');
+    expect(data.containsKey('address_line1'), isFalse);
+    expect(data['wilaya'], 'Alger');
+    expect(data['wilaya_code'], '16');
+  });
+
+  test('checkout parses orders[0] from the checkout envelope', () async {
+    final dynamic fixture = jsonDecode(
+        File('test/fixtures/checkout_response.json').readAsStringSync());
+    final FakeAdapter adapter = FakeAdapter((RequestOptions options) {
+      return Response<dynamic>(
+        requestOptions: options,
+        statusCode: 201,
+        data: fixture,
+      );
+    });
+    final CheckoutRepository repo =
+        CheckoutRepository(_client(adapter, FakeTokenStorage()));
+
+    final Order order = await repo.placeOrder(
+      idempotencyKey: 'idem-1',
+      addressId: '3',
+      deliveryMethod: 'standard',
+      paymentMethod: 'cod',
+    );
+    expect(order.id, '9001');
+    expect(order.number, 'VOR-9001');
+    expect(order.items.single.name, 'Indoor Herb Garden Kit');
+    final Map data = adapter.requests.single.data as Map;
+    expect(data['address_id'], 3);
+    expect(data['idempotency_key'], 'idem-1');
+    expect(adapter.requests.single.path, contains('/checkout'));
+  });
+
+  test('notification prefs map UI keys to backend keys via PUT', () async {
+    final FakeAdapter adapter = FakeAdapter((RequestOptions options) {
+      return Response<dynamic>(
+        requestOptions: options,
+        statusCode: 200,
+        data: <String, dynamic>{},
+      );
+    });
+    final UserRepository repo =
+        UserRepository(_client(adapter, FakeTokenStorage()));
+
+    await repo.saveNotificationPreferences(<String, bool>{
+      'orders': false,
+      'offers': true,
+      'price_alerts': true,
+      'stock_alerts': false,
+      'email': true,
+      'push': false,
+    });
+    expect(adapter.requests.single.method, 'PUT');
+    final Map data = adapter.requests.single.data as Map;
+    expect(data['order_updates'], isFalse);
+    expect(data['marketing'], isTrue);
+    expect(data['email_enabled'], isTrue);
+    expect(data['push_enabled'], isFalse);
+    expect(data.containsKey('orders'), isFalse);
+  });
+
+  test('markRead uses PATCH /notifications/{id}/read only', () async {
+    final FakeAdapter adapter = FakeAdapter((RequestOptions options) {
+      return Response<dynamic>(
+        requestOptions: options,
+        statusCode: 200,
+        data: <String, dynamic>{'id': 9, 'is_read': true},
+      );
+    });
+    final UserRepository repo =
+        UserRepository(_client(adapter, FakeTokenStorage()));
+
+    await repo.markRead('9');
+    expect(adapter.requests.single.method, 'PATCH');
+    expect(adapter.requests.single.path, contains('/notifications/9/read'));
   });
 
   test('error envelope maps to ApiFailure code/message', () async {

@@ -4,8 +4,10 @@ import { useState } from "react";
 import { api, firstSuccess, qs, toPage, ApiError } from "@/lib/api";
 import { formatDate, formatMoneyMinor, idOf, localized, pickNum, pickStr, type AnyRecord } from "@/lib/format";
 import { useAsync } from "@/lib/hooks";
+import { CANONICAL_ORDER_STATUSES, normalizeOrderStatus, validTransitions } from "@/lib/orderStatus";
 import {
   Card,
+  ConfirmDialog,
   EmptyState,
   ErrorBanner,
   PageHeader,
@@ -13,22 +15,13 @@ import {
   Spinner,
   StatusBadge,
   TableSkeleton,
-  btnPrimary,
   btnSmall,
-  inputCls,
+  selectCls,
+  selectSmCls,
+  tableCls,
+  tableScrollCls,
   labelCls,
 } from "@/components/ui";
-
-const FULFILLMENT_STATUSES = [
-  "pending",
-  "confirmed",
-  "preparing",
-  "prepared",
-  "shipped",
-  "out_for_delivery",
-  "delivered",
-  "cancelled",
-];
 
 function orderItems(o: AnyRecord): AnyRecord[] {
   const raw = o.items ?? o.order_items ?? o.lines;
@@ -52,6 +45,7 @@ export default function SellerOrdersPage() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<ApiError | null>(null);
   const [savedId, setSavedId] = useState<string | null>(null);
+  const [pendingUpdate, setPendingUpdate] = useState<{ order: AnyRecord; next: string } | null>(null);
   const limit = 20;
 
   const { data, loading, error, reload } = useAsync(
@@ -67,20 +61,31 @@ export default function SellerOrdersPage() {
     [page, status],
   );
 
-  async function updateStatus(order: AnyRecord) {
+  function requestStatusUpdate(order: AnyRecord) {
     const id = idOf(order);
-    const next = draftStatus[id] || pickStr(order, ["fulfillment_status", "status"]);
+    const current = pickStr(order, ["fulfillment_status", "status"]);
+    const targets = validTransitions(current);
+    const drafted = draftStatus[id] ? normalizeOrderStatus(draftStatus[id]) : "";
+    const next = targets.includes(drafted) ? drafted : targets[0];
     if (!next) return;
-    if (!window.confirm(`Update order ${pickStr(order, ["order_number", "reference"]) || id.slice(0, 8)} to “${next.replace(/_/g, " ")}”?`)) return;
+    setPendingUpdate({ order, next });
+  }
+
+  async function confirmStatusUpdate() {
+    if (!pendingUpdate) return;
+    const { order, next } = pendingUpdate;
+    const id = idOf(order);
     setBusyId(id);
     setActionError(null);
     setSavedId(null);
     try {
       await api.patch(`/seller/orders/${id}/status`, { status: next, fulfillment_status: next });
       setSavedId(id);
+      setPendingUpdate(null);
       reload();
     } catch (e) {
       setActionError(e instanceof ApiError ? e : new ApiError("Status update failed"));
+      setPendingUpdate(null);
     } finally {
       setBusyId(null);
     }
@@ -112,10 +117,10 @@ export default function SellerOrdersPage() {
           id="order-status"
           value={status}
           onChange={(e) => { setStatus(e.target.value); setPage(1); }}
-          className={inputCls}
+          className={selectCls}
         >
           <option value="">All statuses</option>
-          {FULFILLMENT_STATUSES.map((s) => (
+          {CANONICAL_ORDER_STATUSES.map((s) => (
             <option key={s} value={s}>
               {s.replace(/_/g, " ")}
             </option>
@@ -138,8 +143,8 @@ export default function SellerOrdersPage() {
             }
           />
         ) : (
-          <div className="thin-scroll overflow-x-auto">
-            <table className="w-full min-w-[860px] text-left text-sm">
+          <div className={tableScrollCls}>
+            <table className={`${tableCls} min-w-[860px]`}>
               <thead>
                 <tr className="border-b border-line text-xs tracking-wide text-ink-soft uppercase">
                   <th scope="col" className="pb-2 pr-3 font-semibold">Order</th>
@@ -157,12 +162,15 @@ export default function SellerOrdersPage() {
                   const items = orderItems(o);
                   const isOpen = expanded === id;
                   const current = pickStr(o, ["fulfillment_status", "status"]);
+                  const targets = validTransitions(current);
+                  const drafted = draftStatus[id] ? normalizeOrderStatus(draftStatus[id]) : "";
+                  const selectedStatus = targets.includes(drafted) ? drafted : (targets[0] ?? "");
                   return [
                     <tr key={id} className="border-b border-line/60 hover:bg-cream/50">
                       <td className="py-2.5 pr-3">
                         <button
                           type="button"
-                          className="font-semibold text-forest hover:text-terra-dark"
+                          className="font-semibold whitespace-nowrap text-forest hover:text-terra-dark"
                           aria-expanded={isOpen}
                           onClick={() => setExpanded(isOpen ? null : id)}
                         >
@@ -184,15 +192,20 @@ export default function SellerOrdersPage() {
                           <label className="sr-only" htmlFor={`status-${id}`}>New status for order {id}</label>
                           <select
                             id={`status-${id}`}
-                            value={draftStatus[id] ?? current}
+                            value={selectedStatus}
+                            disabled={targets.length === 0}
                             onChange={(e) => setDraftStatus((d) => ({ ...d, [id]: e.target.value }))}
-                            className="rounded-md border border-line bg-white px-2 py-1.5 text-xs font-medium text-ink"
+                            className={selectSmCls}
                           >
-                            {FULFILLMENT_STATUSES.map((s) => (
-                              <option key={s} value={s}>{s.replace(/_/g, " ")}</option>
-                            ))}
+                            {targets.length === 0 ? (
+                              <option value="">{current ? current.replace(/_/g, " ") : "—"}</option>
+                            ) : (
+                              targets.map((s) => (
+                                <option key={s} value={s}>{s.replace(/_/g, " ")}</option>
+                              ))
+                            )}
                           </select>
-                          <button type="button" className={btnSmall} disabled={busyId === id} onClick={() => void updateStatus(o)}>
+                          <button type="button" className={btnSmall} disabled={busyId === id || targets.length === 0} onClick={() => requestStatusUpdate(o)}>
                             {busyId === id ? <Spinner label="" /> : "Update"}
                           </button>
                         </span>
@@ -234,6 +247,26 @@ export default function SellerOrdersPage() {
       </Card>
 
       {data && !error ? <Pagination page={data.page} total={data.total} limit={data.limit} onPage={setPage} /> : null}
+
+      <ConfirmDialog
+        open={pendingUpdate !== null}
+        title="Update order status?"
+        description={
+          pendingUpdate ? (
+            <>
+              Set order{" "}
+              <span className="font-semibold text-ink">
+                {pickStr(pendingUpdate.order, ["order_number", "reference"]) || idOf(pendingUpdate.order).slice(0, 8)}
+              </span>{" "}
+              to “{pendingUpdate.next.replace(/_/g, " ")}”. The customer will be notified.
+            </>
+          ) : null
+        }
+        confirmLabel="Update status"
+        busy={busyId !== null}
+        onConfirm={() => void confirmStatusUpdate()}
+        onCancel={() => setPendingUpdate(null)}
+      />
     </div>
   );
 }

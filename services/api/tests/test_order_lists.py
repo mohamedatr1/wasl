@@ -21,8 +21,8 @@ def test_seller_orders_scoped_and_status_filter(client):
     assert item["order_number"] and item["status"] == "pending_payment" and item["fulfillment_status"] == "pending_payment"
     assert item["payment_status"] == "cod_pending" and item["total_minor"] > 0
     assert item["items"] and item["items"][0]["quantity"] == 1 and item["items"][0]["title"]
-    assert item["customer_name"] == "Test User" and item["customer_email"] == buyer["email"]
-    assert item["user"]["email"] == buyer["email"]
+    assert item["customer_name"] == "Test User" and item["customer_email"] is None
+    assert "email" not in item["user"]  # seller DTO never carries buyer email
     assert item["seller"]["store_name"] == s1["store_name"] and item["store_name"] == s1["store_name"]
     assert item["tracking_number"] and item["shipment"]["tracking_code"] == item["tracking_number"]
     assert item["delivery_address"] and "Alger" in item["delivery_address"]

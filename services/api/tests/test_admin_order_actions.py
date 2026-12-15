@@ -2,6 +2,7 @@ import uuid
 
 from conftest import H, register_user, make_admin, make_seller, make_product, make_address
 from test_cart_checkout import add_to_cart
+from test_orders_reviews import deliver
 
 
 def _place(client, buyer, seller, payment="cod", price=100000, qty=1, stock=10):
@@ -80,10 +81,14 @@ def test_admin_refund_cod_reversal_full_default_and_list(client):
     buyer = register_user(client, "buyer"); seller = make_seller(client); admin = make_admin(client)
     _, order = _place(client, buyer, seller, payment="cod", price=50000)
     oid = order["id"]; total = order["total_minor"]
-    # unpaid COD: allowed as cod_reversal, amount defaults to full total
+    # COD refund before delivery -> 409 (payout reversal only after delivery)
+    r = client.post(f"/api/v1/admin/orders/{oid}/refund", headers=H(admin["token"]), json={"reason": "too early"})
+    assert r.status_code == 409 and r.json()["error"]["code"] == "refund_not_allowed"
+    deliver(client, seller, order)
+    # delivered COD: allowed as cod_reversal completed record, amount defaults to full total
     r = client.post(f"/api/v1/admin/orders/{oid}/refund", headers=H(admin["token"]), json={"reason": "payout reversal"})
     assert r.status_code == 201, r.text
-    assert r.json()["method"] == "cod_reversal" and r.json()["amount_minor"] == total and r.json()["status"] == "pending"
+    assert r.json()["method"] == "cod_reversal" and r.json()["amount_minor"] == total and r.json()["status"] == "completed"
     assert r.json()["payment_status"] == "refunded"
     # list endpoint: all + filtered by order_id
     r = client.get("/api/v1/admin/refunds", headers=H(admin["token"]))

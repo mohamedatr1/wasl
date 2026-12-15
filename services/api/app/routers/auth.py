@@ -1,7 +1,8 @@
 import secrets
 from datetime import timedelta
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.database import get_db
@@ -15,6 +16,40 @@ from app.services import now_utc
 
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
 settings = get_settings()
+
+REFRESH_COOKIE = "vorio_refresh"
+
+
+def _cookie_secure() -> bool:
+    return settings.app_env == "production" or (settings.public_base_url or "").lower().startswith("https://")
+
+
+def _browser_session(request: Request, body_token_present: bool = False) -> bool:
+    """Browser flows (Origin header, or cookie present without a body refresh token)
+    get cookie-only refresh tokens. Mobile clients (no Origin, token in body) keep both."""
+    if "origin" in request.headers:
+        return True
+    return (REFRESH_COOKIE in request.cookies) and not body_token_present
+
+
+def _token_response(request: Request, response: Response, tokens: dict, body_token_present: bool = False) -> dict:
+    set_refresh_cookie(response, tokens["refresh_token"])
+    response.headers["Cache-Control"] = "no-store"
+    if _browser_session(request, body_token_present=body_token_present):
+        # Cookie is the credential for browsers; never also put the refresh token in JSON.
+        return {k: v for k, v in tokens.items() if k != "refresh_token"}
+    return tokens
+
+
+def set_refresh_cookie(response: Response, raw_refresh: str):
+    response.set_cookie(
+        REFRESH_COOKIE, raw_refresh, max_age=settings.refresh_ttl_seconds,
+        path="/api/v1/auth", httponly=True, samesite="lax", secure=_cookie_secure(),
+    )
+
+
+def clear_refresh_cookie(response: Response):
+    response.delete_cookie(REFRESH_COOKIE, path="/api/v1/auth", httponly=True, samesite="lax", secure=_cookie_secure())
 
 
 def issue_tokens(db, user, request=None, old=None):
@@ -33,24 +68,30 @@ def issue_tokens(db, user, request=None, old=None):
 
 
 @router.post("/register", status_code=201)
-def register(body: RegisterIn, request: Request, db: Session = Depends(get_db)):
+def register(body: RegisterIn, request: Request, response: Response, db: Session = Depends(get_db)):
     email = body.email.strip().lower()
     if "@" not in email:
         raise AppError(422, "validation_error", "Invalid email")
     existing = db.scalar(select(User).where(User.email == email))
     if existing:
         raise AppError(409, "email_taken", "Email already registered")
+    if body.phone and db.scalar(select(User).where(User.phone == body.phone)):
+        raise AppError(409, "phone_taken", "Phone number already registered")
     user = User(email=email, phone=body.phone, password_hash=hash_password(body.password), full_name=body.full_name or "", role="customer")
     db.add(user)
-    db.flush()
+    try:
+        db.flush()
+    except IntegrityError:
+        db.rollback()
+        raise AppError(409, "email_taken", "Email or phone already registered")
     audit(db, user.id, "auth.register", "user", user.id, {}, client_ip(request))
     tokens = issue_tokens(db, user, request)
     db.commit()
-    return tokens
+    return _token_response(request, response, tokens)
 
 
 @router.post("/login")
-def login(body: LoginIn, request: Request, db: Session = Depends(get_db)):
+def login(body: LoginIn, request: Request, response: Response, db: Session = Depends(get_db)):
     email = body.email.strip().lower()
     user = db.scalar(select(User).where(User.email == email))
     if not user or not verify_password(body.password, user.password_hash):
@@ -62,12 +103,16 @@ def login(body: LoginIn, request: Request, db: Session = Depends(get_db)):
     tokens = issue_tokens(db, user, request)
     audit(db, user.id, "auth.login", "user", user.id, {}, client_ip(request))
     db.commit()
-    return tokens
+    return _token_response(request, response, tokens)
 
 
 @router.post("/refresh")
-def refresh(body: RefreshIn, request: Request, db: Session = Depends(get_db)):
-    sess = db.scalar(select(RefreshSession).where(RefreshSession.token_hash == hash_token(body.refresh_token)))
+def refresh(body: RefreshIn, request: Request, response: Response, db: Session = Depends(get_db)):
+    # Body token wins (mobile); cookie-only refresh also accepted (web).
+    raw_token = (body.refresh_token if body else None) or request.cookies.get(REFRESH_COOKIE)
+    if not raw_token:
+        raise AppError(401, "invalid_refresh_token", "Refresh token is invalid")
+    sess = db.scalar(select(RefreshSession).where(RefreshSession.token_hash == hash_token(raw_token)))
     if not sess:
         raise AppError(401, "invalid_refresh_token", "Refresh token is invalid")
     if sess.revoked_at is not None:
@@ -86,18 +131,20 @@ def refresh(body: RefreshIn, request: Request, db: Session = Depends(get_db)):
     sess.revoked_at = now_utc()
     tokens = issue_tokens(db, user, request, old=sess)
     db.commit()
-    return tokens
+    return _token_response(request, response, tokens, body_token_present=bool(body.refresh_token if body else None))
 
 
 @router.post("/logout")
-def logout(body: LogoutIn, request: Request, db: Session = Depends(get_db)):
-    token = body.refresh_token if body else None
+def logout(body: LogoutIn, request: Request, response: Response, db: Session = Depends(get_db)):
+    token = (body.refresh_token if body else None) or request.cookies.get(REFRESH_COOKIE)
     if token:
         sess = db.scalar(select(RefreshSession).where(RefreshSession.token_hash == hash_token(token)))
         if sess:
             sess.revoked_at = now_utc()
             audit(db, sess.user_id, "auth.logout", "user", sess.user_id, {}, client_ip(request))
     db.commit()
+    response.headers["Cache-Control"] = "no-store"
+    clear_refresh_cookie(response)
     return {"ok": True}
 
 
@@ -117,7 +164,11 @@ def password_reset_request(body: PasswordResetRequestIn, request: Request, db: S
         raw = secrets.token_urlsafe(32)
         db.add(PasswordResetToken(user_id=user.id, token_hash=hash_token(raw), expires_at=now_utc() + timedelta(seconds=settings.password_reset_ttl_seconds)))
         audit(db, user.id, "auth.password_reset_requested", "user", user.id, {}, client_ip(request))
-        if settings.app_env != "production":
+        # Reset-token delivery via email/SMS is out-of-band (future); the raw token is
+        # NEVER returned by default — only when DEV_EXPOSE_RESET_TOKEN explicitly enables it.
+        if settings.dev_expose_reset_token:
+            import logging as _logging
+            _logging.getLogger("vorio").warning("DEV_EXPOSE_RESET_TOKEN enabled: reset token returned in response (local dev only)", extra={"context": {"user_id": user.id}})
             result["reset_token"] = raw
             result["sandbox"] = True
     db.commit()

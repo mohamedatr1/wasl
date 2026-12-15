@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../config/app_config.dart';
 import '../errors/api_error.dart';
@@ -49,6 +50,46 @@ class ApiClient {
 
   Completer<AuthTokens?>? _refreshCompleter;
 
+  static const String _guestTokenKey = 'guest_token';
+
+  Future<String?> _storedGuestToken() async {
+    try {
+      return (await SharedPreferences.getInstance()).getString(_guestTokenKey);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _saveGuestToken(String? token) async {
+    if (token == null || token.isEmpty) return;
+    try {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      if (prefs.getString(_guestTokenKey) != token) {
+        await prefs.setString(_guestTokenKey, token);
+      }
+    } catch (_) {
+      // Guest carts also work without persistence (new token per install).
+    }
+  }
+
+  /// Captures the guest-cart token from the `X-Guest-Token` response
+  /// header or the `guest_token` body field (backend cart_out).
+  void _captureGuestToken(Response<dynamic> response) {
+    final String? header = response.headers.value('x-guest-token');
+    if (header != null && header.isNotEmpty) {
+      _saveGuestToken(header);
+      return;
+    }
+    final dynamic data = response.data;
+    if (data is Map) {
+      dynamic token = data['guest_token'];
+      if (token == null && data['data'] is Map) {
+        token = (data['data'] as Map)['guest_token'];
+      }
+      if (token is String && token.isNotEmpty) _saveGuestToken(token);
+    }
+  }
+
   Future<void> _onRequest(
       RequestOptions options, RequestInterceptorHandler handler) async {
     final bool skipAuth = options.extra['skipAuth'] == true;
@@ -56,6 +97,12 @@ class ApiClient {
       final String? token = await tokenStorage.accessToken();
       if (token != null && token.isNotEmpty) {
         options.headers['Authorization'] = 'Bearer $token';
+      }
+    }
+    if (options.path.contains('/cart') || options.path.contains('/checkout')) {
+      final String? guestToken = await _storedGuestToken();
+      if (guestToken != null && guestToken.isNotEmpty) {
+        options.headers['X-Guest-Token'] = guestToken;
       }
     }
     handler.next(options);
@@ -88,17 +135,18 @@ class ApiClient {
         };
         try {
           final Response<dynamic> response = await dio.fetch<dynamic>(retryOptions);
+          _captureGuestToken(response);
           handler.resolve(response);
           return;
         } on DioException catch (retryError) {
-          handler.next(_mapError(retryError));
+          handler.next(retryError);
           return;
         }
       }
       await tokenStorage.clear();
       onSessionExpired?.call();
     }
-    handler.next(_mapError(error));
+    handler.next(error);
   }
 
   Future<AuthTokens?> _refreshTokens() async {
@@ -146,8 +194,6 @@ class ApiClient {
     return AuthTokens(accessToken: access, refreshToken: refresh);
   }
 
-  DioException _mapError(DioException error) => error;
-
   ApiFailure _toFailure(DioException error) {
     if (error.type == DioExceptionType.connectionError ||
         error.type == DioExceptionType.connectionTimeout ||
@@ -162,6 +208,7 @@ class ApiClient {
   Future<dynamic> _run(Future<Response<dynamic>> Function() call) async {
     try {
       final Response<dynamic> response = await call();
+      _captureGuestToken(response);
       return response.data;
     } on DioException catch (e) {
       throw _toFailure(e);

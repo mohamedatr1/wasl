@@ -8494,15 +8494,15 @@
       "min_order_minor": 300000,
       "max_uses": 500,
       "used_count": 0,
-      "first_order_only_intent": true,
-      "title": "Welcome 10% off (demo intended for first orders)",
+      "title": "Welcome 10% off (first order only)",
       "starts_at": "2026-01-01T00:00:00Z",
-      "ends_at": "2027-12-31T23:59:59Z"
+      "ends_at": "2027-12-31T23:59:59Z",
+      "first_order_only": true
     },
     {
       "code": "FREESHIP",
-      "kind": "promotion",
-      "discount_type": "fixed",
+      "kind": "free_shipping",
+      "discount_type": "free_shipping",
       "discount_bps": null,
       "discount_amount_minor": 60000,
       "max_discount_minor": null,
@@ -8510,9 +8510,10 @@
       "max_uses": 1000,
       "used_count": 0,
       "first_order_only_intent": false,
-      "title": "Free shipping credit 600 DZD (demo approximation — see Known Limitations)",
+      "title": "Free shipping on orders over 5,000 DZD",
       "starts_at": "2026-01-01T00:00:00Z",
-      "ends_at": "2027-12-31T23:59:59Z"
+      "ends_at": "2027-12-31T23:59:59Z",
+      "first_order_only": false
     },
     {
       "code": "SUMMER15",
@@ -8526,8 +8527,9 @@
       "used_count": 0,
       "first_order_only_intent": false,
       "title": "Summer 15% off orders over 10,000 DZD",
-      "starts_at": "2027-05-01T00:00:00Z",
-      "ends_at": "2027-09-30T23:59:59Z"
+      "starts_at": "2026-06-01T00:00:00Z",
+      "ends_at": "2026-08-31T23:59:59Z",
+      "first_order_only": false
     }
   ]
 }

@@ -50,7 +50,13 @@ export function RoleGate({
           title="Could not verify your session"
         />
         <div className="mt-4 flex gap-2">
-          <button type="button" className={btnGhost} onClick={logout}>
+          <button
+            type="button"
+            className={btnGhost}
+            onClick={() => {
+              void logout();
+            }}
+          >
             Sign out and use another account
           </button>
         </div>
@@ -88,8 +94,7 @@ export function RoleGate({
               type="button"
               className={btnGhost}
               onClick={() => {
-                logout();
-                router.replace("/login");
+                void logout().then(() => router.replace("/login"));
               }}
             >
               Sign out &amp; switch account

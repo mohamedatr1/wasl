@@ -125,7 +125,8 @@ def test_seller_reviews_isolation(client):
     item = r.json()["items"][0]
     assert item["rating"] == 4 and item["body"] == "solid"
     assert item["product"]["title"]["en"] == p["title"]["en"]
-    assert item["author_name"] and item["status"] == "approved" and item["is_visible"] is True
+    assert item["author_name"] and item["status"] == "pending" and item["is_visible"] is False
+    assert "user_email" not in item and "email" not in str(item.get("user")) and "user_id" not in item
     r = client.get("/api/v1/seller/reviews", headers=H(s2["token"]))
     assert r.json()["total"] == 0
     assert client.get("/api/v1/seller/reviews", headers=H(buyer["token"])).status_code == 403
@@ -141,12 +142,19 @@ def test_admin_reviews_moderation_all_web_spellings(client):
     assert client.get("/api/v1/admin/reviews", headers=H(buyer["token"])).status_code == 403
     assert client.post(f"/api/v1/admin/reviews/{rid}/hide", headers=H(buyer["token"]), json={}).status_code == 403
     r = client.get("/api/v1/admin/reviews", headers=H(admin["token"]))
-    assert r.status_code == 200 and r.json()["total"] == 1 and r.json()["items"][0]["status"] == "approved"
-    # web first choice: POST /hide ; product rating aggregate drops, public list hides it
+    assert r.status_code == 200 and r.json()["total"] == 1 and r.json()["items"][0]["status"] == "pending"
+    # pending reviews are not public and do not count yet
+    assert client.get(f"/api/v1/products/{p['id']}/reviews").json()["total"] == 0
+    assert client.get(f"/api/v1/products/{p['id']}").json()["rating_count"] == 0
+    # approve first (web POST), then hide via web first choice POST /hide
+    r = client.post(f"/api/v1/admin/reviews/{rid}/approve", headers=H(admin["token"]), json={})
+    assert r.status_code == 200 and r.json()["status"] == "approved" and client.get(f"/api/v1/products/{p['id']}").json()["rating_count"] == 1
     r = client.post(f"/api/v1/admin/reviews/{rid}/hide", headers=H(admin["token"]), json={})
     assert r.status_code == 200 and r.json()["status"] == "hidden" and r.json()["is_visible"] is False
     assert client.get(f"/api/v1/products/{p['id']}").json()["rating_count"] == 0
     assert client.get(f"/api/v1/products/{p['id']}/reviews").json()["total"] == 0
+    # helpful/report on hidden review -> 404
+    assert client.post(f"/api/v1/reviews/{rid}/helpful", headers=H(buyer["token"])).status_code == 404
     # status filter
     assert client.get("/api/v1/admin/reviews", params={"status": "hidden"}, headers=H(admin["token"])).json()["total"] == 1
     assert client.get("/api/v1/admin/reviews", params={"status": "approved"}, headers=H(admin["token"])).json()["total"] == 0

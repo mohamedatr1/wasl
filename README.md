@@ -39,14 +39,20 @@ services\api\.venv\Scripts\python.exe scripts\validate_demo_assets.py
 services\api\.venv\Scripts\python.exe -m scripts.seed_demo
 ```
 
-Demo accounts (passwords are for local development only):
+> ⚠️ **Demo credentials are local-development only.** The seed refuses to
+> run against production or any non-loopback database (unless
+> `ALLOW_REMOTE_SEED=1` is set explicitly). Rotate/disable all demo
+> accounts before any shared deployment and never seed a networked DB
+> with them — see `docs/DEMO_GUIDE.md` and `docs/SECURITY.md`.
+>
+> Demo accounts (passwords published here by design for local dev):
 
 | Role | Email | Password |
 |---|---|---|
 | Customer | `customer@vorio.dz` | `Customer123!` |
 | Seller | `seller@vorio.dz` | `Seller123!` |
 | Admin | `admin@vorio.dz` | `Admin123!` |
-| Super admin | `super_admin@vorio.dz` | `Super123!` |
+| Super admin | `super_admin@vorio.dz` | `Super123!` — local dev only; auto-created only on loopback-guarded seed |
 
 Full guide: `docs/DEMO_GUIDE.md`.
 
@@ -59,8 +65,9 @@ Full guide: `docs/DEMO_GUIDE.md`.
   category, collection and banner.
 - Collections: Back to School, Home Essentials, New Arrivals, Everyday
   Tech, Fitness Picks, Gift Ideas, Best Value. Four home banners.
-- Coupons: `WELCOME10` (10%), `FREESHIP` (600 DZD shipping credit —
-  see limitations), `SUMMER15` (15%, season starts 2027-05-01).
+- Coupons: `WELCOME10` (10%, first-order-only enforced), `FREESHIP`
+  (true free shipping, migration 0003), `SUMMER15` (15%, valid
+  2026-06-01 → 2026-08-31).
 - 5 demo customers (+ the named accounts above = 17 users), addresses in
   Alger/Oran/Constantine/Sétif/Annaba/Blida, 7 sample orders with
   shipments, tracking events, reviews and notifications.

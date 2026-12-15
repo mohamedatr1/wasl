@@ -20,6 +20,20 @@ class AppConfig {
     }
     return 'http://localhost:8000/api/v1';
   }
+
+  static bool isHttpsUrl(String url) =>
+      url.trim().toLowerCase().startsWith('https://');
+
+  /// Release builds must talk to an HTTPS API; plain HTTP is only allowed
+  /// for debug/emulator development against 10.0.2.2/localhost.
+  static void assertReleaseBaseUrl(String url, {required bool isRelease}) {
+    if (isRelease && !isHttpsUrl(url)) {
+      throw StateError(
+        'Release builds require an https API_BASE_URL (got: $url). '
+        'Pass --dart-define=API_BASE_URL=https://…',
+      );
+    }
+  }
 }
 
 /// Algerian wilayas (58) formatted as "<code> – <name>".

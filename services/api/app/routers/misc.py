@@ -5,8 +5,8 @@ from app.database import get_db
 from app.deps import get_current_user, client_ip
 from app.errors import AppError
 from app.helpers import paged, paginate_params, product_out, address_out, audit
-from app.models import User, Address, WishlistItem, Product, PriceAlert, StockAlert, Review, ReviewHelpful, ReviewReport, OrderItem, Order, Notification, NotificationPreference
-from app.schemas import AddressIn, WishlistIn, PriceAlertIn, StockAlertIn, CompareIn, ReviewIn, ReportIn, NotificationPrefsIn
+from app.models import User, Address, WishlistItem, Product, PriceAlert, StockAlert, Review, ReviewHelpful, ReviewReport, OrderItem, Order, Notification, NotificationPreference, DeviceToken
+from app.schemas import AddressIn, WishlistIn, PriceAlertIn, StockAlertIn, CompareIn, ReviewIn, ReportIn, NotificationPrefsIn, DeviceIn
 
 router = APIRouter(tags=["misc"])
 
@@ -108,6 +108,37 @@ def stock_alert(body: StockAlertIn, user: User = Depends(get_current_user), db: 
     return {"id": ex.id, "product_id": ex.product_id, "variant_id": ex.variant_id, "is_active": bool(ex.is_active)}
 
 
+@router.get("/api/v1/alerts")
+def list_alerts(user: User = Depends(get_current_user), db: Session = Depends(get_db), page: int = Query(default=1), limit: int = Query(default=20)):
+    """Merged price+stock alerts for the mobile Alerts screen (owner-only)."""
+    page, limit = paginate_params(page, limit)
+    items = []
+    for a in db.scalars(select(PriceAlert).where(PriceAlert.user_id == user.id)).all():
+        items.append({"id": a.id, "kind": "price", "product_id": a.product_id, "variant_id": a.variant_id, "target_price_minor": a.target_price_minor, "is_active": bool(a.is_active), "notified_at": a.notified_at.isoformat() if a.notified_at else None, "created_at": a.created_at.isoformat() if a.created_at else None})
+    for a in db.scalars(select(StockAlert).where(StockAlert.user_id == user.id)).all():
+        items.append({"id": a.id, "kind": "stock", "product_id": a.product_id, "variant_id": a.variant_id, "target_price_minor": None, "is_active": bool(a.is_active), "notified_at": a.notified_at.isoformat() if a.notified_at else None, "created_at": a.created_at.isoformat() if a.created_at else None})
+    items.sort(key=lambda x: x["created_at"] or "", reverse=True)
+    total = len(items)
+    return paged(items[(page - 1) * limit:(page - 1) * limit + limit], total, page, limit)
+
+
+@router.delete("/api/v1/alerts/{alert_id}")
+def delete_alert(alert_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db), kind: str = Query(default=None)):
+    tables = []
+    if kind == "price":
+        tables = [PriceAlert]
+    elif kind == "stock":
+        tables = [StockAlert]
+    else:
+        tables = [PriceAlert, StockAlert]
+    for model in tables:
+        a = db.get(model, alert_id)
+        if a and a.user_id == user.id:
+            db.delete(a); db.commit()
+            return {"ok": True, "kind": "price" if model is PriceAlert else "stock"}
+    raise AppError(404, "alert_not_found", "Alert not found")
+
+
 # Compare
 @router.post("/api/v1/compare")
 def compare(body: CompareIn, db: Session = Depends(get_db)):
@@ -118,27 +149,39 @@ def compare(body: CompareIn, db: Session = Depends(get_db)):
 
 
 # Reviews
-def review_out(r, db):
+def review_out(r, db, mode="public"):
+    """PII-safe serializers: public/seller = display name only (no email/user_id);
+    admin = internal DTO with author identity for moderation."""
     u = db.get(User, r.user_id)
     p = db.get(Product, r.product_id) if r.product_id else None
-    status = getattr(r, "status", None) or "approved"
-    return {
-        "id": r.id, "user_id": r.user_id, "order_item_id": r.order_item_id, "product_id": r.product_id, "seller_id": r.seller_id,
+    status = getattr(r, "status", None) or "pending"
+    display_name = u.full_name if u else None
+    out = {
+        "id": r.id, "order_item_id": r.order_item_id, "product_id": r.product_id, "seller_id": r.seller_id,
         "rating": r.rating, "body": r.body, "comment": r.body,
         "helpful_count": r.helpful_count, "report_count": r.report_count,
-        "status": status, "moderation_status": status, "is_visible": status != "hidden",
-        "user": {"id": u.id, "full_name": u.full_name, "email": u.email} if u else None,
-        "author_name": u.full_name if u else None, "customer_name": u.full_name if u else None, "user_email": u.email if u else None,
+        "status": status, "moderation_status": status, "is_visible": status == "approved",
+        "user": {"full_name": display_name, "name": display_name} if u else None,
+        "author_name": display_name, "customer_name": display_name,
         "product": {"id": p.id, "title": p.title or {}, "slug": p.slug} if p else None,
         "product_title": (p.title or {}) if p else {},
         "created_at": r.created_at.isoformat() if r.created_at else None,
     }
+    if mode == "admin":
+        out["user_id"] = r.user_id
+        out["user"] = {"id": u.id, "full_name": u.full_name, "name": u.full_name, "email": u.email} if u else None
+        out["user_email"] = u.email if u else None
+    return out
 
 
 @router.get("/api/v1/products/{product_id}/reviews")
 def list_reviews(product_id: int, db: Session = Depends(get_db), page: int = Query(default=1), limit: int = Query(default=20)):
+    from app.models import SellerProfile
     page, limit = paginate_params(page, limit)
-    q = select(Review).where(Review.product_id == product_id, Review.status != "hidden")
+    q = (select(Review)
+         .join(Product, Product.id == Review.product_id)
+         .join(SellerProfile, SellerProfile.id == Product.seller_id)
+         .where(Review.product_id == product_id, Review.status == "approved", Product.status == "published", SellerProfile.status == "approved"))
     total = db.scalar(select(func.count()).select_from(q.subquery())) or 0
     rows = db.scalars(q.order_by(Review.created_at.desc()).offset((page - 1) * limit).limit(limit)).all()
     return paged([review_out(r, db) for r in rows], total, page, limit)
@@ -156,12 +199,10 @@ def create_review(body: ReviewIn, request: Request, user: User = Depends(get_cur
         raise AppError(400, "verified_purchase_required", "Reviews require a delivered order (verified purchase)")
     if db.scalar(select(Review).where(Review.order_item_id == item.id)):
         raise AppError(409, "review_exists", "Review already exists for this item")
-    r = Review(user_id=user.id, order_item_id=item.id, product_id=item.product_id, seller_id=item.seller_id, rating=body.rating, body=body.body)
+    # New reviews await moderation (status defaults to pending); product rating
+    # aggregates only count approved reviews (see services.apply_review_status).
+    r = Review(user_id=user.id, order_item_id=item.id, product_id=item.product_id, seller_id=item.seller_id, rating=body.rating, body=body.body, status="pending")
     db.add(r)
-    p = db.get(Product, item.product_id)
-    if p:
-        p.rating_sum = (p.rating_sum or 0) + body.rating
-        p.rating_count = (p.rating_count or 0) + 1
     audit(db, user.id, "review.created", "review", None, {"product_id": item.product_id}, client_ip(request))
     db.commit(); db.refresh(r)
     return review_out(r, db)
@@ -170,7 +211,7 @@ def create_review(body: ReviewIn, request: Request, user: User = Depends(get_cur
 @router.post("/api/v1/reviews/{review_id}/helpful")
 def helpful(review_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     r = db.get(Review, review_id)
-    if not r:
+    if not r or (getattr(r, "status", None) or "pending") != "approved":
         raise AppError(404, "review_not_found", "Review not found")
     ex = db.scalar(select(ReviewHelpful).where(ReviewHelpful.review_id == review_id, ReviewHelpful.user_id == user.id))
     if ex:
@@ -184,7 +225,7 @@ def helpful(review_id: int, user: User = Depends(get_current_user), db: Session 
 @router.post("/api/v1/reviews/{review_id}/report", status_code=201)
 def report_review(review_id: int, body: ReportIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     r = db.get(Review, review_id)
-    if not r:
+    if not r or (getattr(r, "status", None) or "pending") != "approved":
         raise AppError(404, "review_not_found", "Review not found")
     rep = ReviewReport(review_id=review_id, user_id=user.id, reason=body.reason)
     db.add(rep); r.report_count += 1
@@ -234,3 +275,47 @@ def put_prefs(body: NotificationPrefsIn, user: User = Depends(get_current_user),
         setattr(p, k, v)
     db.commit(); db.refresh(p)
     return prefs_out(p)
+
+
+# Push device tokens
+def _device_out(d):
+    return {"id": d.id, "user_id": d.user_id, "token": d.token, "platform": d.platform, "created_at": d.created_at.isoformat() if d.created_at else None}
+
+
+@router.get("/api/v1/users/me/devices")
+def list_devices(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    rows = db.scalars(select(DeviceToken).where(DeviceToken.user_id == user.id).order_by(DeviceToken.id)).all()
+    return {"items": [_device_out(d) for d in rows], "total": len(rows)}
+
+
+@router.post("/api/v1/users/me/devices", status_code=201)
+def register_device(body: DeviceIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    token = body.token.strip()
+    if not token:
+        raise AppError(422, "validation_error", "token is required")
+    d = db.scalar(select(DeviceToken).where(DeviceToken.user_id == user.id, DeviceToken.token == token))
+    if d:
+        if body.platform:
+            d.platform = body.platform
+    else:
+        d = DeviceToken(user_id=user.id, token=token, platform=body.platform)
+        db.add(d)
+    db.commit(); db.refresh(d)
+    return _device_out(d)
+
+
+@router.delete("/api/v1/users/me/devices")
+def unregister_device(body: DeviceIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    token = (body.token or "").strip()
+    d = db.scalar(select(DeviceToken).where(DeviceToken.user_id == user.id, DeviceToken.token == token)) if token else None
+    if d:
+        db.delete(d); db.commit()
+    return {"ok": True}
+
+
+@router.delete("/api/v1/users/me/devices/{token}")
+def unregister_device_by_token(token: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    d = db.scalar(select(DeviceToken).where(DeviceToken.user_id == user.id, DeviceToken.token == token))
+    if d:
+        db.delete(d); db.commit()
+    return {"ok": True}

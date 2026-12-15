@@ -4,19 +4,7 @@ import { useState } from "react";
 import { api, qs, toPage } from "@/lib/api";
 import { formatDate, localized, pickNum, pickStr, truncate, type AnyRecord } from "@/lib/format";
 import { useAsync } from "@/lib/hooks";
-import { Card, EmptyState, ErrorBanner, PageHeader, Pagination, TableSkeleton } from "@/components/ui";
-
-function Stars({ rating }: { rating: number | undefined }) {
-  if (rating === undefined) return <span className="text-ink-soft">—</span>;
-  const full = Math.round(rating);
-  return (
-    <span aria-label={`${rating} out of 5 stars`} className="whitespace-nowrap text-terra">
-      {"★".repeat(Math.max(0, Math.min(5, full)))}{" "}
-      <span className="text-ink-soft">{"☆".repeat(Math.max(0, 5 - full))}</span>
-      <span className="ml-1 text-xs font-medium text-ink-soft">{rating}/5</span>
-    </span>
-  );
-}
+import { Card, EmptyState, ErrorBanner, PageHeader, Pagination, Stars, TableSkeleton, tableCls, tableScrollCls } from "@/components/ui";
 
 export default function SellerReviewsPage() {
   const [page, setPage] = useState(1);
@@ -40,8 +28,8 @@ export default function SellerReviewsPage() {
         ) : (data?.items ?? []).length === 0 ? (
           <EmptyState title="No reviews yet" description="Customer reviews for your products will appear here." />
         ) : (
-          <div className="thin-scroll overflow-x-auto">
-            <table className="w-full min-w-[680px] text-left text-sm">
+          <div className={tableScrollCls}>
+            <table className={`${tableCls} min-w-[680px]`}>
               <thead>
                 <tr className="border-b border-line text-xs tracking-wide text-ink-soft uppercase">
                   <th scope="col" className="pb-2 pr-3 font-semibold">Product</th>

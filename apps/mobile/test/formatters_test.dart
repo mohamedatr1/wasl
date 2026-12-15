@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vorio_marketplace/core/config/app_config.dart';
 import 'package:vorio_marketplace/core/utils/formatters.dart';
 
 void main() {
@@ -54,6 +55,22 @@ void main() {
       expect(isValidAlgerianPhone('0550 12 34 56'), isTrue);
       expect(isValidAlgerianPhone('+213550123456'), isTrue);
       expect(isValidAlgerianPhone('1234'), isFalse);
+    });
+  });
+
+  group('release https assertion', () {
+    test('release requires https, debug allows local http', () {
+      expect(
+        () => AppConfig.assertReleaseBaseUrl('http://10.0.2.2:8000/api/v1',
+            isRelease: true),
+        throwsStateError,
+      );
+      AppConfig.assertReleaseBaseUrl('https://api.vorio.example/api/v1',
+          isRelease: true);
+      AppConfig.assertReleaseBaseUrl('http://10.0.2.2:8000/api/v1',
+          isRelease: false);
+      expect(AppConfig.isHttpsUrl('https://x.dz'), isTrue);
+      expect(AppConfig.isHttpsUrl('http://localhost:8000'), isFalse);
     });
   });
 

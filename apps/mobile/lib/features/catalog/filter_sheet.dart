@@ -14,7 +14,7 @@ const List<String> kSortOptions = <String>[
   'price_desc',
   'newest',
   'rating',
-  'best_selling',
+  'popularity',
 ];
 
 String sortLabel(AppLocalizations l10n, String sort) {
@@ -27,6 +27,7 @@ String sortLabel(AppLocalizations l10n, String sort) {
       return l10n.t('sort_newest');
     case 'rating':
       return l10n.t('sort_rating');
+    case 'popularity':
     case 'best_selling':
       return l10n.t('sort_best_selling');
     default:

@@ -211,7 +211,7 @@ class Coupon(Base):
     __tablename__ = "coupons"
     __table_args__ = (
         CheckConstraint("discount_type IN ('percent','fixed')", name="ck_coupon_type"),
-        CheckConstraint("kind IN ('coupon','promotion')", name="ck_coupon_kind"),
+        CheckConstraint("kind IN ('coupon','promotion','free_shipping')", name="ck_coupon_kind"),
     )
     id = Column(Integer, primary_key=True)
     kind = Column(String(24), nullable=False, default="coupon")
@@ -222,6 +222,7 @@ class Coupon(Base):
     discount_bps = Column(Integer, nullable=True)
     max_discount_minor = Column(Integer, nullable=True)
     min_order_minor = Column(Integer, nullable=False, default=0)
+    first_order_only = Column(Boolean, nullable=False, default=False, server_default="false")
     seller_id = Column(Integer, ForeignKey("seller_profiles.id"), nullable=True)
     max_uses = Column(Integer, nullable=True)
     used_count = Column(Integer, nullable=False, default=0)
@@ -247,8 +248,8 @@ class Order(Base):
     __tablename__ = "orders"
     __table_args__ = (
         CheckConstraint("status IN ('pending_payment','confirmed','processing','shipped','delivered','cancelled','returned')", name="ck_order_status"),
-        CheckConstraint("payment_status IN ('cod_pending','paid_sandbox','sandbox_pending','refunded','cancelled')", name="ck_payment_status"),
-        CheckConstraint("payment_method IN ('cod','sandbox')", name="ck_payment_method"),
+        CheckConstraint("payment_status IN ('cod_pending','paid_sandbox','sandbox_pending','awaiting_payment','paid_card','refunded','cancelled')", name="ck_payment_status"),
+        CheckConstraint("payment_method IN ('cod','sandbox','card')", name="ck_payment_method"),
     )
     id = Column(Integer, primary_key=True)
     user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
@@ -317,7 +318,7 @@ class ShipmentEvent(Base):
 
 class Payment(Base):
     __tablename__ = "payments"
-    __table_args__ = (CheckConstraint("method IN ('cod','sandbox')", name="ck_pay_method"), CheckConstraint("status IN ('pending','paid','refunded','failed','cancelled')", name="ck_pay_status"),)
+    __table_args__ = (CheckConstraint("method IN ('cod','sandbox','card')", name="ck_pay_method"), CheckConstraint("status IN ('pending','paid','refunded','failed','cancelled')", name="ck_pay_status"),)
     id = Column(Integer, primary_key=True)
     order_id = Column(Integer, ForeignKey("orders.id", ondelete="CASCADE"), nullable=False, index=True)
     method = Column(String(16), nullable=False)
@@ -325,6 +326,7 @@ class Payment(Base):
     amount_minor = Column(Integer, nullable=False)
     currency = Column(String(8), nullable=False, default="DZD")
     provider_ref = Column(String(128), nullable=True)
+    provider_payment_intent = Column(String(128), nullable=True)
     created_at = Column(DateTime(timezone=True), nullable=False, default=now)
 
 
@@ -374,7 +376,7 @@ class Review(Base):
     body = Column(Text, nullable=True)
     helpful_count = Column(Integer, nullable=False, default=0)
     report_count = Column(Integer, nullable=False, default=0)
-    status = Column(String(24), nullable=False, default="approved", server_default="approved", index=True)
+    status = Column(String(24), nullable=False, default="pending", server_default="pending", index=True)
     created_at = Column(DateTime(timezone=True), nullable=False, default=now)
     updated_at = Column(DateTime(timezone=True), nullable=False, default=now, onupdate=now)
 
@@ -430,6 +432,7 @@ class PriceAlert(Base):
     variant_id = Column(Integer, ForeignKey("product_variants.id", ondelete="CASCADE"), nullable=True)
     target_price_minor = Column(Integer, nullable=False)
     is_active = Column(Boolean, nullable=False, default=True)
+    notified_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), nullable=False, default=now)
 
 
@@ -441,6 +444,7 @@ class StockAlert(Base):
     product_id = Column(Integer, ForeignKey("products.id", ondelete="CASCADE"), nullable=False)
     variant_id = Column(Integer, ForeignKey("product_variants.id", ondelete="CASCADE"), nullable=True)
     is_active = Column(Boolean, nullable=False, default=True)
+    notified_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), nullable=False, default=now)
 
 
@@ -485,6 +489,7 @@ class Payout(Base):
     __tablename__ = "payouts"
     id = Column(Integer, primary_key=True)
     seller_id = Column(Integer, ForeignKey("seller_profiles.id", ondelete="CASCADE"), nullable=False, index=True)
+    order_id = Column(Integer, ForeignKey("orders.id", ondelete="CASCADE"), nullable=True, unique=True, index=True)
     amount_minor = Column(Integer, nullable=False)
     currency = Column(String(8), nullable=False, default="DZD")
     status = Column(String(24), nullable=False, default="pending")
@@ -503,6 +508,17 @@ class AuditLog(Base):
     details = Column(JSON, nullable=True, default=dict)
     ip_address = Column(String(64), nullable=True)
     created_at = Column(DateTime(timezone=True), nullable=False, default=now)
+
+
+class DeviceToken(Base):
+    __tablename__ = "device_tokens"
+    __table_args__ = (UniqueConstraint("user_id", "token", name="uq_device_user_token"),)
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    token = Column(String(512), nullable=False)
+    platform = Column(String(32), nullable=True)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=now)
+    updated_at = Column(DateTime(timezone=True), nullable=False, default=now, onupdate=now)
 
 
 class PlatformSetting(Base):

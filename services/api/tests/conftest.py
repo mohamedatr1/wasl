@@ -6,6 +6,12 @@ import uuid
 # Force test DB before app imports
 os.environ["DATABASE_URL"] = "postgresql+psycopg://vorio@127.0.0.1:5433/vorio_test"
 os.environ["PIP_CACHE_DIR"] = r"F:\market-app\.cache\pip"
+os.environ["RATE_LIMIT_ENABLED"] = "false"  # suite speed; limiter tested on a dedicated mini-app
+os.environ["JWT_SECRET"] = "vorio-test-only-secret-not-for-production-use-0123456789"
+os.environ["DEV_EXPOSE_RESET_TOKEN"] = "true"  # reset-token-in-response tests; production default is false
+os.environ.pop("STRIPE_SECRET_KEY", None)
+os.environ.pop("STRIPE_WEBHOOK_SECRET", None)
+os.environ.pop("FCM_ACCESS_TOKEN", None)
 
 import pytest
 from fastapi.testclient import TestClient
@@ -24,6 +30,12 @@ def H(token):
 
 
 def register_user(client, prefix="user"):
+    # Fresh client jar: a prior vorio_refresh cookie would make this look like a browser
+    # session (cookie-only refresh, no body token). Helpers always use the body/mobile flow.
+    try:
+        client.cookies.clear()
+    except Exception:
+        pass
     email = f"{uniq(prefix)}@vorio.test"
     r = client.post("/api/v1/auth/register", json={"email": email, "password": "password123", "full_name": "Test User"})
     assert r.status_code == 201, r.text
@@ -106,8 +118,7 @@ def migrate_once():
     env["DATABASE_URL"] = os.environ["DATABASE_URL"]
     result = subprocess.run([sys.executable, "-m", "alembic", "upgrade", "head"], cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))), env=env, capture_output=True, text=True, timeout=300)
     if result.returncode != 0:
-        # Fallback: create_all (same metadata the migration uses)
-        Base.metadata.create_all(bind=engine)
+        raise RuntimeError(f"alembic upgrade head failed on vorio_test:\n{result.stdout}\n{result.stderr}")
     yield
 
 

@@ -2,16 +2,11 @@
 
 import { AdminCrud, type ColumnDef, type FieldDef } from "@/components/AdminCrud";
 
+// Aligned with the backend BrandIn schema (name/slug/logo_url/is_active).
 const fields: FieldDef[] = [
-  { key: "name_en", label: "Name (EN)", required: true },
-  { key: "name_fr", label: "Name (FR)" },
-  { key: "name_ar", label: "Name (AR)" },
-  { key: "slug", label: "Slug", placeholder: "acme" },
-  { key: "description_en", label: "Description (EN)", type: "textarea" },
-  { key: "description_fr", label: "Description (FR)", type: "textarea" },
-  { key: "description_ar", label: "Description (AR)", type: "textarea" },
+  { key: "name", label: "Name", required: true },
+  { key: "slug", label: "Slug", placeholder: "acme", required: true },
   { key: "logo_url", label: "Logo URL", type: "url" },
-  { key: "website_url", label: "Website URL", type: "url" },
   { key: "is_active", label: "Active", type: "checkbox" },
 ];
 
@@ -28,7 +23,6 @@ export default function AdminBrandsPage() {
       title="Brands"
       description="Brands sellers can attach to their products."
       endpoint="/admin/brands"
-      listEndpoint="/brands"
       fields={fields}
       columns={columns}
       createLabel="New brand"

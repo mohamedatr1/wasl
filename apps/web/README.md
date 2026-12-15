@@ -50,17 +50,25 @@ by the backend.
 
 Typed `api.get/post/patch/put/delete` over `fetch` with:
 
-- Bearer JWT from storage, `{ error: { code, message } }` envelope parsing
-- One-shot refresh: on 401 it calls `POST /auth/refresh` with
-  `{ refresh_token }` and retries the original request once
+- Bearer JWT held **in memory only** (never persisted to web storage),
+  `{ error: { code, message } }` envelope parsing
+- All calls use `credentials: "include"`. The refresh token lives in the
+  backend httpOnly `vorio_refresh` cookie (Path=/api/v1/auth, SameSite=Lax):
+  on app load and on any 401 the client silently calls
+  `POST /auth/refresh` (cookie only, empty body) once — single-flight — then
+  retries the original request once. If refresh fails, the in-memory session
+  is cleared and guards redirect to `/login`. A `refresh_token` returned in
+  a response body is ignored. Logout calls `POST /auth/logout` (revokes the
+  session, clears the cookie) and clears memory. Note the backend must send
+  credentialed CORS (`Access-Control-Allow-Credentials: true` with an
+  explicit origin, not `*`) for the browser to accept these responses.
 - Pagination normalization for `{ items, total, page, limit }` (arrays and
   wrapper keys tolerated)
 - `*_minor` money formatting to DA (`lib/format.ts`)
 
-> **Auth tradeoff (dev):** access + refresh tokens are kept in `localStorage`.
-> TODO(security): move the refresh token to an httpOnly, Secure, SameSite
-> cookie issued by the backend and keep only the short-lived access token in
-> memory.
+Security headers are set in `next.config.mjs` for all paths:
+`X-Content-Type-Options: nosniff`, `Referrer-Policy:
+strict-origin-when-cross-origin`, `X-Frame-Options: DENY`.
 
 Where the contract leaves a verb/path ambiguous (seller approval, moderation,
 refunds, delivery zones, settings), the UI tries the canonical REST spelling
@@ -77,7 +85,25 @@ audit-logs match the shapes above. Orders are also exposed at `GET /orders`
 brand list at `GET /brands`, and variants carry `stock_quantity`. Delivery
 zones/settings/review-moderation endpoints returned 404 at verification time;
 those screens show an explicit unavailable state until the backend exposes
-them.
+them. Refresh-cookie status at the hardening pass: login still returned
+tokens in the body with no `Set-Cookie` and wildcard CORS — the frontend
+already implements the cookie contract (silent refresh, credentialed fetch,
+backend logout); the authenticated Playwright smoke test activates once the
+backend sets `vorio_refresh` with explicit-origin credentialed CORS.
+
+Functional-pass notes (code review): endpoint fallbacks via `firstSuccess`
+only fall through on 404/405/not-found — 403/409/422/5xx/network errors
+propagate to the UI. Product variants carry their backend `id` on patch and
+blank variant SKUs are auto-generated (`<productsku>-V<n>`); product statuses
+are restricted to `draft|published|moderation|suspended`. Order status
+controls use the canonical statuses with a local mirror of the backend
+transition table (`lib/orderStatus.ts`); refunds default to the remaining
+refundable amount (`remaining_minor` / total − `refunded_total_minor` when
+the backend returns them). Banner `position` was removed (not in
+`BannerIn`/`banner_out`); `starts_at`/`ends_at` are prefilled in
+datetime-local form so edits don't blank the schedule. The brands form
+matches `BrandIn` (`name`/`slug`/`logo_url`/`is_active`); list reads
+`/brands`, mutations target `/admin/brands`.
 
 ## Checks
 
@@ -87,6 +113,12 @@ npm run build       # next build
 npx playwright install chromium   # one-time, for the smoke test
 npm run test:e2e    # Playwright: login renders, guards redirect
 ```
+
+The authenticated smoke test (demo seller sign-in → `/seller`, session
+survives reload via the refresh cookie, nothing persisted to web storage)
+runs only when `VORIO_DEMO_SELLER_PASSWORD` is set in the environment (see
+`docs/DEMO_GUIDE.md`); otherwise it is skipped. It needs the backend running
+with refresh-cookie support at `NEXT_PUBLIC_API_BASE_URL`.
 
 Set `PLAYWRIGHT_BROWSERS_PATH=F:\market-app\.cache\ms-playwright` before
 installing browsers if C: space is tight.

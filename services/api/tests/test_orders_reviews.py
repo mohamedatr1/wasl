@@ -59,11 +59,25 @@ def test_cancel_restores_stock(client):
 
 
 def test_return_flow(client):
-    buyer = register_user(client, "buyer"); seller = make_seller(client)
+    from conftest import make_admin
+    buyer = register_user(client, "buyer"); seller = make_seller(client); admin = make_admin(client)
     _, order = place_cod_order(client, buyer, seller)
     deliver(client, seller, order)
+    # customer REQUEST only: order stays delivered until admin approves
     r = client.post(f"/api/v1/orders/{order['id']}/returns", headers=H(buyer["token"]), json={"reason": "damaged"})
-    assert r.status_code == 201 and r.json()["status"] == "returned" and "return_request_id" in r.json()
+    assert r.status_code == 201, r.text
+    assert r.json()["status"] == "delivered" and r.json()["return_request_status"] == "pending"
+    rid = r.json()["return_request_id"]
+    # duplicate pending request rejected
+    r2 = client.post(f"/api/v1/orders/{order['id']}/returns", headers=H(buyer["token"]), json={"reason": "again"})
+    assert r2.status_code == 409
+    # admin approves -> order returned
+    r = client.post(f"/api/v1/admin/returns/{rid}/approve", headers=H(admin["token"]))
+    assert r.status_code == 200 and r.json()["status"] == "approved", r.text
+    got = client.get(f"/api/v1/orders/{order['id']}", headers=H(buyer["token"])).json()
+    assert got["status"] == "returned"
+    # deciding twice -> 409
+    assert client.post(f"/api/v1/admin/returns/{rid}/reject", headers=H(admin["token"])).status_code == 409
 
 
 def test_review_verified_purchase_only(client):
@@ -81,14 +95,26 @@ def test_review_verified_purchase_only(client):
     r = client.post("/api/v1/reviews", headers=H(buyer["token"]), json={"order_item_id": item_id, "rating": 5, "body": "great"})
     assert r.status_code == 201, r.text
     rid = r.json()["id"]
+    assert r.json()["status"] == "pending"
     # duplicate rejected
     r = client.post("/api/v1/reviews", headers=H(buyer["token"]), json={"order_item_id": item_id, "rating": 4, "body": "again"})
     assert r.status_code == 409
-    # product rating aggregated and listable
+    # pending review is not public and does not count toward rating yet
+    det = client.get(f"/api/v1/products/{p['id']}").json()
+    assert det["rating_count"] == 0
+    assert client.get(f"/api/v1/products/{p['id']}/reviews").json()["total"] == 0
+    assert client.post(f"/api/v1/reviews/{rid}/helpful", headers=H(other["token"])).status_code == 404
+    # admin approves -> aggregated + listable
+    from conftest import make_admin
+    admin = make_admin(client)
+    r = client.post(f"/api/v1/admin/reviews/{rid}/approve", headers=H(admin["token"]), json={})
+    assert r.status_code == 200 and r.json()["status"] == "approved"
     det = client.get(f"/api/v1/products/{p['id']}").json()
     assert det["rating"] == 5.0 and det["rating_count"] == 1
     lst = client.get(f"/api/v1/products/{p['id']}/reviews").json()
     assert lst["total"] == 1
+    assert lst["items"][0]["author_name"] == "Test User"
+    assert "user_email" not in lst["items"][0] and "user_id" not in lst["items"][0] and "email" not in str(lst["items"][0].get("user"))
     # helpful toggles, report works
     r = client.post(f"/api/v1/reviews/{rid}/helpful", headers=H(other["token"])); assert r.json()["helpful_count"] == 1
     r = client.post(f"/api/v1/reviews/{rid}/helpful", headers=H(other["token"])); assert r.json()["helpful_count"] == 0

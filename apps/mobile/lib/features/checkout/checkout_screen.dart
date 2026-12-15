@@ -236,6 +236,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
               ? _newAddressDraft!.toJson()
               : null,
           deliveryMethod: _deliveryMethod,
+          paymentMethod: _paymentMethod,
           couponCode: coupon.isNotEmpty ? coupon : null,
         );
   }

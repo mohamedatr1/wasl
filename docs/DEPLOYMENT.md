@@ -70,6 +70,91 @@ services\api\.venv\Scripts\python.exe -m scripts.reset_demo --confirm-dev-reset 
       JSON lines from `app/main.py`.
 - [ ] Rate-limit auth endpoints at the edge; monitor `/ready`.
 
+## Production runbook checklist
+
+Verified baseline for this workspace: PostgreSQL `fsync = on`
+(`SHOW fsync;` → `on`, checked 2026-12-15). Keep it on — never deploy
+with `fsync=off` outside a throwaway benchmark.
+
+- [ ] **Secrets**: generate a real `JWT_SECRET` (≥32 random bytes, e.g.
+      `python -c "import secrets; print(secrets.token_urlsafe(48))"`),
+      set `APP_ENV=production`, explicit `CORS_ORIGINS` (no `*` with
+      credentials), DB password auth (not trust), bind Postgres to
+      localhost/VPN only — never expose 5433.
+- [ ] **TLS reverse proxy (nginx, no Docker)** in front of uvicorn:
+
+  ```nginx
+  server {
+      listen 443 ssl http2;
+      server_name api.vorio.dz;
+      ssl_certificate     /etc/letsencrypt/live/api.vorio.dz/fullchain.pem;
+      ssl_certificate_key /etc/letsencrypt/live/api.vorio.dz/privkey.pem;
+
+      location / {
+          proxy_pass http://127.0.0.1:8000;
+          proxy_set_header Host $host;
+          proxy_set_header X-Real-IP $remote_addr;
+          proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+          proxy_set_header X-Forwarded-Proto $scheme;
+          client_max_body_size 10m;
+      }
+      # Demo catalogue media (or your CDN), long-cache immutable files:
+      location /assets/demo-images/ {
+          alias /srv/vorio/assets/demo-images/;
+          expires 30d;
+          add_header Cache-Control "public, immutable";
+      }
+  }
+  server { listen 80; server_name api.vorio.dz; return 301 https://$host$request_uri; }
+  ```
+
+- [ ] **Backup before every migration/deploy** and on a schedule:
+
+  ```powershell
+  # Windows (paths are examples on F:; adjust host/user/password handling)
+  & "F:\PostgreSQL\16\bin\pg_dump.exe" -h 127.0.0.1 -p 5433 -U vorio -F c -f F:\backups\vorio-20261215-pre0003.dump vorio
+  # Restore drill into a scratch DB (prove it works before you need it):
+  & "F:\PostgreSQL\16\bin\psql.exe" -h 127.0.0.1 -p 5433 -U vorio -d postgres -c "CREATE DATABASE vorio_restore_drill OWNER vorio;"
+  & "F:\PostgreSQL\16\bin\pg_restore.exe" -h 127.0.0.1 -p 5433 -U vorio -d vorio_restore_drill F:\backups\vorio-20261215-pre0003.dump
+  & "F:\PostgreSQL\16\bin\psql.exe" -h 127.0.0.1 -p 5433 -U vorio -d vorio_restore_drill -tAc "SELECT count(*) FROM products;"
+  & "F:\PostgreSQL\16\bin\psql.exe" -h 127.0.0.1 -p 5433 -U vorio -d postgres -c "DROP DATABASE vorio_restore_drill;"
+  ```
+
+- [ ] **Migration procedure**: backup → `alembic current` →
+      `alembic upgrade head` (from `services/api`, backend venv) →
+      `alembic current` shows the new revision → smoke `/health` +
+      `/ready` → run seed only in dev (`python -m scripts.seed_demo` is
+      idempotent and now maps coupons natively on ≥0003).
+- [ ] **Rollback**: `git revert <release-commit>` (or redeploy the
+      previous checkout), then `alembic downgrade <previous-revision>`
+      against the pre-migration backup window. **Test downgrades on a
+      scratch DB first** — early migrations lean on `create_all`
+      idempotency, so validate the exact downgrade path before relying
+      on it in an incident; restore the pg_dump if downgrade is unsafe.
+- [ ] **Health/readiness**: `curl https://api.vorio.dz/health` →
+      `{status:"ok",service:"vorio-api",currency:"DZD"}`;
+      `curl https://api.vorio.dz/ready` → 200 only when the DB answers.
+
+### Environment variables
+
+From `services/api/app/config.py` + `services/api/.env.example`
+(checked 2026-12-15). Anything not listed here has **no effect** yet.
+
+| Variable | Purpose | Production note |
+|---|---|---|
+| `DATABASE_URL` | Postgres DSN (`postgresql+psycopg://…`) | Password auth, least-privilege user |
+| `JWT_SECRET` / `JWT_ALGORITHM` | Token signing | Rotate per environment; ≥32 random bytes |
+| `APP_ENV` | `development` default; seed/reset refuse `production` | Set `production` |
+| `ACCESS_TTL_SECONDS` (900) / `REFRESH_TTL_SECONDS` (2592000) / `PASSWORD_RESET_TTL_SECONDS` (3600) | Token lifetimes | Review refresh lifetime |
+| `DEFAULT_DELIVERY_FEE_MINOR` (50000) / `CURRENCY` (DZD) | Fallback delivery fee | Per-environment |
+| `CORS_ORIGINS` | Allowed web origins | Explicit list, never `*` with credentials |
+| `DEMO_ASSETS_DIR` | Dir served at `/assets` (defaults to `<repo>/assets`) | Point at the deployed assets |
+| `PUBLIC_BASE_URL` | Absolutize relative media URLs | Set to the public API origin |
+| `STRIPE_*`, `FCM_*`, `RATE_LIMIT_*` | **Reserved names only** — not present in backend config or `.env.example` as of inspection; setting them currently does nothing | Wire in backend code first, then document here |
+
+Repo-root `.env.example` mirrors this table for seed tooling
+(`PIP_CACHE_DIR` must stay on F: in this workspace).
+
 ## Troubleshooting
 
 | Symptom | Fix |

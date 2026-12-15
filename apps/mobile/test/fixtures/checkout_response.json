@@ -1,0 +1,91 @@
+{
+  "checkout_group_id": "0000000000000000000000000000aa01",
+  "subtotal_minor": 260000,
+  "discount_minor": 0,
+  "delivery_fee_minor": 40000,
+  "total_minor": 300000,
+  "currency": "DZD",
+  "payment_method": "cod",
+  "payment_provider": "cod",
+  "is_sandbox_payment": false,
+  "delivery_method": "standard",
+  "coupon_code": null,
+  "checkout_url": null,
+  "provider_ref": null,
+  "orders": [
+    {
+      "id": 9001,
+      "order_number": "VOR-9001",
+      "checkout_group_id": "0000000000000000000000000000aa01",
+      "seller_id": 9,
+      "user_id": 77,
+      "status": "pending_payment",
+      "payment_status": "cod_pending",
+      "payment_method": "cod",
+      "is_sandbox_payment": false,
+      "delivery_method": "standard",
+      "subtotal_minor": 260000,
+      "discount_minor": 0,
+      "delivery_fee_minor": 40000,
+      "total_minor": 300000,
+      "coupon_code": null,
+      "currency": "DZD",
+      "address": {
+        "full_name": "Amine Benali",
+        "phone": "0550123456",
+        "wilaya": "Alger",
+        "wilaya_code": "16",
+        "commune": "Alger Centre",
+        "address_line": "1 Rue Didouche Mourad"
+      },
+      "items": [
+        {
+          "id": 9101,
+          "order_item_id": 9101,
+          "product_id": 128,
+          "variant_id": 286,
+          "title": {
+            "en": "Indoor Herb Garden Kit",
+            "fr": "Kit jardin d'herbes intérieur",
+            "ar": "طقم حديقة الأعشاب الداخلية"
+          },
+          "variant": {
+            "id": 286,
+            "sku": "VOR-0128-V1",
+            "name": "Basil + Mint + Parsley",
+            "attributes": {"herbs": "Basil + Mint + Parsley"}
+          },
+          "sku": "VOR-0128-V1",
+          "quantity": 1,
+          "unit_price_minor": 260000,
+          "total_minor": 260000
+        }
+      ],
+      "shipment": {
+        "id": 9201,
+        "tracking_code": "VOR-TRK-9001",
+        "carrier": "VORIO Delivery",
+        "status": "pending",
+        "wilaya": "Alger"
+      }
+    }
+  ],
+  "grouped_orders": [],
+  "shipments": [
+    {
+      "id": 9201,
+      "order_id": 9001,
+      "tracking_code": "VOR-TRK-9001",
+      "status": "pending",
+      "carrier": "VORIO Delivery"
+    }
+  ],
+  "address": {
+    "full_name": "Amine Benali",
+    "phone": "0550123456",
+    "wilaya": "Alger",
+    "wilaya_code": "16",
+    "commune": "Alger Centre",
+    "address_line": "1 Rue Didouche Mourad"
+  }
+}

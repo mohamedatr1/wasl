@@ -11,23 +11,8 @@ Map<String, dynamic> _m(dynamic body) {
   return <String, dynamic>{};
 }
 
-/// Tries a primary path, then fallbacks (used where the REST shape has
-/// two common spellings, e.g. POST /cart/items vs POST /cart).
-Future<dynamic> _tryPaths(
-  ApiClient api,
-  List<Future<dynamic> Function()> attempts,
-) async {
-  ApiFailure? lastError;
-  for (final Future<dynamic> Function() attempt in attempts) {
-    try {
-      return await attempt();
-    } on ApiFailure catch (e) {
-      lastError = e;
-      if (e.statusCode != 404 && e.statusCode != 405) rethrow;
-    }
-  }
-  throw lastError ?? const ApiFailure(code: 'server_error', message: '');
-}
+/// Backend ids are integers; send them as numbers when they parse.
+Object _numId(String id) => int.tryParse(id) ?? id;
 
 class CatalogRepository {
   CatalogRepository(this._api);
@@ -62,12 +47,15 @@ class CatalogRepository {
 
   Future<List<String>> getPopularSearches() async {
     try {
-      final dynamic body = await _api.get('/search/popular');
-      return extractList(body)
-          .map((dynamic e) =>
-              e is Map ? (_m(e)['term'] ?? _m(e)['query'] ?? '').toString() : e.toString())
-          .where((String s) => s.isNotEmpty)
-          .toList();
+      final Map<String, dynamic> m = _m(await _api.get('/search/popular'));
+      final dynamic terms = m['terms'];
+      if (terms is List) {
+        return terms
+            .map((dynamic e) => e.toString())
+            .where((String s) => s.isNotEmpty)
+            .toList();
+      }
+      return <String>[];
     } catch (_) {
       return <String>[];
     }
@@ -80,9 +68,16 @@ class CatalogRepository {
           await _api.get('/search/suggestions', query: <String, dynamic>{
         'q': query,
       });
+      // Backend: {items:[{type,id,title:{en,fr,ar},slug}]}.
       return extractList(body)
-          .map((dynamic e) =>
-              e is Map ? (_m(e)['term'] ?? _m(e)['suggestion'] ?? _m(e)['name'] ?? '').toString() : e.toString())
+          .map((dynamic e) {
+            if (e is Map) {
+              final Map<String, dynamic> m = _m(e);
+              return localizedString(
+                  m['title'] ?? m['term'] ?? m['suggestion'] ?? m['name']);
+            }
+            return e.toString();
+          })
           .where((String s) => s.isNotEmpty)
           .toList();
     } catch (_) {
@@ -105,6 +100,10 @@ class AuthRepository {
   AuthRepository(this._api);
   final ApiClient _api;
 
+  /// User object embedded in login/register responses, used as an
+  /// immediate profile source before/without a follow-up /auth/me call.
+  AppUser? lastUser;
+
   Future<AuthTokens> _saveTokens(dynamic body) async {
     final AuthTokens? tokens = ApiClient.parseTokens(body);
     if (tokens == null) {
@@ -112,6 +111,8 @@ class AuthRepository {
     }
     await _api.tokenStorage
         .saveTokens(tokens.accessToken, tokens.refreshToken);
+    final dynamic user = _m(body)['user'];
+    if (user is Map) lastUser = AppUser.fromJson(_m(user));
     return tokens;
   }
 
@@ -129,7 +130,7 @@ class AuthRepository {
       String name, String email, String password) async {
     final dynamic body =
         await _api.post('/auth/register', data: <String, dynamic>{
-      'name': name.trim(),
+      'full_name': name.trim(),
       'email': email.trim(),
       'password': password,
     });
@@ -167,51 +168,31 @@ class CartRepository {
 
   Future<Cart> addItem(String productId,
       {String variantId = '', int quantity = 1}) async {
-    final Map<String, dynamic> payload = <String, dynamic>{
-      'product_id': productId,
+    // Backend CartAddIn: {product_id:int, variant_id:int (required), quantity}.
+    final dynamic body = await _api.post('/cart/items', data: <String, dynamic>{
+      'product_id': _numId(productId),
+      'variant_id': _numId(variantId),
       'quantity': quantity,
-      if (variantId.isNotEmpty) 'variant_id': variantId,
-    };
-    final dynamic body = await _tryPaths(_api, <Future<dynamic> Function()>[
-      () => _api.post('/cart/items', data: payload),
-      () => _api.post('/cart', data: payload),
-    ]);
-    return _cartOrRefetch(body);
+    });
+    return Cart.fromJson(body);
   }
 
   Future<Cart> updateQuantity(String itemId, int quantity) async {
-    final Map<String, dynamic> payload = <String, dynamic>{
-      'quantity': quantity,
-    };
-    final dynamic body = await _tryPaths(_api, <Future<dynamic> Function()>[
-      () => _api.patch('/cart/items/$itemId', data: payload),
-      () => _api.put('/cart/items/$itemId', data: payload),
-      () => _api.patch('/cart/$itemId', data: payload),
-    ]);
-    return _cartOrRefetch(body);
+    final dynamic body = await _api.patch('/cart/items/$itemId',
+        data: <String, dynamic>{'quantity': quantity});
+    return Cart.fromJson(body);
   }
 
   Future<Cart> removeItem(String itemId) async {
-    final dynamic body = await _tryPaths(_api, <Future<dynamic> Function()>[
-      () => _api.delete('/cart/items/$itemId'),
-      () => _api.delete('/cart/$itemId'),
-    ]);
-    return _cartOrRefetch(body);
+    final dynamic body = await _api.delete('/cart/items/$itemId');
+    return Cart.fromJson(body);
   }
 
   Future<Cart> applyCoupon(String code) async {
     final dynamic body = await _api.post('/cart/coupon', data: <String, dynamic>{
-      'coupon_code': code.trim().toUpperCase(),
       'code': code.trim().toUpperCase(),
     });
-    return _cartOrRefetch(body);
-  }
-
-  Future<Cart> _cartOrRefetch(dynamic body) async {
-    if (body is Map && (_m(body).containsKey('items') || _m(body).containsKey('groups') || _m(body).containsKey('totals'))) {
-      return Cart.fromJson(body);
-    }
-    return getCart();
+    return Cart.fromJson(body);
   }
 }
 
@@ -223,11 +204,14 @@ class CheckoutRepository {
     String? addressId,
     Map<String, dynamic>? address,
     String deliveryMethod = 'standard',
+    String paymentMethod = 'cod',
     String? couponCode,
   }) async {
     final Map<String, dynamic> payload = <String, dynamic>{
       'delivery_method': deliveryMethod,
-      if (addressId != null && addressId.isNotEmpty) 'address_id': addressId,
+      'payment_method': paymentMethod,
+      if (addressId != null && addressId.isNotEmpty)
+        'address_id': _numId(addressId),
       if (address != null) 'address': address,
       if (couponCode != null && couponCode.isNotEmpty)
         'coupon_code': couponCode,
@@ -248,7 +232,8 @@ class CheckoutRepository {
       'delivery_method': deliveryMethod,
       'payment_method': paymentMethod,
       'idempotency_key': idempotencyKey,
-      if (addressId != null && addressId.isNotEmpty) 'address_id': addressId,
+      if (addressId != null && addressId.isNotEmpty)
+        'address_id': _numId(addressId),
       if (address != null) 'address': address,
       if (couponCode != null && couponCode.isNotEmpty)
         'coupon_code': couponCode,
@@ -256,6 +241,12 @@ class CheckoutRepository {
     final dynamic body = await _api.postIdempotent('/checkout',
         data: payload, idempotencyKey: idempotencyKey);
     final Map<String, dynamic> m = _m(body);
+    // Backend checkout returns {checkout_group_id, totals..., orders:[...]};
+    // the confirmation order is orders[0] (one order per seller group).
+    final dynamic orders = m['orders'];
+    if (orders is List && orders.isNotEmpty) {
+      return Order.fromJson(_m(orders.first));
+    }
     final Map<String, dynamic> orderMap =
         m['order'] is Map ? _m(m['order']) : m;
     return Order.fromJson(orderMap);
@@ -277,31 +268,21 @@ class OrderRepository {
       Order.fromJson(_m(await _api.get('/orders/$id')));
 
   Future<List<OrderEvent>> getTracking(String id) async {
-    final dynamic body = await _tryPaths(_api, <Future<dynamic> Function()>[
-      () => _api.get('/orders/$id/tracking'),
-    ]);
-    final Map<String, dynamic> m = _m(body);
-    final dynamic events = m['events'] ?? m['timeline'] ?? body;
-    return extractList(events is List ? events : body)
+    final Map<String, dynamic> m = _m(await _api.get('/orders/$id/tracking'));
+    final dynamic events = m['events'] ?? _m(m['shipment'])['events'];
+    return extractList(events ?? <dynamic>[])
         .map((dynamic e) => OrderEvent.fromJson(_m(e)))
         .toList();
   }
 
   Future<void> cancelOrder(String id, {String? reason}) async {
-    await _api.post('/orders/$id/cancel', data: <String, dynamic>{
-      if (reason != null && reason.isNotEmpty) 'reason': reason,
-    });
+    await _api.post('/orders/$id/cancel');
   }
 
   Future<void> requestReturn(String id, String reason) async {
-    await _tryPaths(_api, <Future<dynamic> Function()>[
-      () => _api.post('/orders/$id/returns', data: <String, dynamic>{
-            'reason': reason,
-          }),
-      () => _api.post('/orders/$id/return', data: <String, dynamic>{
-            'reason': reason,
-          }),
-    ]);
+    await _api.post('/orders/$id/returns', data: <String, dynamic>{
+      'reason': reason,
+    });
   }
 }
 
@@ -318,18 +299,13 @@ class WishlistRepository {
   }
 
   Future<void> add(String productId) async {
-    await _api.post('/wishlist', data: <String, dynamic>{
-      'product_id': productId,
+    await _api.post('/wishlist/items', data: <String, dynamic>{
+      'product_id': _numId(productId),
     });
   }
 
   Future<void> remove(String productId) async {
-    await _tryPaths(_api, <Future<dynamic> Function()>[
-      () => _api.delete('/wishlist/$productId'),
-      () => _api.delete('/wishlist', data: <String, dynamic>{
-            'product_id': productId,
-          }),
-    ]);
+    await _api.delete('/wishlist/items/$productId');
   }
 }
 
@@ -340,8 +316,15 @@ class CompareRepository {
   /// Server comparison when available; callers fall back to locally
   /// fetched product details (category attributes are merged client-side).
   Future<List<Product>> compare(List<String> productIds) async {
+    final List<int> intIds = productIds
+        .map((String id) => int.tryParse(id))
+        .whereType<int>()
+        .toList();
+    if (intIds.isEmpty) {
+      throw const ApiFailure(code: 'invalid_product_id', message: '');
+    }
     final dynamic body = await _api.post('/compare', data: <String, dynamic>{
-      'product_ids': productIds,
+      'product_ids': intIds,
     });
     final List<dynamic> raw = extractList(body);
     if (raw.isEmpty && body is Map && _m(body)['items'] is List) {
@@ -367,11 +350,17 @@ class ReviewRepository {
         .toList();
   }
 
-  Future<void> addReview(String productId, int rating, String comment) async {
+  /// Backend ReviewIn: {order_item_id, rating, body} — reviews are tied to
+  /// a delivered order item (verified purchase), never to a bare product.
+  Future<void> addReview({
+    required String orderItemId,
+    required int rating,
+    String? body,
+  }) async {
     await _api.post('/reviews', data: <String, dynamic>{
-      'product_id': productId,
+      'order_item_id': _numId(orderItemId),
       'rating': rating,
-      if (comment.trim().isNotEmpty) 'comment': comment.trim(),
+      if (body != null && body.trim().isNotEmpty) 'body': body.trim(),
     });
   }
 }
@@ -414,75 +403,75 @@ class UserRepository {
   }
 
   Future<void> markRead(String id) async {
-    await _tryPaths(_api, <Future<dynamic> Function()>[
-      () => _api.post('/notifications/$id/read', data: <String, dynamic>{}),
-      () => _api.patch('/notifications/$id/read', data: <String, dynamic>{'is_read': true}),
-    ]);
+    await _api.patch('/notifications/$id/read',
+        data: <String, dynamic>{'is_read': true});
   }
 
-  Future<void> markAllRead() async {
-    await _tryPaths(_api, <Future<dynamic> Function()>[
-      () => _api.post('/notifications/read-all', data: <String, dynamic>{}),
-      () => _api.post('/notifications/mark-all-read', data: <String, dynamic>{}),
-    ]);
-  }
+  /// UI keys -> backend NotificationPrefsIn keys.
+  static const Map<String, String> _prefsKeyMap = <String, String>{
+    'orders': 'order_updates',
+    'offers': 'marketing',
+    'price_alerts': 'price_alerts',
+    'stock_alerts': 'stock_alerts',
+    'email': 'email_enabled',
+    'push': 'push_enabled',
+  };
 
   Future<Map<String, bool>> getNotificationPreferences() async {
     try {
       final Map<String, dynamic> m =
           _m(await _api.get('/notifications/preferences'));
-      bool read(String key, bool fallback) {
-        final dynamic v = m[key];
+      bool read(String backendKey, bool fallback) {
+        final dynamic v = m[backendKey];
         if (v is bool) return v;
         if (v is num) return v != 0;
         return fallback;
       }
 
-      return <String, bool>{
-        'orders': read('orders', true),
-        'offers': read('offers', true),
-        'price_alerts': read('price_alerts', true),
-        'stock_alerts': read('stock_alerts', true),
-      };
+      return _prefsKeyMap.map(
+        (String uiKey, String backendKey) =>
+            MapEntry<String, bool>(uiKey, read(backendKey, true)),
+      );
     } catch (_) {
-      return <String, bool>{
-        'orders': true,
-        'offers': true,
-        'price_alerts': true,
-        'stock_alerts': true,
-      };
+      return _prefsKeyMap
+          .map((String k, String _) => MapEntry<String, bool>(k, true));
     }
   }
 
   Future<void> saveNotificationPreferences(Map<String, bool> prefs) async {
-    await _tryPaths(_api, <Future<dynamic> Function()>[
-      () => _api.put('/notifications/preferences', data: prefs),
-      () => _api.patch('/notifications/preferences', data: prefs),
-      () => _api.post('/notifications/preferences', data: prefs),
-    ]);
+    final Map<String, dynamic> payload = <String, dynamic>{};
+    prefs.forEach((String uiKey, bool value) {
+      final String? backendKey = _prefsKeyMap[uiKey];
+      if (backendKey != null) payload[backendKey] = value;
+    });
+    await _api.put('/notifications/preferences', data: payload);
   }
 
   // Alerts ----------------------------------------------------------------
   Future<void> createPriceAlert(String productId, int targetPriceMinor) async {
     await _api.post('/alerts/price', data: <String, dynamic>{
-      'product_id': productId,
+      'product_id': _numId(productId),
       'target_price_minor': targetPriceMinor,
     });
   }
 
   Future<void> createStockAlert(String productId) async {
     await _api.post('/alerts/stock', data: <String, dynamic>{
-      'product_id': productId,
+      'product_id': _numId(productId),
     });
   }
 
   Future<List<ProductAlert>> getAlerts() async {
-    final dynamic body = await _tryPaths(_api, <Future<dynamic> Function()>[
-      () => _api.get('/alerts'),
-    ]);
-    return extractList(body)
-        .map((dynamic e) => ProductAlert.fromJson(_m(e)))
-        .toList();
+    // The backend exposes alert creation but no list endpoint; surface an
+    // empty list honestly instead of fabricating alerts.
+    try {
+      final dynamic body = await _api.get('/alerts');
+      return extractList(body)
+          .map((dynamic e) => ProductAlert.fromJson(_m(e)))
+          .toList();
+    } on ApiFailure {
+      return <ProductAlert>[];
+    }
   }
 
   Future<void> deleteAlert(String id) async {

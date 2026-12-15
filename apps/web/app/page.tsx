@@ -48,8 +48,7 @@ export default function HomePage() {
             type="button"
             className={btnGhost}
             onClick={() => {
-              logout();
-              router.replace("/login");
+              void logout().then(() => router.replace("/login"));
             }}
           >
             Go to sign in
@@ -80,8 +79,7 @@ export default function HomePage() {
           type="button"
           className="mt-3 text-sm font-medium text-terra-dark hover:underline"
           onClick={() => {
-            logout();
-            router.replace("/login");
+            void logout().then(() => router.replace("/login"));
           }}
         >
           Sign out

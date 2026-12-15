@@ -3,10 +3,11 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import {
   api,
-  clearTokens,
-  getAccessToken,
+  clearAccessToken,
   normalizeTokens,
-  setTokens,
+  refreshAccessToken,
+  setAccessToken,
+  SESSION_EXPIRED_EVENT,
   ApiError,
 } from "./api";
 import { asRecord, isRecord, type AnyRecord } from "./format";
@@ -63,7 +64,7 @@ interface AuthCtx {
   loading: boolean;
   authError: ApiError | null;
   login: (email: string, password: string) => Promise<CurrentUser>;
-  logout: () => void;
+  logout: () => Promise<void>;
   reloadMe: () => Promise<void>;
 }
 
@@ -75,8 +76,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [authError, setAuthError] = useState<ApiError | null>(null);
 
   const reloadMe = useCallback(async () => {
-    if (!getAccessToken()) {
+    // No persisted token to check: silently exchange the httpOnly refresh
+    // cookie for a fresh in-memory access token, then load the profile.
+    // A failed/absent refresh simply means "not signed in" (guards redirect
+    // to /login) — it is not an error state.
+    const refreshed = await refreshAccessToken();
+    if (!refreshed) {
       setUser(null);
+      setAuthError(null);
       setLoading(false);
       return;
     }
@@ -89,7 +96,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch (e) {
       const err = e instanceof ApiError ? e : new ApiError("Could not load your profile");
       if (err.status === 401) {
-        clearTokens();
+        clearAccessToken();
         setUser(null);
         setAuthError(null);
       } else {
@@ -104,6 +111,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void reloadMe();
   }, [reloadMe]);
 
+  // Mid-session expiry: the API client dispatches this when a 401 could not
+  // be recovered by refreshing. Clearing the user lets guards redirect.
+  useEffect(() => {
+    const onExpired = () => {
+      setUser(null);
+      setAuthError(null);
+      setLoading(false);
+    };
+    window.addEventListener(SESSION_EXPIRED_EVENT, onExpired);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired);
+  }, []);
+
   const login = useCallback(
     async (email: string, password: string): Promise<CurrentUser> => {
       const res = await api.post<unknown>("/auth/login", { email, password });
@@ -111,7 +130,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!tokens.access) {
         throw new ApiError("Login response did not include an access token", { code: "invalid_response" });
       }
-      setTokens(tokens.access, tokens.refresh);
+      // Access token in memory only; the refresh cookie was set by the
+      // backend on this response and is never touched by JS.
+      setAccessToken(tokens.access);
       // Prefer /auth/me as the source of truth for the role.
       try {
         const me = await api.get<unknown>("/auth/me");
@@ -132,8 +153,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [],
   );
 
-  const logout = useCallback(() => {
-    clearTokens();
+  const logout = useCallback(async () => {
+    try {
+      // Revokes the server session and clears the refresh cookie.
+      await api.logout();
+    } catch {
+      // Cookie may already be gone/expired — clearing local state regardless.
+    }
+    clearAccessToken();
     setUser(null);
     setAuthError(null);
   }, []);

@@ -12,14 +12,18 @@ from app.services import validate_transition, restore_stock, normalize_order_sta
 router = APIRouter(tags=["orders"])
 
 
-def order_out(db, order):
+def order_out(db, order, for_seller=False):
     items = [{"id": i.id, "order_item_id": i.id, "product_id": i.product_id, "variant_id": i.variant_id, "seller_id": i.seller_id, "title": i.title_snapshot, "title_snapshot": i.title_snapshot, "variant": i.variant_snapshot, "variant_snapshot": i.variant_snapshot, "sku": i.sku_snapshot, "quantity": i.quantity, "unit_price_minor": i.unit_price_minor, "total_minor": i.total_minor} for i in order.items]
     shipment = None
     if order.shipment:
         shipment = {"id": order.shipment.id, "tracking_code": order.shipment.tracking_code, "carrier": order.shipment.carrier, "status": order.shipment.status, "wilaya": order.shipment.wilaya, "delivery_fee_minor": order.shipment.delivery_fee_minor, "events": [{"id": e.id, "status": e.status, "location": e.location, "note": e.note, "created_at": e.created_at.isoformat() if e.created_at else None} for e in order.shipment.events]}
     payments = db.scalars(select(Payment).where(Payment.order_id == order.id)).all()
     buyer = db.get(User, order.user_id) if order.user_id else None
-    customer = {"id": buyer.id, "full_name": buyer.full_name, "name": buyer.full_name, "email": buyer.email} if buyer else None
+    # Seller DTO: name/phone/address only — never buyer email (privacy).
+    if for_seller:
+        customer = {"full_name": buyer.full_name, "name": buyer.full_name, "phone": buyer.phone} if buyer else None
+    else:
+        customer = {"id": buyer.id, "full_name": buyer.full_name, "name": buyer.full_name, "email": buyer.email, "phone": buyer.phone} if buyer else None
     sp = db.get(SellerProfile, order.seller_id) if order.seller_id else None
     seller = {"id": sp.id, "store_name": sp.store_name, "name": sp.store_name, "slug": sp.slug} if sp else None
     addr = order.address_snapshot or {}
@@ -28,7 +32,7 @@ def order_out(db, order):
         "id": order.id, "order_number": order.order_number, "checkout_group_id": order.checkout_group_id,
         "user_id": order.user_id, "seller_id": order.seller_id, "status": order.status, "fulfillment_status": order.status,
         "user": customer, "customer": customer, "buyer": customer,
-        "customer_name": buyer.full_name if buyer else None, "customer_email": buyer.email if buyer else None,
+        "customer_name": buyer.full_name if buyer else None, "customer_email": None if for_seller else (buyer.email if buyer else None),
         "seller": seller, "store": seller,
         "seller_name": sp.store_name if sp else None, "store_name": sp.store_name if sp else None,
         "carrier": shipment["carrier"] if shipment else None,
@@ -89,18 +93,10 @@ def tracking(order_id: int, user: User = Depends(get_current_user), db: Session 
 
 
 def do_cancel(db, order, actor):
-    validate_transition(order.status, "cancelled")
-    restore_stock(db, order)
-    order.status = "cancelled"
-    if order.payment_status == "paid_sandbox":
-        order.payment_status = "refunded"
-        pay = db.scalar(select(Payment).where(Payment.order_id == order.id))
-        if pay:
-            pay.status = "refunded"
-            db.add(Refund(order_id=order.id, payment_id=pay.id, amount_minor=order.total_minor, reason="order_cancelled", status="completed"))
-    if order.shipment:
-        order.shipment.status = "cancelled"
-        db.add(ShipmentEvent(shipment_id=order.shipment.id, status="cancelled", note="Cancelled"))
+    """Shared lifecycle cancel (customer/seller/admin): restock + refund paid amounts + notify."""
+    from app.lifecycle import cancel_order
+
+    cancel_order(db, order, actor_id=getattr(actor, "id", None))
 
 
 @router.post("/api/v1/orders/{order_id}/cancel")
@@ -123,21 +119,19 @@ def request_return(order_id: int, body: ReturnIn, request: Request, user: User =
         raise AppError(404, "order_not_found", "Order not found")
     if o.user_id != user.id:
         raise AppError(403, "forbidden", "Order belongs to another user")
+    # Customer return REQUEST only: order stays in its current status until an
+    # admin approves via POST /admin/returns/{id}/approve (see admin router).
     validate_transition(o.status, "returned")
-    rr = ReturnRequest(order_id=o.id, user_id=user.id, reason=body.reason, status="requested")
+    if db.scalar(select(ReturnRequest).where(ReturnRequest.order_id == o.id, ReturnRequest.status == "pending")):
+        raise AppError(409, "return_already_requested", "A return request is already pending for this order")
+    rr = ReturnRequest(order_id=o.id, user_id=user.id, reason=body.reason, status="pending")
     db.add(rr)
-    o.status = "returned"
-    pay = db.scalar(select(Payment).where(Payment.order_id == o.id))
-    if o.payment_status == "paid_sandbox":
-        o.payment_status = "refunded"
-        if pay:
-            pay.status = "refunded"
-    db.add(Refund(order_id=o.id, payment_id=pay.id if pay else None, amount_minor=o.total_minor, reason=body.reason, status="pending"))
-    if o.shipment:
-        o.shipment.status = "returned"
-        db.add(ShipmentEvent(shipment_id=o.shipment.id, status="returned", note=body.reason))
+    from app.lifecycle import notify_order_parties
+
+    notify_order_parties(db, o, "Return requested", f"A return was requested for order {o.order_number}.", ntype="return")
     audit(db, user.id, "order.return_requested", "order", o.id, {"reason": body.reason}, client_ip(request))
     db.commit(); db.refresh(o)
     out = order_out(db, o)
     out["return_request_id"] = rr.id
+    out["return_request_status"] = rr.status
     return out

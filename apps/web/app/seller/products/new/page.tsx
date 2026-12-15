@@ -6,7 +6,7 @@ export default function NewProductPage() {
     <div>
       <PageHeader
         title="New product"
-        description="Localized titles and descriptions, photos by URL, variants with price and stock."
+        description="Add titles in English, French and Arabic, photos, variants and pricing."
       />
       <ProductForm mode="create" />
     </div>

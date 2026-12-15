@@ -83,7 +83,8 @@ helpful/report); notifications (list, mark-read, preferences).
 - Seeded media URLs are relative: `/assets/demo-images/detail/<slug>.jpg`
   (thumbs: `/assets/demo-images/thumbs/<slug>.jpg`). The host must mount
   `assets/demo-images/` there; the API does not serve static files today.
-- Coupon caveats (backend has no free-shipping/first-order types — see
-  `docs/Known_LIMITATIONS.md`): `WELCOME10` 10% ≤ 2 000 DZD, min 3 000 DZD;
-  `FREESHIP` fixed 600 DZD credit, min 5 000 DZD; `SUMMER15` 15% ≤ 5 000
-  DZD, min 10 000 DZD, valid 2027-05-01 → 2027-09-30.
+- Coupons (migration 0003 semantics, verified in DB): `WELCOME10` 10%
+  ≤ 2 000 DZD, min 3 000 DZD, `first_order_only` enforced; `FREESHIP`
+  `kind='free_shipping'` (discount = delivery fees), min 5 000 DZD;
+  `SUMMER15` 15% ≤ 5 000 DZD, min 10 000 DZD, valid 2026-06-01 →
+  2026-08-31 only. See `docs/Known_LIMITATIONS.md`.

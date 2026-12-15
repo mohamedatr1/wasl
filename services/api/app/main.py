@@ -47,8 +47,20 @@ app.add_exception_handler(AppError, app_error_handler)
 app.add_exception_handler(StarletteHTTPException, http_error_handler)
 app.add_exception_handler(RequestValidationError, validation_handler)
 
+if settings.rate_limit_enabled:
+    from app.rate_limit import RateLimitMiddleware
+
+    app.add_middleware(RateLimitMiddleware, global_limit=settings.rate_limit_per_minute, auth_limit=settings.auth_rate_limit_per_minute, trusted_proxy_count=settings.trusted_proxy_count)
+
+from app.rate_limit import BodySizeLimitMiddleware
+
+app.add_middleware(BodySizeLimitMiddleware, max_bytes=1024 * 1024)
+
 origins = [o.strip() for o in settings.cors_origins.split(",") if o.strip()] or ["*"]
-app.add_middleware(CORSMiddleware, allow_origins=origins, allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
+# Browsers reject credentialed CORS with a wildcard origin: only allow
+# credentials with explicit origins.
+allow_credentials = origins != ["*"]
+app.add_middleware(CORSMiddleware, allow_origins=origins, allow_credentials=allow_credentials, allow_methods=["*"], allow_headers=["*"])
 
 
 @app.middleware("http")
@@ -58,6 +70,11 @@ async def request_middleware(request: Request, call_next):
     start = time.time()
     response = await call_next(request)
     response.headers["X-Request-ID"] = rid
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["X-Frame-Options"] = "DENY"
+    if request.url.path.startswith("/api/v1/auth/"):
+        response.headers["Cache-Control"] = "no-store"
     logger.info("request", extra={"context": {"request_id": rid, "method": request.method, "path": request.url.path, "status": response.status_code, "duration_ms": round((time.time() - start) * 1000, 2)}})
     return response
 
@@ -74,12 +91,13 @@ def ready():
             conn.execute(text("SELECT 1"))
         return {"status": "ready", "database": "ok"}
     except Exception as exc:
+        logger.warning("readiness check failed", extra={"context": {"error": str(exc)}})
         from fastapi.responses import JSONResponse
-        return JSONResponse(status_code=503, content={"error": {"code": "not_ready", "message": "Database unavailable", "details": str(exc)}})
+        return JSONResponse(status_code=503, content={"error": {"code": "not_ready", "message": "database unavailable"}})
 
 
 # routers last
-from app.routers import auth, catalog, seller, cart_checkout, orders, misc, admin  # noqa: E402
+from app.routers import auth, catalog, seller, cart_checkout, orders, misc, admin, payments  # noqa: E402
 
 app.include_router(auth.router)
 app.include_router(catalog.router)
@@ -88,6 +106,7 @@ app.include_router(cart_checkout.router)
 app.include_router(orders.router)
 app.include_router(misc.router)
 app.include_router(admin.router)
+app.include_router(payments.router)
 
 # Seed demo images: stored media URLs are relative (/assets/demo-images/...)
 # and are served from the repo assets dir (DEMO_ASSETS_DIR override).

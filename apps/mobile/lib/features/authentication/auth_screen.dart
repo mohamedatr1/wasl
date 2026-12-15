@@ -45,7 +45,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     setState(() => _submitting = false);
     if (ok) {
       // Sync guest-saved items and the server cart now that we have tokens.
-      await ref.read(wishlistProvider.notifier).mergeGuestWishlist();
+      final int mergeFailures =
+          await ref.read(wishlistProvider.notifier).mergeGuestWishlist();
+      if (mergeFailures > 0 && mounted) {
+        showAppSnack(context, l10n.t('wishlist_merge_partial'));
+      }
       await ref.read(cartProvider.notifier).load();
       if (!mounted) return;
       context.go('/home');

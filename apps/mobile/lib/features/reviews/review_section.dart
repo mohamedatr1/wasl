@@ -23,20 +23,11 @@ class ReviewSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Row(
-          children: <Widget>[
-            Expanded(
-              child: Text(
-                l10n.t('reviews'),
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-            ),
-            TextButton.icon(
-              onPressed: () => _writeReview(context, ref, l10n),
-              icon: const Icon(Icons.rate_review_outlined, size: 18),
-              label: Text(l10n.t('write_review')),
-            ),
-          ],
+        // Read-only here: writing a review happens from a delivered
+        // order's items (backend ReviewIn requires order_item_id).
+        Text(
+          l10n.t('reviews'),
+          style: Theme.of(context).textTheme.titleLarge,
         ),
         const SizedBox(height: 4),
         Row(
@@ -152,92 +143,4 @@ class ReviewSection extends ConsumerWidget {
     );
   }
 
-  Future<void> _writeReview(
-      BuildContext context, WidgetRef ref, AppLocalizations l10n) async {
-    final bool loggedIn = ref.read(authProvider).isLoggedIn;
-    if (!loggedIn) {
-      await showLoginRequired(context);
-      return;
-    }
-    int rating = 5;
-    final TextEditingController commentCtrl = TextEditingController();
-    final bool? submitted = await showDialog<bool>(
-      context: context,
-      builder: (BuildContext dialogContext) {
-        return StatefulBuilder(
-          builder: (BuildContext context, StateSetter setState) {
-            return AlertDialog(
-              title: Text(l10n.t('write_review')),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    l10n.t('your_rating'),
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: List<Widget>.generate(5, (int i) {
-                      return IconButton(
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(),
-                        icon: Icon(
-                          i < rating ? Icons.star : Icons.star_border,
-                          color: AppColors.amber,
-                          size: 34,
-                        ),
-                        onPressed: () => setState(() => rating = i + 1),
-                      );
-                    }),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: commentCtrl,
-                    maxLines: 3,
-                    decoration: InputDecoration(
-                      labelText: l10n.t('comment'),
-                      alignLabelWithHint: true,
-                    ),
-                  ),
-                ],
-              ),
-              actions: <Widget>[
-                TextButton(
-                  onPressed: () => Navigator.of(dialogContext).pop(false),
-                  child: Text(l10n.t('cancel')),
-                ),
-                FilledButton(
-                  onPressed: () => Navigator.of(dialogContext).pop(true),
-                  child: Text(l10n.t('submit_review')),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
-    if (submitted != true) {
-      commentCtrl.dispose();
-      return;
-    }
-    try {
-      await ref
-          .read(reviewRepositoryProvider)
-          .addReview(product.id, rating, commentCtrl.text);
-      ref.invalidate(reviewsProvider(product.id));
-      if (context.mounted) showAppSnack(context, l10n.t('thanks_review'));
-    } catch (e) {
-      if (context.mounted) {
-        showAppSnack(
-          context,
-          e is ApiFailure
-              ? e.friendlyMessage(l10n)
-              : l10n.t('something_went_wrong'),
-        );
-      }
-    } finally {
-      commentCtrl.dispose();
-    }
-  }
 }

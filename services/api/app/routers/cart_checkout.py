@@ -13,7 +13,8 @@ from app.errors import AppError
 from app.helpers import audit, product_out, variant_out
 from app.models import Cart, CartItem, Product, ProductVariant, Address, Order, OrderItem, Shipment, ShipmentEvent, Payment, Coupon, InventoryMovement, IdempotencyKey, User
 from app.schemas import CartAddIn, CartPatchIn, CouponIn, CheckoutPreviewIn, CheckoutIn
-from app.services import validate_coupon, coupon_discount, delivery_fee, gen_tracking, gen_order_number, request_hash
+from app.services import validate_coupon, coupon_discount, coupon_is_free_shipping, delivery_fee, gen_tracking, gen_order_number, request_hash, sandbox_allowed
+from app.payments import get_provider_for_method
 
 router = APIRouter(tags=["cart"])
 settings = get_settings()
@@ -60,8 +61,9 @@ def cart_out(db, cart):
     discount = 0; coupon_valid = None
     if cart.coupon_code:
         try:
-            c = validate_coupon(db, cart.coupon_code, subtotal)
-            discount = coupon_discount(c, subtotal); coupon_valid = True
+            c = validate_coupon(db, cart.coupon_code, subtotal, user_id=cart.user_id)
+            # free_shipping discounts delivery fees, which carts don't carry yet -> 0 here; preview/checkout apply it
+            discount = 0 if coupon_is_free_shipping(c) else coupon_discount(c, subtotal); coupon_valid = True
         except AppError:
             coupon_valid = False
     return {"id": cart.id, "user_id": cart.user_id, "guest_token": cart.guest_token, "coupon_code": cart.coupon_code, "coupon_valid": coupon_valid, "items": out_items, "subtotal_minor": subtotal, "discount_minor": discount, "total_minor": subtotal - discount, "currency": "DZD", "item_count": sum(i.quantity for i in items)}
@@ -132,7 +134,7 @@ def apply_coupon(body: CouponIn, user=Depends(get_optional_user), x_guest_token:
     cart, _ = get_cart(db, user, x_guest_token)
     items = cart_items_loaded(db, cart)
     subtotal = sum(i.variant.price_minor * i.quantity for i in items if i.variant)
-    validate_coupon(db, body.code, subtotal)
+    validate_coupon(db, body.code, subtotal, user_id=user.id if user else None)
     cart.coupon_code = body.code.strip().upper()
     db.commit()
     return cart_out(db, cart)
@@ -157,8 +159,13 @@ def resolve_address(db, user, payload: CheckoutPreviewIn):
 
 
 def compute_groups(db, user, payload: CheckoutPreviewIn, lock=False):
-    if payload.payment_method not in ("cod", "sandbox"):
-        raise AppError(400, "invalid_payment_method", "payment_method must be cod or sandbox")
+    if payload.payment_method not in ("cod", "sandbox", "card"):
+        raise AppError(400, "invalid_payment_method", "payment_method must be cod, sandbox or card")
+    if payload.payment_method == "card":
+        # raises 503 payment_provider_not_configured when Stripe is not configured (never fake success)
+        get_provider_for_method("card")
+    if payload.payment_method == "sandbox" and not sandbox_allowed(db):
+        raise AppError(400, "payment_method_unavailable", "Sandbox payments are not enabled in this environment")
     if payload.delivery_method not in ("standard", "express", "pickup", "self_pickup"):
         raise AppError(400, "invalid_delivery_method", "Invalid delivery_method")
     address = resolve_address(db, user, payload)
@@ -190,6 +197,10 @@ def compute_groups(db, user, payload: CheckoutPreviewIn, lock=False):
         groups[sid]["subtotal_minor"] += line
     group_list = list(groups.values())
     total_subtotal = sum(g["subtotal_minor"] for g in group_list)
+    # delivery fees first (free_shipping coupons discount exactly these)
+    for g in group_list:
+        g["delivery_fee_minor"] = delivery_fee(db, address.get("wilaya"), address.get("wilaya_code"), payload.delivery_method, subtotal_minor=g["subtotal_minor"])
+    total_fees = sum(g["delivery_fee_minor"] for g in group_list)
     coupon = None; total_discount = 0
     code = payload.coupon_code or cart.coupon_code
     if code:
@@ -197,33 +208,74 @@ def compute_groups(db, user, payload: CheckoutPreviewIn, lock=False):
         # validate with lock in checkout; need peek seller
         peek = db.scalar(select(Coupon).where(Coupon.code == code.strip().upper()))
         if peek and peek.seller_id:
-            rel = next((g["subtotal_minor"] for g in group_list if g["seller_id"] == peek.seller_id), 0)
-            coupon = validate_coupon(db, code, rel, seller_id=peek.seller_id, lock=lock)
-            total_discount = coupon_discount(coupon, rel)
+            rel_group = next((g for g in group_list if g["seller_id"] == peek.seller_id), None)
+            rel = rel_group["subtotal_minor"] if rel_group else 0
+            rel_fees = rel_group["delivery_fee_minor"] if rel_group else 0
+            coupon = validate_coupon(db, code, rel, seller_id=peek.seller_id, lock=lock, user_id=user.id)
+            total_discount = coupon_discount(coupon, rel, delivery_fees_minor=rel_fees)
         else:
-            coupon = validate_coupon(db, code, total_subtotal, lock=lock)
-            total_discount = coupon_discount(coupon, total_subtotal)
-    # allocate discount
+            coupon = validate_coupon(db, code, total_subtotal, lock=lock, user_id=user.id)
+            total_discount = coupon_discount(coupon, total_subtotal, delivery_fees_minor=total_fees)
+    # allocate discount: per-group allocation is capped at that group's subtotal,
+    # leftover is redistributed to uncapped groups; total capped at sum of subtotals.
+    proportional = None
+    if coupon and total_discount and not coupon.seller_id and not coupon_is_free_shipping(coupon):
+        proportional = [0] * len(group_list)
+        remaining = min(total_discount, total_subtotal)
+        active = [i for i, g in enumerate(group_list) if g["subtotal_minor"] > 0]
+        guard = 0
+        while remaining > 0 and active and guard < 100:
+            guard += 1
+            weight_sum = sum(group_list[i]["subtotal_minor"] - proportional[i] for i in active)
+            if weight_sum <= 0:
+                break
+            progressed = False
+            for i in list(active):
+                room = group_list[i]["subtotal_minor"] - proportional[i]
+                share = (remaining * room) // weight_sum if weight_sum else 0
+                if share <= 0:
+                    continue
+                give = min(share, room)
+                proportional[i] += give
+                remaining -= give
+                progressed = True
+                if proportional[i] >= group_list[i]["subtotal_minor"]:
+                    active.remove(i)
+            if not progressed:
+                # rounding residue: give 1 minor at a time to groups with room
+                for i in active:
+                    if remaining <= 0:
+                        break
+                    if proportional[i] < group_list[i]["subtotal_minor"]:
+                        proportional[i] += 1; remaining -= 1; progressed = True
+                if not progressed:
+                    break
+        total_discount = sum(proportional)
     allocated = 0
     for idx, g in enumerate(group_list):
-        if coupon and coupon.seller_id:
-            alloc = total_discount if g["seller_id"] == coupon.seller_id else 0
-        elif coupon and total_discount:
-            if idx == len(group_list) - 1:
-                alloc = total_discount - allocated
+        if coupon and coupon_is_free_shipping(coupon):
+            # each seller's discount equals that seller's delivery fee (seller-scoped: only theirs)
+            if coupon.seller_id and g["seller_id"] != coupon.seller_id:
+                alloc = 0
             else:
-                alloc = (g["subtotal_minor"] * total_discount) // total_subtotal if total_subtotal else 0
+                alloc = g["delivery_fee_minor"]
+        elif coupon and coupon.seller_id:
+            alloc = min(total_discount, g["subtotal_minor"]) if g["seller_id"] == coupon.seller_id else 0
+        elif proportional is not None:
+            alloc = proportional[idx]
         else:
             alloc = 0
         allocated += alloc
         g["discount_minor"] = alloc
-        g["delivery_fee_minor"] = delivery_fee(db, address.get("wilaya"), address.get("wilaya_code"), payload.delivery_method)
         g["total_minor"] = g["subtotal_minor"] - alloc + g["delivery_fee_minor"]
+    if coupon_is_free_shipping(coupon) if coupon else False:
+        total_discount = allocated
     totals = {
         "subtotal_minor": total_subtotal, "discount_minor": total_discount,
         "delivery_fee_minor": sum(g["delivery_fee_minor"] for g in group_list),
         "total_minor": sum(g["total_minor"] for g in group_list),
         "currency": "DZD", "payment_method": payload.payment_method,
+        "payment_provider": {"card": "stripe", "sandbox": "sandbox", "cod": "cod"}[payload.payment_method],
         "is_sandbox_payment": payload.payment_method == "sandbox",
         "delivery_method": payload.delivery_method, "coupon_code": code.upper() if code else None,
     }
@@ -278,12 +330,14 @@ def checkout(body: CheckoutIn, request: Request, user: User = Depends(get_curren
         comp = compute_groups(db, user, body, lock=True)
         group_id = uuid.uuid4().hex
         orders = []
+        payments_created = []
         for g in comp["groups"]:
             is_sandbox = body.payment_method == "sandbox"
+            is_card = body.payment_method == "card"
             order = Order(
                 user_id=user.id, seller_id=g["seller_id"], order_number=gen_order_number(), checkout_group_id=group_id,
                 status="confirmed" if is_sandbox else "pending_payment",
-                payment_status="paid_sandbox" if is_sandbox else "cod_pending",
+                payment_status="paid_sandbox" if is_sandbox else ("awaiting_payment" if is_card else "cod_pending"),
                 payment_method=body.payment_method, delivery_method=body.delivery_method,
                 subtotal_minor=g["subtotal_minor"], discount_minor=g["discount_minor"],
                 delivery_fee_minor=g["delivery_fee_minor"], total_minor=g["total_minor"],
@@ -298,11 +352,22 @@ def checkout(body: CheckoutIn, request: Request, user: User = Depends(get_curren
                 p.sales_count = (p.sales_count or 0) + entry["quantity"]
                 db.add(InventoryMovement(variant_id=v.id, delta=-entry["quantity"], reason="order", reference_type="order", reference_id=str(order.id), balance_after=v.stock_quantity))
             payment = Payment(order_id=order.id, method=body.payment_method, status="paid" if is_sandbox else "pending", amount_minor=g["total_minor"], currency="DZD", provider_ref=("sandbox_" + secrets.token_hex(8)) if is_sandbox else None)
-            db.add(payment)
+            db.add(payment); payments_created.append(payment)
             shipment = Shipment(order_id=order.id, carrier="VORIO Delivery", tracking_code=gen_tracking(), status="pending", wilaya=comp["address"].get("wilaya"), delivery_fee_minor=g["delivery_fee_minor"])
             db.add(shipment); db.flush()
             db.add(ShipmentEvent(shipment_id=shipment.id, status="pending", note="Shipment created (sandbox)" if is_sandbox else "Shipment created", location=comp["address"].get("wilaya")))
             orders.append(order)
+        provider_session = None
+        if body.payment_method == "card":
+            provider = get_provider_for_method("card")  # 503 if unconfigured (checked in preview too)
+            provider_session = provider.create_checkout_session(
+                amount_minor=comp["totals"]["total_minor"], currency="DZD",
+                metadata={"checkout_group_id": group_id, "order_ids": ",".join(str(o.id) for o in orders), "user_id": str(user.id)},
+                product_name=f"VORIO order {group_id[:8]}",
+            )
+            for pay in payments_created:
+                pay.provider_ref = provider_session["id"]
+            db.flush()
         if comp["coupon"]:
             comp["coupon"].used_count = (comp["coupon"].used_count or 0) + 1
         cart = comp["cart"]
@@ -310,12 +375,17 @@ def checkout(body: CheckoutIn, request: Request, user: User = Depends(get_curren
             db.delete(it)
         cart.coupon_code = None
         audit(db, user.id, "checkout.completed", "checkout_group", group_id, {"orders": [o.id for o in orders], "payment_method": body.payment_method, "sandbox": body.payment_method == "sandbox"}, client_ip(request))
+        from app.lifecycle import notify_order_parties
+        for o in orders:
+            notify_order_parties(db, o, "Order placed", f"Order {o.order_number} was placed.", ntype="order")
         db.flush()
         # reload items/shipments for serialization
         for o in orders:
             db.refresh(o)
         response_body = {
             "checkout_group_id": group_id, **comp["totals"],
+            "checkout_url": provider_session.get("url") if provider_session else None,
+            "provider_ref": provider_session["id"] if provider_session else [p.provider_ref for p in payments_created[:1]][0] if payments_created else None,
             "orders": [serialize_order(db, o) for o in orders],
             "grouped_orders": [serialize_order(db, o) for o in orders],
             "shipments": [{"id": o.shipment.id, "order_id": o.id, "tracking_code": o.shipment.tracking_code, "status": o.shipment.status, "carrier": o.shipment.carrier} for o in orders if o.shipment],

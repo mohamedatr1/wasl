@@ -45,19 +45,20 @@ class NotificationsScreen extends ConsumerWidget {
             tooltip: l10n.t('mark_all_read'),
             icon: const Icon(Icons.done_all),
             onPressed: () async {
-              try {
-                await ref.read(userRepositoryProvider).markAllRead();
-                ref.invalidate(notificationsProvider);
-              } catch (e) {
-                if (context.mounted) {
-                  showAppSnack(
-                    context,
-                    e is ApiFailure
-                        ? e.friendlyMessage(l10n)
-                        : l10n.t('something_went_wrong'),
-                  );
+              // No backend mark-all route: PATCH each unread item.
+              final List<AppNotification> items =
+                  ref.read(notificationsProvider).value ??
+                      const <AppNotification>[];
+              final repo = ref.read(userRepositoryProvider);
+              for (final AppNotification n
+                  in items.where((AppNotification n) => !n.isRead)) {
+                try {
+                  await repo.markRead(n.id);
+                } catch (_) {
+                  // Continue with the remaining notifications.
                 }
               }
+              ref.invalidate(notificationsProvider);
             },
           ),
         ],
@@ -204,6 +205,8 @@ class _NotificationPreferencesScreenState
     'offers': true,
     'price_alerts': true,
     'stock_alerts': true,
+    'email': true,
+    'push': true,
   };
   bool _loading = true;
   bool _saving = false;
@@ -214,6 +217,8 @@ class _NotificationPreferencesScreenState
     MapEntry<String, String>('offers', 'pref_offers'),
     MapEntry<String, String>('price_alerts', 'pref_price_alerts'),
     MapEntry<String, String>('stock_alerts', 'pref_stock_alerts'),
+    MapEntry<String, String>('email', 'pref_email'),
+    MapEntry<String, String>('push', 'pref_push'),
   ];
 
   @override

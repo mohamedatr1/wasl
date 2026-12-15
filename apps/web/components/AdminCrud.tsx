@@ -19,8 +19,10 @@ import { useAsync } from "@/lib/hooks";
 import {
   Badge,
   Card,
+  ConfirmDialog,
   EmptyState,
   ErrorBanner,
+  MediaImg,
   PageHeader,
   Pagination,
   Spinner,
@@ -31,12 +33,15 @@ import {
   btnSmall,
   inputCls,
   labelCls,
+  selectCls,
+  tableCls,
+  tableScrollCls,
 } from "./ui";
 
 export interface FieldDef {
   key: string;
   label: string;
-  type?: "text" | "number" | "money" | "textarea" | "url" | "select" | "checkbox" | "datetime";
+  type?: "text" | "number" | "money" | "percent" | "textarea" | "url" | "select" | "checkbox" | "datetime";
   options?: string[];
   required?: boolean;
   placeholder?: string;
@@ -46,7 +51,7 @@ export interface FieldDef {
 export interface ColumnDef {
   key: string;
   label: string;
-  format?: "money" | "date" | "bool" | "status" | "image";
+  format?: "money" | "moneyOrDash" | "date" | "bool" | "status" | "image" | "percent" | "days";
 }
 
 function cellValue(row: AnyRecord, col: ColumnDef) {
@@ -54,19 +59,45 @@ function cellValue(row: AnyRecord, col: ColumnDef) {
   switch (col.format) {
     case "money":
       return formatMoneyMinor(pickNum(row, [col.key]));
+    case "moneyOrDash": {
+      const n = pickNum(row, [col.key]);
+      return n === undefined || n === 0 ? <span className="text-ink-soft">—</span> : formatMoneyMinor(n);
+    }
+    case "percent": {
+      const bps = pickNum(row, [col.key]);
+      if (bps === undefined) return <span className="text-ink-soft">—</span>;
+      const pct = bps / 100;
+      return `${Number.isInteger(pct) ? pct : pct.toFixed(1)}%`;
+    }
+    case "days": {
+      const min = pickNum(row, ["estimated_days_min"]);
+      const max = pickNum(row, ["estimated_days_max"]);
+      if (min === undefined && max === undefined) return <span className="text-ink-soft">—</span>;
+      if (min !== undefined && max !== undefined && min !== max) return `${min}–${max} days`;
+      return `${min ?? max} day${(min ?? max) === 1 ? "" : "s"}`;
+    }
     case "date":
       return formatDate(v);
     case "bool":
-      return v === true ? <Badge tone="green">Yes</Badge> : <span className="text-ink-soft">No</span>;
+      return v === true ? (
+        <Badge tone="green">Active</Badge>
+      ) : (
+        <Badge tone="gray">Inactive</Badge>
+      );
     case "status":
       return <StatusBadge status={typeof v === "string" ? v : ""} />;
     case "image": {
-      const url = typeof v === "string" ? v : pickStr(row, ["image_url", "url", "icon_url"]);
-      return url ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={url} alt="" className="h-9 w-14 rounded-md border border-line object-cover" loading="lazy" />
-      ) : (
-        <span className="text-ink-soft">—</span>
+      const url = typeof v === "string" ? v : pickStr(row, ["image_url", "url", "icon_url", "logo_url"]);
+      const label =
+        pickStr(row, ["name", "title_en", "title", "code"]) ||
+        (row.title && typeof row.title === "object" ? pickStr(row.title as AnyRecord, ["en"]) : "");
+      return (
+        <MediaImg
+          src={url || undefined}
+          alt={label}
+          fallbackLabel={label}
+          className="h-9 w-10 rounded-md border border-line object-cover text-xs"
+        />
       );
     }
     default: {
@@ -89,6 +120,7 @@ function buildPayload(fields: FieldDef[], values: Record<string, string>): AnyRe
   for (const f of fields) {
     const raw = values[f.key] ?? "";
     if (f.type === "money") payload[f.key] = daToMinor(raw || "0");
+    else if (f.type === "percent") payload[f.key] = Math.round(Number(raw || 0) * 100);
     else if (f.type === "number") payload[f.key] = raw === "" ? undefined : Number(raw);
     else if (f.type === "checkbox") payload[f.key] = raw === "true";
     else if (raw !== "" || f.required) payload[f.key] = raw;
@@ -125,8 +157,19 @@ function prefill(fields: FieldDef[], row: AnyRecord | null): Record<string, stri
       continue;
     }
     if (f.type === "money") out[f.key] = minorToDaString(pickNum(row, [f.key])) ?? "";
+    else if (f.type === "percent") {
+      const bps = pickNum(row, [f.key]);
+      out[f.key] = bps === undefined ? "" : String(bps / 100);
+    }
     else if (f.type === "checkbox") out[f.key] = row[f.key] === false ? "false" : "true";
     else if (f.key === "product_ids" && Array.isArray(row[f.key])) out[f.key] = (row[f.key] as unknown[]).join(", ");
+    else if (f.type === "datetime") {
+      // Normalize ISO timestamps (with Z/offset) to the datetime-local value
+      // format; otherwise the input renders blank and saving would send an
+      // empty value, wiping the stored schedule.
+      const v = row[f.key];
+      out[f.key] = typeof v === "string" ? v.replace(" ", "T").slice(0, 16) : "";
+    }
     else {
       const loc = f.key.match(/^(.+)_(en|fr|ar)$/);
       if (loc) {
@@ -176,6 +219,8 @@ export function AdminCrud({
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<ApiError | null>(null);
   const [actionError, setActionError] = useState<ApiError | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<AnyRecord | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const listPath = listEndpoint ?? endpoint;
   const { data, loading, error, reload } = useAsync(
@@ -225,17 +270,29 @@ export function AdminCrud({
     }
   }
 
-  async function onDelete(row: AnyRecord) {
-    const label = pickStr(row, ["name", "title", "code", "email", "slug"]) || idOf(row);
-    if (!window.confirm(`Delete “${label}”? This cannot be undone.`)) return;
+  async function onDeleteConfirmed() {
+    if (!pendingDelete) return;
+    setDeleting(true);
     setActionError(null);
     try {
-      await api.delete(`${endpoint}/${idOf(row)}`);
+      await api.delete(`${endpoint}/${idOf(pendingDelete)}`);
+      setPendingDelete(null);
       reload();
     } catch (err) {
       setActionError(err instanceof ApiError ? err : new ApiError("Delete failed"));
+      setPendingDelete(null);
+    } finally {
+      setDeleting(false);
     }
   }
+
+  const deleteLabel = pendingDelete
+    ? pickStr(pendingDelete, ["name", "title", "code", "email", "slug"]) ||
+      (pendingDelete.title && typeof pendingDelete.title === "object"
+        ? pickStr(pendingDelete.title as AnyRecord, ["en"])
+        : "") ||
+      idOf(pendingDelete)
+    : "";
 
   const isEditing = editing !== null;
 
@@ -282,9 +339,10 @@ export function AdminCrud({
                       id={`f-${f.key}`}
                       required={f.required}
                       rows={3}
+                      dir={f.key.endsWith("_ar") ? "auto" : undefined}
                       value={values[f.key] ?? ""}
                       onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.value }))}
-                      className={inputCls}
+                      className={`${inputCls} autogrow`}
                       placeholder={f.placeholder}
                     />
                   ) : f.type === "select" ? (
@@ -293,7 +351,7 @@ export function AdminCrud({
                       required={f.required}
                       value={values[f.key] ?? ""}
                       onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.value }))}
-                      className={inputCls}
+                      className={selectCls}
                     >
                       <option value="">Select…</option>
                       {(f.options ?? []).map((o) => (
@@ -307,16 +365,18 @@ export function AdminCrud({
                       id={`f-${f.key}`}
                       value={values[f.key] ?? "true"}
                       onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.value }))}
-                      className={inputCls}
+                      className={selectCls}
                     >
-                      <option value="true">Yes / Active</option>
-                      <option value="false">No / Inactive</option>
+                      <option value="true">Active</option>
+                      <option value="false">Inactive</option>
                     </select>
                   ) : (
                     <input
                       id={`f-${f.key}`}
-                      type={f.type === "number" || f.type === "money" ? "number" : f.type === "datetime" ? "datetime-local" : f.type === "url" ? "url" : "text"}
-                      step={f.type === "number" || f.type === "money" ? "any" : undefined}
+                      type={f.type === "number" || f.type === "money" || f.type === "percent" ? "number" : f.type === "datetime" ? "datetime-local" : f.type === "url" ? "url" : "text"}
+                      step={f.type === "number" || f.type === "money" || f.type === "percent" ? "any" : undefined}
+                      min={f.type === "percent" ? "0" : undefined}
+                      max={f.type === "percent" ? "100" : undefined}
                       required={f.required}
                       value={values[f.key] ?? ""}
                       onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.value }))}
@@ -326,7 +386,10 @@ export function AdminCrud({
                   )}
                   {f.help ? <p className="mt-1 text-xs text-ink-soft">{f.help}</p> : null}
                   {f.type === "money" ? (
-                    <p className="mt-1 text-xs text-ink-soft">Enter an amount in DA; it is sent as minor units.</p>
+                    <p className="mt-1 text-xs text-ink-soft">Amount in dinars (DA).</p>
+                  ) : null}
+                  {f.type === "percent" ? (
+                    <p className="mt-1 text-xs text-ink-soft">Percentage off, e.g. 15 for 15% off.</p>
                   ) : null}
                 </div>
               ))}
@@ -343,31 +406,31 @@ export function AdminCrud({
         </Card>
       ) : null}
 
-      <Card className="p-4">
-        <div className="mb-3 max-w-sm">
-          <label htmlFor="crud-search" className={labelCls}>
-            Search this page
-          </label>
-          <input
-            id="crud-search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className={inputCls}
-            placeholder="Filter loaded rows…"
-          />
-        </div>
+      <div className="mb-3 max-w-sm">
+        <label htmlFor="crud-search" className={labelCls}>
+          Search
+        </label>
+        <input
+          id="crud-search"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className={inputCls}
+          placeholder="Filter the loaded results…"
+        />
+      </div>
 
+      <Card className="p-4">
         {loading ? (
           <TableSkeleton />
         ) : error ? (
           <ErrorBanner error={error} onRetry={reload} />
         ) : rows.length === 0 ? (
           <EmptyState
-            title={search ? "No matching rows" : "Nothing here yet"}
+            title={search ? "No matching results" : "Nothing here yet"}
             description={
               search
-                ? "No rows on this page match your search."
-                : "Records created through this screen will appear here."
+                ? "No records match your search. Try a different term."
+                : "New records you create will appear here."
             }
             action={
               allowCreate ? (
@@ -378,8 +441,8 @@ export function AdminCrud({
             }
           />
         ) : (
-          <div className="thin-scroll overflow-x-auto">
-            <table className="w-full min-w-[640px] text-left text-sm">
+          <div className={tableScrollCls}>
+            <table className={`${tableCls} min-w-[640px]`}>
               <thead>
                 <tr className="border-b border-line text-xs tracking-wide text-ink-soft uppercase">
                   {columns.map((c) => (
@@ -413,8 +476,9 @@ export function AdminCrud({
                           {allowDelete ? (
                             <button
                               type="button"
-                              className={`${btnSmall} hover:border-danger hover:text-danger`}
-                              onClick={() => void onDelete(row)}
+                              className="inline-flex items-center justify-center gap-1.5 rounded-md border border-danger/40 bg-white px-2.5 py-1.5 text-xs font-semibold text-danger transition hover:bg-danger-soft disabled:cursor-not-allowed disabled:opacity-50"
+                              disabled={deleting}
+                              onClick={() => setPendingDelete(row)}
                             >
                               Delete
                             </button>
@@ -433,6 +497,17 @@ export function AdminCrud({
       {data && !error ? (
         <Pagination page={data.page} total={data.total} limit={data.limit} onPage={setPage} />
       ) : null}
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title={`Delete “${deleteLabel}”?`}
+        description="This permanently removes the record. This cannot be undone."
+        confirmLabel="Delete"
+        danger
+        busy={deleting}
+        onConfirm={() => void onDeleteConfirmed()}
+        onCancel={() => setPendingDelete(null)}
+      />
     </div>
   );
 }

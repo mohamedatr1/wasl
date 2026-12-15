@@ -19,7 +19,6 @@ dependencies:
   flutter_secure_storage: ^9.2.2
   shared_preferences: ^2.3.2
   cached_network_image: ^3.4.1
-  google_fonts: ^6.2.1
   share_plus: ^7.2.2
 
 dev_dependencies:
@@ -28,3 +27,30 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # Bundled OFL fonts (see assets/fonts/OFL.txt). Static instances were
+  # generated from the official google/fonts variable fonts:
+  #   ofl/inter/Inter[opsz,wght].ttf
+  #   ofl/notosansarabic/NotoSansArabic[wdth,wght].ttf
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Inter-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Inter-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Inter-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Inter-ExtraBold.ttf
+          weight: 800
+    - family: NotoSansArabic
+      fonts:
+        - asset: assets/fonts/NotoSansArabic-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/NotoSansArabic-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/NotoSansArabic-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/NotoSansArabic-Bold.ttf
+          weight: 700

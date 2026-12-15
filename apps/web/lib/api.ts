@@ -3,34 +3,77 @@ import { asRecord, isRecord, type AnyRecord } from "./format";
 /**
  * Typed client for the VORIO backend (/api/v1).
  *
- * Auth tradeoff (dev): access + refresh tokens are kept in localStorage.
- * TODO(security): move the refresh token to an httpOnly, Secure, SameSite
- * cookie set by the backend and keep only the short-lived access token in
- * memory. The backend refresh endpoint accepts { refresh_token }.
+ * Auth model: the short-lived access token is held in memory only — never in
+ * localStorage/sessionStorage. The long-lived refresh token lives in the
+ * backend-issued httpOnly `vorio_refresh` cookie (Path=/api/v1/auth,
+ * SameSite=Lax); JS cannot read it. All calls use credentials:"include" so
+ * the cookie is sent to /auth/refresh and /auth/logout. A refresh token
+ * returned in a response body (legacy shape) is deliberately ignored.
  */
 export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000/api/v1";
 
-const ACCESS_KEY = "vorio_access_token";
-const REFRESH_KEY = "vorio_refresh_token";
+let accessTokenInMemory: string | null = null;
 
 export function getAccessToken(): string | null {
-  if (typeof window === "undefined") return null;
-  return window.localStorage.getItem(ACCESS_KEY);
+  return accessTokenInMemory;
 }
-export function getRefreshToken(): string | null {
-  if (typeof window === "undefined") return null;
-  return window.localStorage.getItem(REFRESH_KEY);
+export function setAccessToken(token: string | null) {
+  accessTokenInMemory = token;
 }
-export function setTokens(access: string | null, refresh: string | null) {
-  if (typeof window === "undefined") return;
-  if (access) window.localStorage.setItem(ACCESS_KEY, access);
-  else window.localStorage.removeItem(ACCESS_KEY);
-  if (refresh) window.localStorage.setItem(REFRESH_KEY, refresh);
-  else if (refresh === null) window.localStorage.removeItem(REFRESH_KEY);
+export function clearAccessToken() {
+  accessTokenInMemory = null;
 }
-export function clearTokens() {
-  setTokens(null, null);
+
+/** Dispatched on window when a 401 cannot be recovered by refreshing. */
+export const SESSION_EXPIRED_EVENT = "vorio:session-expired";
+
+function notifySessionExpired() {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+  }
+}
+
+let refreshInFlight: Promise<boolean> | null = null;
+
+/**
+ * Silent refresh: POST /auth/refresh with the httpOnly cookie. The body is
+ * an empty JSON object (the endpoint requires a JSON body; the cookie is
+ * the credential). Single-flight so concurrent 401s share one refresh. On
+ * success the new access token is kept in memory; on any failure the
+ * session is cleared.
+ */
+export function refreshAccessToken(): Promise<boolean> {
+  if (!refreshInFlight) {
+    refreshInFlight = (async () => {
+      try {
+        const res = await fetch(`${API_BASE_URL}/auth/refresh`, {
+          method: "POST",
+          credentials: "include",
+          headers: { Accept: "application/json", "Content-Type": "application/json" },
+          body: "{}",
+        });
+        if (!res.ok) {
+          clearAccessToken();
+          return false;
+        }
+        const body = (await res.json().catch(() => ({}))) as unknown;
+        const tokens = normalizeTokens(body);
+        if (!tokens.access) {
+          clearAccessToken();
+          return false;
+        }
+        setAccessToken(tokens.access);
+        return true;
+      } catch {
+        clearAccessToken();
+        return false;
+      } finally {
+        refreshInFlight = null;
+      }
+    })();
+  }
+  return refreshInFlight;
 }
 
 export class ApiError extends Error {
@@ -92,42 +135,16 @@ function errorFromBody(body: unknown, status: number): ApiError {
   return new ApiError(`Request failed (HTTP ${status})`, { status, code: "error" });
 }
 
-let refreshInFlight: Promise<boolean> | null = null;
-
-async function tryRefresh(): Promise<boolean> {
-  const refresh = getRefreshToken();
-  if (!refresh) return false;
-  if (!refreshInFlight) {
-    refreshInFlight = (async () => {
-      try {
-        const res = await fetch(`${API_BASE_URL}/auth/refresh`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ refresh_token: refresh }),
-        });
-        if (!res.ok) return false;
-        const body = (await res.json().catch(() => ({}))) as unknown;
-        const tokens = normalizeTokens(body);
-        if (!tokens.access) return false;
-        setTokens(tokens.access, tokens.refresh);
-        return true;
-      } catch {
-        return false;
-      } finally {
-        refreshInFlight = null;
-      }
-    })();
-  }
-  return refreshInFlight;
-}
-
 export interface TokenPair {
   access: string | null;
-  refresh: string | null;
   user: AnyRecord | null;
 }
 
-/** Accept {access_token,refresh_token,user?}, {accessToken,...} or nested {tokens:{...}}. */
+/**
+ * Accept {access_token,user?}, {accessToken,...} or nested {tokens:{...}}.
+ * A refresh_token in the body is intentionally NOT returned or persisted —
+ * the httpOnly cookie is the only refresh credential.
+ */
 export function normalizeTokens(payload: unknown): TokenPair {
   const rec = asRecord(payload);
   const nested = isRecord(rec.tokens) ? rec.tokens : rec;
@@ -136,10 +153,8 @@ export function normalizeTokens(payload: unknown): TokenPair {
     (nested.accessToken as string | undefined) ??
     (rec.token as string | undefined) ??
     null;
-  const refresh =
-    (nested.refresh_token as string | undefined) ?? (nested.refreshToken as string | undefined) ?? null;
   const user = isRecord(rec.user) ? rec.user : null;
-  return { access, refresh, user };
+  return { access, user };
 }
 
 interface RequestOpts {
@@ -163,6 +178,7 @@ export async function request<T = unknown>(path: string, opts: RequestOpts = {})
     res = await fetch(url, {
       method,
       headers,
+      credentials: "include",
       body: body !== undefined ? JSON.stringify(body) : undefined,
       signal: controller.signal,
     });
@@ -176,10 +192,11 @@ export async function request<T = unknown>(path: string, opts: RequestOpts = {})
   clearTimeout(timer);
 
   if (res.status === 401 && !skipRefresh && !path.includes("/auth/")) {
-    if (await tryRefresh()) {
+    if (await refreshAccessToken()) {
       return request<T>(path, { method, body, skipRefresh: true });
     }
-    clearTokens();
+    clearAccessToken();
+    notifySessionExpired();
   }
 
   const text = await res.text();
@@ -204,9 +221,37 @@ export const api = {
   put: <T = unknown>(path: string, body?: unknown) =>
     request<T>(path, { method: "PUT", body: body ?? {} }),
   delete: <T = unknown>(path: string) => request<T>(path, { method: "DELETE" }),
+  /** Revoke the server session and clear the refresh cookie (no body). */
+  logout: () => request<unknown>("/auth/logout", { method: "POST", skipRefresh: true }),
 };
 
-/** Try several equivalent endpoint spellings in order; throw the last error. */
+/**
+ * Only these failures justify trying the next equivalent spelling: the route
+ * or resource does not exist here (404/405, a not-found error code, or a
+ * locally wrapped "not found" error). Everything else — 403, 409/422
+ * validation, 5xx, network-unreachable — propagates immediately so real
+ * errors surface in the UI instead of being masked by a fallback attempt.
+ */
+function isFallthroughError(err: unknown): boolean {
+  if (err instanceof ApiError) {
+    return (
+      err.status === 404 ||
+      err.status === 405 ||
+      /not.?found|no_such/i.test(err.code)
+    );
+  }
+  return err instanceof Error && /not found/i.test(err.message);
+}
+
+function toApiError(err: unknown): ApiError {
+  if (err instanceof ApiError) return err;
+  if (err instanceof Error && /not found/i.test(err.message)) {
+    return new ApiError(err.message, { status: 404, code: "not_found" });
+  }
+  return new ApiError(err instanceof Error ? err.message : "Request failed", { code: "error" });
+}
+
+/** Try several equivalent endpoint spellings in order; see fallthrough policy above. */
 export async function firstSuccess<T>(attempts: Array<() => Promise<T>>): Promise<T> {
   let lastErr: unknown = null;
   for (const fn of attempts) {
@@ -214,11 +259,10 @@ export async function firstSuccess<T>(attempts: Array<() => Promise<T>>): Promis
       return await fn();
     } catch (e) {
       lastErr = e;
+      if (!isFallthroughError(e)) throw toApiError(e);
     }
   }
-  throw lastErr instanceof ApiError
-    ? lastErr
-    : new ApiError("Request failed", { code: "error" });
+  throw toApiError(lastErr);
 }
 
 export function qs(params: Record<string, string | number | undefined | null>): string {

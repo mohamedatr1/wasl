@@ -4,7 +4,7 @@ import { useState } from "react";
 import { api, qs, toPage } from "@/lib/api";
 import { asRecord, formatDate, formatMoneyMinor, idOf, pickNum, pickStr, prettifyKey, type AnyRecord } from "@/lib/format";
 import { useAsync } from "@/lib/hooks";
-import { Card, EmptyState, ErrorBanner, PageHeader, Pagination, StatCard, StatusBadge, TableSkeleton } from "@/components/ui";
+import { Card, EmptyState, ErrorBanner, PageHeader, Pagination, StatCard, StatusBadge, TableSkeleton, tableCls, tableScrollCls } from "@/components/ui";
 
 const SUMMARY_MONEY_KEYS = [
   "total_paid_minor",
@@ -38,7 +38,7 @@ export default function SellerPayoutsPage() {
     <div>
       <PageHeader
         title="Payouts"
-        description="Settlements for your store's sales, as reported by the payouts API."
+        description="Settlements for your store's sales, paid out as delivered orders settle."
       />
 
       {summaryCards.length > 0 ? (
@@ -49,19 +49,23 @@ export default function SellerPayoutsPage() {
         </div>
       ) : null}
 
-      <Card className="p-4">
-        {loading ? (
+      {loading ? (
+        <Card className="p-4">
           <TableSkeleton rows={6} cols={5} />
-        ) : error ? (
+        </Card>
+      ) : error ? (
+        <Card className="p-4">
           <ErrorBanner error={error} onRetry={reload} title="Payouts unavailable" />
-        ) : (data?.items ?? []).length === 0 ? (
-          <EmptyState
-            title="No payouts yet"
-            description="Payouts are issued after delivered orders settle. Completed settlements will be listed here."
-          />
-        ) : (
-          <div className="thin-scroll overflow-x-auto">
-            <table className="w-full min-w-[720px] text-left text-sm">
+        </Card>
+      ) : (data?.items ?? []).length === 0 ? (
+        <EmptyState
+          title="No payouts yet"
+          description="Payouts are issued after delivered orders settle. Completed settlements will be listed here."
+        />
+      ) : (
+        <Card className="p-4">
+          <div className={tableScrollCls}>
+            <table className={`${tableCls} min-w-[720px]`}>
               <thead>
                 <tr className="border-b border-line text-xs tracking-wide text-ink-soft uppercase">
                   <th scope="col" className="pb-2 pr-3 font-semibold">Payout</th>
@@ -92,8 +96,8 @@ export default function SellerPayoutsPage() {
               </tbody>
             </table>
           </div>
-        )}
-      </Card>
+        </Card>
+      )}
       {data && !error ? <Pagination page={data.page} total={data.total} limit={data.limit} onPage={setPage} /> : null}
     </div>
   );

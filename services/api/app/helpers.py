@@ -53,6 +53,13 @@ def audit(db: Session, actor_id, action, entity_type=None, entity_id=None, detai
 
 def notify(db: Session, user_id, title, body="", ntype="info", payload=None):
     db.add(Notification(user_id=user_id, title=title, body=body, type=ntype, payload=payload or {}))
+    # Push dispatch hook: best-effort, never raises into the request (no-op when unconfigured).
+    try:
+        from app.push import send_to_user
+
+        send_to_user(db, user_id, title, body=body, data={"type": ntype, **(payload or {})})
+    except Exception:
+        pass
 
 
 def product_rating(p: Product):
@@ -109,12 +116,15 @@ def as_utc(dt):
 
 
 def parse_dt(value):
-    if value is None:
+    """Parse an ISO datetime. None/empty -> None; invalid non-empty -> ValueError (callers map to 422)."""
+    if value is None or value == "":
         return None
     if isinstance(value, datetime):
         return as_utc(value)
-    try:
-        s = str(value).replace("Z", "+00:00")
-        return as_utc(datetime.fromisoformat(s))
-    except Exception:
+    s = str(value).strip()
+    if not s:
         return None
+    try:
+        return as_utc(datetime.fromisoformat(s.replace("Z", "+00:00")))
+    except Exception as exc:
+        raise ValueError(f"invalid datetime: {value!r}") from exc

@@ -19,6 +19,12 @@ def seller_profile(user: User):
     return p
 
 
+def assert_not_suspended(sp, user: User):
+    """Suspended sellers may read but not write (products/orders/promotions/store)."""
+    if user.role == "seller" and sp is not None and sp.status == "suspended":
+        raise AppError(403, "seller_suspended", "Suspended sellers cannot make changes")
+
+
 def load_own_product(db, pid, seller_id):
     p = db.scalar(select(Product).options(selectinload(Product.variants), selectinload(Product.media), selectinload(Product.seller)).where(Product.id == pid))
     if not p:
@@ -44,6 +50,7 @@ def unique_slug(db, base, exclude_id=None):
 @router.post("/api/v1/seller/products", status_code=201)
 def create_product(body: ProductIn, request: Request, user: User = Depends(require_seller), db: Session = Depends(get_db)):
     sp = seller_profile(user)
+    assert_not_suspended(sp, user)
     if body.status == "published" and sp.status != "approved" and user.role == "seller":
         raise AppError(403, "seller_not_approved", "Seller must be approved to publish")
     if db.scalar(select(Product).where(Product.sku == body.sku)):
@@ -52,7 +59,7 @@ def create_product(body: ProductIn, request: Request, user: User = Depends(requi
     slug = unique_slug(db, body.slug or title_en)
     if not sp:
         raise AppError(400, "seller_required", "Seller profile required to create product")
-    p = Product(seller_id=sp.id, category_id=body.category_id, brand_id=body.brand_id, title=body.title, description=body.description, slug=slug, sku=body.sku, status=body.status if body.status in ("draft", "published", "moderation", "suspended") else "draft", condition=body.condition if body.condition in ("new", "used", "refurbished") else "new", attributes=body.attributes, is_featured=body.is_featured)
+    p = Product(seller_id=sp.id, category_id=body.category_id, brand_id=body.brand_id, title=body.title, description=body.description, slug=slug, sku=body.sku, status=body.status, condition=body.condition, attributes=body.attributes)
     db.add(p); db.flush()
     for v in body.variants:
         if db.scalar(select(ProductVariant).where(ProductVariant.sku == v.sku)):
@@ -91,6 +98,7 @@ def patch_product(product_id: int, body: ProductPatch, request: Request, user: U
     sp = seller_profile(user) if user.role == "seller" else user.seller_profile
     if not sp:
         raise AppError(403, "seller_profile_required", "Seller profile required")
+    assert_not_suspended(sp, user)
     p = load_own_product(db, product_id, sp.id)
     data = body.model_dump(exclude_none=True)
     variants = data.pop("variants", None); media = data.pop("media", None)
@@ -100,19 +108,35 @@ def patch_product(product_id: int, body: ProductPatch, request: Request, user: U
         data["slug"] = unique_slug(db, data["slug"], exclude_id=p.id)
     for k, v in data.items():
         setattr(p, k, v)
+    changed_variants = []  # (variant_id, old_price, old_stock, new_price, new_stock)
     if variants is not None:
         for v in variants:
             if v.get("id"):
                 ex = db.get(ProductVariant, v["id"])
                 if not ex or ex.product_id != p.id:
                     raise AppError(400, "variant_not_found", "Variant not found on product")
+                old_price, old_stock = ex.price_minor, ex.stock_quantity
                 for kk, vv in v.items():
                     if kk != "id":
                         setattr(ex, kk, vv)
+                db.flush()
+                if ex.stock_quantity != old_stock:
+                    db.add(InventoryMovement(variant_id=ex.id, delta=ex.stock_quantity - old_stock, reason="seller_adjustment", reference_type="product", reference_id=str(p.id), balance_after=ex.stock_quantity))
+                changed_variants.append((ex.id, old_price, old_stock, ex.price_minor, ex.stock_quantity))
             else:
                 if db.scalar(select(ProductVariant).where(ProductVariant.sku == v["sku"])):
                     raise AppError(409, "variant_sku_taken", "Variant SKU exists")
-                db.add(ProductVariant(product_id=p.id, **v))
+                nv = ProductVariant(product_id=p.id, **v)
+                db.add(nv); db.flush()
+                if nv.stock_quantity:
+                    db.add(InventoryMovement(variant_id=nv.id, delta=nv.stock_quantity, reason="initial_stock", reference_type="product", reference_id=str(p.id), balance_after=nv.stock_quantity))
+    if changed_variants:
+        from app.lifecycle import evaluate_price_alerts, evaluate_stock_alerts
+        for vid, old_price, old_stock, new_price, new_stock in changed_variants:
+            if new_price < old_price:
+                evaluate_price_alerts(db, p.id, variant_id=vid)
+            if old_stock == 0 and new_stock > 0:
+                evaluate_stock_alerts(db, variant_id=vid, product_id=p.id)
     if media is not None:
         for m in db.scalars(select(ProductMedia).where(ProductMedia.product_id == p.id)).all():
             db.delete(m)
@@ -137,7 +161,7 @@ def list_seller_orders(user: User = Depends(require_seller), db: Session = Depen
         q = q.where(Order.status == normalize_order_status_filter(status))
     total = db.scalar(select(func.count()).select_from(q.subquery())) or 0
     rows = db.scalars(q.order_by(Order.created_at.desc()).offset((page - 1) * limit).limit(limit)).all()
-    return paged([order_out(db, r) for r in rows], total, page, limit)
+    return paged([order_out(db, r, for_seller=True) for r in rows], total, page, limit)
 
 
 @router.patch("/api/v1/seller/orders/{order_id}/status")
@@ -145,46 +169,75 @@ def seller_order_status(order_id: int, body: OrderStatusIn, request: Request, us
     sp = seller_profile(user) if user.role == "seller" else user.seller_profile
     if not sp:
         raise AppError(403, "seller_profile_required", "Seller profile required")
+    assert_not_suspended(sp, user)
     order = db.get(Order, order_id)
     if not order:
         raise AppError(404, "order_not_found", "Order not found")
     if order.seller_id != sp.id:
         raise AppError(403, "forbidden", "Order belongs to another seller")
-    target = body.status
-    validate_transition(order.status, target)
+    target = normalize_order_status_filter(body.status)
+    if target == "confirmed" and order.payment_status == "awaiting_payment":
+        raise AppError(409, "payment_required", "Cannot confirm an unpaid card order awaiting payment")
     if target == "cancelled":
-        restore_stock(db, order)
-        if order.payment_status == "paid_sandbox":
-            order.payment_status = "refunded"
-    order.status = target
-    if order.shipment:
-        if body.tracking_code:
-            order.shipment.tracking_code = body.tracking_code
-        if body.carrier:
-            order.shipment.carrier = body.carrier
-        order.shipment.status = target
-        from app.models import ShipmentEvent
-        db.add(ShipmentEvent(shipment_id=order.shipment.id, status=target, note="Updated by seller"))
-    audit(db, user.id, "seller.order_status", "order", order.id, {"status": target}, client_ip(request))
+        from app.lifecycle import cancel_order
+        cancel_order(db, order, actor_id=user.id, ip=client_ip(request))
+    elif target == "returned":
+        from app.lifecycle import mark_returned
+        mark_returned(db, order, actor_id=user.id, ip=client_ip(request))
+    else:
+        validate_transition(order.status, target)
+        order.status = target
+        if order.shipment:
+            if body.tracking_code:
+                order.shipment.tracking_code = body.tracking_code
+            if body.carrier:
+                order.shipment.carrier = body.carrier
+            order.shipment.status = target
+            from app.models import ShipmentEvent
+            db.add(ShipmentEvent(shipment_id=order.shipment.id, status=target, note="Updated by seller"))
+        from app.lifecycle import notify_order_parties
+        notify_order_parties(db, order, "Order status updated", f"Order {order.order_number} is now {target}.", ntype="order")
+    audit(db, user.id, "seller.order_status", "order", order.id, {"status": target, "requested": body.status}, client_ip(request))
     db.commit(); db.refresh(order)
     from app.routers.orders import order_out
-    return order_out(db, order)
+    return order_out(db, order, for_seller=True)
 
 
 @router.get("/api/v1/seller/analytics/summary")
 def seller_analytics(user: User = Depends(require_seller), db: Session = Depends(get_db)):
+    from sqlalchemy import and_
+    from app.models import Refund, OrderItem
+    from app.services import paid_like_filter, gross_orders_filter
     sp = seller_profile(user) if user.role == "seller" else user.seller_profile
     if not sp:
         raise AppError(403, "seller_profile_required", "Seller profile required")
-    orders = db.scalars(select(Order).where(Order.seller_id == sp.id)).all()
-    revenue = sum(o.total_minor for o in orders if o.status in ("confirmed", "processing", "shipped", "delivered"))
-    gross = sum(o.subtotal_minor for o in orders if o.status not in ("cancelled",))
+    orders_count = db.scalar(select(func.count()).select_from(select(Order).where(Order.seller_id == sp.id).subquery())) or 0
+    # gross = paid-like totals BEFORE refunds (incl. COD once delivered); net = gross - completed refunds
+    gross_total = db.scalar(select(func.coalesce(func.sum(Order.total_minor), 0)).where(Order.seller_id == sp.id, gross_orders_filter())) or 0
+    refunds_done = db.scalar(select(func.coalesce(func.sum(Refund.amount_minor), 0)).join(Order, Order.id == Refund.order_id).where(Order.seller_id == sp.id, Refund.status == "completed", gross_orders_filter())) or 0
+    revenue = int(gross_total) - int(refunds_done)
     prod_count = db.scalar(select(func.count()).select_from(select(Product).where(Product.seller_id == sp.id).subquery())) or 0
-    units = sum(item.quantity for o in orders for item in o.items)
-    by_status = {}
-    for o in orders:
-        by_status[o.status] = by_status.get(o.status, 0) + 1
-    return {"seller_id": sp.id, "orders_count": len(orders), "products_count": prod_count, "units_sold": units, "revenue_minor": revenue, "gross_minor": gross, "currency": "DZD", "by_status": by_status}
+    units = db.scalar(select(func.coalesce(func.sum(OrderItem.quantity), 0)).join(Order, Order.id == OrderItem.order_id).where(Order.seller_id == sp.id, paid_like_filter())) or 0
+    by_status = {s: c for s, c in db.execute(select(Order.status, func.count()).where(Order.seller_id == sp.id).group_by(Order.status)).all()}
+    return {"seller_id": sp.id, "orders_count": orders_count, "products_count": prod_count, "units_sold": int(units), "revenue_minor": revenue, "gross_minor": int(gross_total), "refunded_minor": int(refunds_done), "currency": "DZD", "by_status": by_status}
+
+
+def _generate_payouts(db, sp):
+    """Lazily materialize one Payout per delivered order (idempotent by order_id):
+    total - commission_bps - completed refunds."""
+    from app.services import refunded_so_far
+    delivered = db.scalars(select(Order).where(Order.seller_id == sp.id, Order.status == "delivered")).all()
+    created = False
+    for o in delivered:
+        if db.scalar(select(Payout.id).where(Payout.order_id == o.id)):
+            continue
+        commission = (o.total_minor * (sp.commission_bps or 0)) // 10000
+        amount = o.total_minor - commission - refunded_so_far(db, o.id)
+        if amount > 0:
+            db.add(Payout(seller_id=sp.id, order_id=o.id, amount_minor=amount, currency="DZD", status="pending"))
+            created = True
+    if created:
+        db.commit()
 
 
 @router.get("/api/v1/seller/payouts")
@@ -192,11 +245,12 @@ def seller_payouts(user: User = Depends(require_seller), db: Session = Depends(g
     sp = seller_profile(user) if user.role == "seller" else user.seller_profile
     if not sp:
         raise AppError(403, "seller_profile_required", "Seller profile required")
+    _generate_payouts(db, sp)
     page, limit = paginate_params(page, limit)
     q = select(Payout).where(Payout.seller_id == sp.id)
     total = db.scalar(select(func.count()).select_from(q.subquery())) or 0
     rows = db.scalars(q.order_by(Payout.created_at.desc()).offset((page - 1) * limit).limit(limit)).all()
-    return paged([{"id": r.id, "seller_id": r.seller_id, "amount_minor": r.amount_minor, "currency": r.currency, "status": r.status} for r in rows], total, page, limit)
+    return paged([{"id": r.id, "seller_id": r.seller_id, "order_id": r.order_id, "amount_minor": r.amount_minor, "currency": r.currency, "status": r.status} for r in rows], total, page, limit)
 
 
 # --- Seller store profile (web dashboard: /seller/store) -------------------
@@ -259,6 +313,8 @@ def upsert_seller_store(body: SellerStoreIn, request: Request, user: User = Depe
     _store_seller_role(user)
     data = body.model_dump(exclude_none=True)
     sp = user.seller_profile
+    if sp:
+        assert_not_suspended(sp, user)
     created = False
     # localized names: name/names dicts win, then flat name_* fields
     names = {}
@@ -334,7 +390,7 @@ def seller_promo_out(c: Coupon):
         "max_discount_minor": c.max_discount_minor,
         "min_order_minor": c.min_order_minor, "min_subtotal_minor": c.min_order_minor,
         "max_uses": c.max_uses, "usage_limit": c.max_uses, "used_count": c.used_count,
-        "seller_id": c.seller_id,
+        "seller_id": c.seller_id, "first_order_only": bool(getattr(c, "first_order_only", False)),
         "starts_at": c.starts_at.isoformat() if c.starts_at else None,
         "ends_at": c.ends_at.isoformat() if c.ends_at else None,
         "expires_at": c.ends_at.isoformat() if c.ends_at else None,
@@ -403,6 +459,7 @@ def create_seller_promotion(body: SellerPromotionIn, request: Request, user: Use
     sp = seller_profile(user) if user.role == "seller" else user.seller_profile
     if not sp:
         raise AppError(403, "seller_profile_required", "Seller profile required")
+    assert_not_suspended(sp, user)
     c = Coupon(kind="coupon", discount_type="percent")
     _apply_promo(db, c, body, sp.id, creating=True)
     db.add(c); db.flush()
@@ -426,6 +483,7 @@ def update_seller_promotion(promo_id: int, body: SellerPromotionIn, request: Req
     sp = seller_profile(user) if user.role == "seller" else user.seller_profile
     if not sp:
         raise AppError(403, "seller_profile_required", "Seller profile required")
+    assert_not_suspended(sp, user)
     c = _own_coupon(db, promo_id, sp.id)
     _apply_promo(db, c, body, sp.id)
     audit(db, user.id, "seller.promotion_updated", "coupon", c.id, {"code": c.code}, client_ip(request))
@@ -438,6 +496,7 @@ def delete_seller_promotion(promo_id: int, request: Request, user: User = Depend
     sp = seller_profile(user) if user.role == "seller" else user.seller_profile
     if not sp:
         raise AppError(403, "seller_profile_required", "Seller profile required")
+    assert_not_suspended(sp, user)
     c = _own_coupon(db, promo_id, sp.id)
     audit(db, user.id, "seller.promotion_deleted", "coupon", c.id, {"code": c.code}, client_ip(request))
     db.delete(c); db.commit()

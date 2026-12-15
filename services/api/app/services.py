@@ -96,7 +96,7 @@ def now_utc():
     return datetime.now(timezone.utc)
 
 
-def validate_coupon(db: Session, code: str, subtotal_minor: int, seller_id=None, lock: bool = False) -> Coupon:
+def validate_coupon(db: Session, code: str, subtotal_minor: int, seller_id=None, lock: bool = False, user_id=None) -> Coupon:
     if not code:
         raise AppError(400, "coupon_required", "Coupon code required")
     q = select(Coupon).where(Coupon.code == code.strip().upper())
@@ -116,10 +116,22 @@ def validate_coupon(db: Session, code: str, subtotal_minor: int, seller_id=None,
         raise AppError(400, "coupon_min_order", "Order subtotal below coupon minimum", {"min_order_minor": coupon.min_order_minor})
     if coupon.seller_id is not None and seller_id is not None and coupon.seller_id != seller_id:
         raise AppError(400, "coupon_seller_mismatch", "Coupon does not apply to this seller")
+    if getattr(coupon, "first_order_only", False) and user_id is not None:
+        from app.models import Order as _Order
+        prior = db.scalar(select(func.count()).select_from(select(_Order).where(_Order.user_id == user_id, _Order.status != "cancelled").subquery())) or 0
+        if prior > 0:
+            raise AppError(400, "first_order_only", "This coupon is valid for first orders only")
     return coupon
 
 
-def coupon_discount(coupon: Coupon, subtotal_minor: int) -> int:
+def coupon_is_free_shipping(coupon) -> bool:
+    return getattr(coupon, "kind", None) == "free_shipping"
+
+
+def coupon_discount(coupon: Coupon, subtotal_minor: int, delivery_fees_minor: int = 0) -> int:
+    if coupon_is_free_shipping(coupon):
+        # discount equals total delivery fees, capped at the fees themselves
+        return max(0, min(delivery_fees_minor, delivery_fees_minor))
     if subtotal_minor <= 0:
         return 0
     if coupon.discount_type == "percent":
@@ -132,7 +144,18 @@ def coupon_discount(coupon: Coupon, subtotal_minor: int) -> int:
     return max(0, min(d, subtotal_minor))
 
 
-def delivery_fee(db: Session, wilaya, wilaya_code, delivery_method: str) -> int:
+def sandbox_allowed(db: Session) -> bool:
+    """Sandbox payments require: env kill-switch on, non-production env, and the
+    platform setting sandbox_payments_enabled=true (all three)."""
+    if not settings.sandbox_payments_enabled_env:
+        return False
+    if settings.app_env == "production":
+        return False
+    effective = get_effective_settings(db)
+    return effective.get("sandbox_payments_enabled") is True
+
+
+def delivery_fee(db: Session, wilaya, wilaya_code, delivery_method: str, subtotal_minor: int = 0) -> int:
     if delivery_method in ("pickup", "self_pickup"):
         return 0
     zone = None
@@ -144,20 +167,60 @@ def delivery_fee(db: Session, wilaya, wilaya_code, delivery_method: str) -> int:
             (DeliveryZone.wilaya_code == code_or_name) | (DeliveryZone.wilaya_name == code_or_name),
             DeliveryZone.is_active == True))
     if not zone:
-        return settings.default_delivery_fee_minor
+        default_fee = get_effective_settings(db).get("default_delivery_fee_minor", settings.default_delivery_fee_minor)
+        try:
+            return int(default_fee)
+        except Exception:
+            return settings.default_delivery_fee_minor
+    # free-over threshold is per seller group subtotal
+    free_over = getattr(zone, "free_over_minor", 0) or 0
+    if free_over > 0 and (subtotal_minor or 0) >= free_over:
+        return 0
     if delivery_method == "express" and zone.express_fee_minor is not None:
         return zone.express_fee_minor
     return zone.fee_minor
 
 
+PAID_LIKE_PAYMENT_STATUSES = ("paid_sandbox", "paid_card", "refunded")
+
+
+def paid_like_filter():
+    """SQL condition for revenue-bearing orders: fulfilled-ish status AND actually paid."""
+    from sqlalchemy import and_
+    return and_(Order.status.notin_(("cancelled", "returned", "pending_payment")), Order.payment_status.in_(PAID_LIKE_PAYMENT_STATUSES))
+
+
+def gross_orders_filter():
+    """Gross predicate (before refunds): paid-like orders PLUS COD orders once delivered
+    (status=delivered with payment_status=cod_pending counts as earned gross).
+    revenue(net) = gross - completed refunds over gross orders."""
+    from sqlalchemy import and_, or_
+    return and_(
+        Order.status.notin_(("cancelled", "returned", "pending_payment")),
+        or_(
+            Order.payment_status.in_(PAID_LIKE_PAYMENT_STATUSES),
+            and_(Order.status == "delivered", Order.payment_method == "cod"),
+        ),
+    )
+
+
+def refunded_so_far(db: Session, order_id) -> int:
+    """Sum of completed refunds only (pending cod_reversal/card refunds don't count until completed)."""
+    from app.models import Refund
+    return int(db.scalar(select(func.coalesce(func.sum(Refund.amount_minor), 0)).where(Refund.order_id == order_id, Refund.status == "completed")) or 0)
+
+
 def restore_stock(db: Session, order: Order, reason="order_cancelled"):
-    from app.models import ProductVariant
+    from app.models import ProductVariant, Product
     for item in order.items:
         v = db.get(ProductVariant, item.variant_id)
         if not v:
             continue
         v.stock_quantity += item.quantity
         db.add(InventoryMovement(variant_id=v.id, delta=item.quantity, reason=reason, reference_type="order", reference_id=str(order.id), balance_after=v.stock_quantity))
+        p = db.get(Product, item.product_id)
+        if p:
+            p.sales_count = max(0, (p.sales_count or 0) - item.quantity)
 
 
 def gen_tracking():

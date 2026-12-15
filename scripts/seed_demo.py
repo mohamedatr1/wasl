@@ -16,8 +16,11 @@ CollectionItem, Banner without a placement column.
 Idempotency: every row is upserted by a natural key (email, slug, sku, code,
 order_number, collection+product, user+product...). Password hashes and
 stock quantities are only initialised on creation, so re-running the seed
-does not reset stock already moved by demo orders. Refuses to run when
-APP_ENV indicates production.
+does not reset stock already moved by demo orders. Safety guard (C-4):
+refuses to run unless the resolved app_env is not production/prod, a
+DATABASE_URL is resolvable, and its host is loopback — unless
+ALLOW_REMOTE_SEED=1 is explicitly set. --dry-run is always allowed
+(no writes). Demo credentials are dev-only; see docs/DEMO_GUIDE.md.
 
 Money: catalog prices are DZD amounts; DB stores integer centimes (x100).
 """
@@ -31,6 +34,7 @@ import re
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parents[1]
 API_DIR = ROOT / "services" / "api"
@@ -113,6 +117,55 @@ def dry_run() -> int:
     return 0
 
 
+LOOPBACK_HOSTS = {"localhost", "127.0.0.1", "::1"}
+
+
+def _resolve_guard_config():
+    """Effective (app_env, database_url) from env first, then backend settings.
+
+    Imports app.config.get_settings() when available (sys.path already
+    includes services/api). Falls back to env-only parsing if the backend
+    config cannot be imported (e.g. mid-refactor) so the guard still works.
+    """
+    settings = None
+    try:
+        from app.config import get_settings
+        settings = get_settings()
+    except Exception:
+        settings = None
+    env_app = os.environ.get("APP_ENV", "").strip()
+    env_url = os.environ.get("DATABASE_URL", "").strip()
+    app_env = (env_app or getattr(settings, "app_env", "") or "").strip().lower()
+    url = env_url or (getattr(settings, "database_url", "") or "").strip()
+    return app_env, url
+
+
+def seed_guard_error() -> str | None:
+    """Return a refusal reason, or None when seeding is allowed (C-4).
+
+    Allowed only when ALL hold: resolved app_env is not production/prod;
+    DATABASE_URL is present; its host is loopback unless
+    ALLOW_REMOTE_SEED=1 is explicitly set in the environment.
+    """
+    app_env, url = _resolve_guard_config()
+    problems = []
+    if app_env in ("production", "prod"):
+        problems.append(f"resolved APP_ENV={app_env!r} indicates production")
+    if not url:
+        problems.append("DATABASE_URL is not resolvable (env DATABASE_URL unset and "
+                        "backend settings unavailable) — set DATABASE_URL or run via the backend venv/.env")
+    else:
+        try:
+            host = (urlparse(url).hostname or "").lower()
+        except Exception:
+            host = ""
+        if host not in LOOPBACK_HOSTS and os.environ.get("ALLOW_REMOTE_SEED") != "1":
+            problems.append(f"DATABASE_URL host {host or '(unparseable)'!r} is not loopback "
+                            "(localhost/127.0.0.1/::1); demo seeding refuses networked DBs — "
+                            "set ALLOW_REMOTE_SEED=1 only for an intentional exception")
+    return "; ".join(problems) if problems else None
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--dry-run", action="store_true", help="validate catalog/data only, no DB access")
@@ -124,9 +177,10 @@ def main(argv=None) -> int:
     if args.dry_run:
         return dry_run()
 
-    app_env = os.environ.get("APP_ENV", "").lower()
-    if app_env in ("production", "prod"):
-        print("REFUSING to seed demo data: APP_ENV indicates production.", file=sys.stderr)
+    # C-4 guard (dry-run above is always allowed; it performs no writes).
+    guard_error = seed_guard_error()
+    if guard_error:
+        print(f"REFUSING to seed demo data: {guard_error}.", file=sys.stderr)
         return 2
 
     try:
@@ -302,13 +356,53 @@ def main(argv=None) -> int:
         db.commit()
 
         # --- coupons ---------------------------------------------------------
+        # Catalog targets the backend's newer coupon semantics
+        # (kind/discount_type "free_shipping", first_order_only — backend
+        # migration 0003). The mapping below inspects the ACTUAL coupon
+        # check constraints/columns at seed time and adapts: native
+        # free_shipping when the constraint allows it (in either `kind`
+        # or `discount_type`), otherwise the legacy fixed-credit fallback
+        # (promotion/fixed 600 DZD) so seeding still succeeds pre-0003.
+        coupon_cols = {col.name for col in models.Coupon.__table__.columns}
+        _checks = {}
+        try:
+            from sqlalchemy import inspect as _sa_inspect
+            _checks = {x["name"]: str(x.get("sqltext", "")) for x in _sa_inspect(engine).get_check_constraints("coupons")}
+        except Exception:
+            _checks = {}
+        _kind_allows_fs = "free_shipping" in _checks.get("ck_coupon_kind", "")
+        _type_allows_fs = "free_shipping" in _checks.get("ck_coupon_type", "")
+        _fs_fallback = False
         for c in catalog["coupons"]:
-            upsert(db, models.Coupon, {"code": c["code"]},
-                   {"kind": c["kind"], "title": c["title"], "discount_type": c["discount_type"],
-                    "discount_amount_minor": c["discount_amount_minor"], "discount_bps": c["discount_bps"],
-                    "max_discount_minor": c["max_discount_minor"], "min_order_minor": c["min_order_minor"],
-                    "max_uses": c["max_uses"], "starts_at": parse_dt(c["starts_at"]), "ends_at": parse_dt(c["ends_at"]),
-                    "is_active": True}, set_on_create_only=("used_count",))
+            values = {"kind": c["kind"], "title": c["title"], "discount_type": c["discount_type"],
+                      "discount_amount_minor": c["discount_amount_minor"], "discount_bps": c["discount_bps"],
+                      "max_discount_minor": c["max_discount_minor"], "min_order_minor": c["min_order_minor"],
+                      "max_uses": c["max_uses"], "starts_at": parse_dt(c["starts_at"]), "ends_at": parse_dt(c["ends_at"]),
+                      "is_active": True}
+            if "first_order_only" in coupon_cols:
+                values["first_order_only"] = bool(c.get("first_order_only", c.get("first_order_only_intent", False)))
+            if c["kind"] == "free_shipping" or c["discount_type"] == "free_shipping":
+                if _kind_allows_fs:
+                    values["kind"] = "free_shipping"
+                    values["discount_type"] = c["discount_type"] if c["discount_type"] in ("percent", "fixed") else "fixed"
+                    values["discount_amount_minor"] = None
+                    values["discount_bps"] = None
+                elif _type_allows_fs:
+                    values["discount_type"] = "free_shipping"
+                    values["kind"] = c["kind"] if c["kind"] in ("coupon", "promotion") else "promotion"
+                    values["discount_amount_minor"] = None
+                    values["discount_bps"] = None
+                else:
+                    _fs_fallback = True
+                    values["kind"] = "promotion"
+                    values["discount_type"] = "fixed"
+                    values["discount_amount_minor"] = c.get("discount_amount_minor") or 60000
+                    values["discount_bps"] = None
+            upsert(db, models.Coupon, {"code": c["code"]}, values, set_on_create_only=("used_count",))
+        if _fs_fallback:
+            print("NOTE: backend free_shipping coupon kind not landed yet (no matching check "
+                  "constraint); FREESHIP seeded as legacy fixed 600 DZD credit. Re-run the "
+                  "seed after backend migration 0003 lands for the native mapping.")
         db.commit()
 
         # --- banners -----------------------------------------------------------
@@ -364,7 +458,7 @@ def main(argv=None) -> int:
                     d = subtotal * c["discount_bps"] // 10000
                     if c["max_discount_minor"]:
                         d = min(d, c["max_discount_minor"])
-                else:
+                else:  # fixed, and free_shipping via the retained 600 DZD fallback amount
                     d = c["discount_amount_minor"] or 0
                 return max(0, min(d, subtotal))
 

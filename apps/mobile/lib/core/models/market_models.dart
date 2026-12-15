@@ -104,6 +104,32 @@ List<dynamic> extractList(dynamic body) {
   return <dynamic>[];
 }
 
+/// Current UI locale code used when resolving backend localized maps
+/// (`{en, fr, ar}`). Set from the app widget on every build.
+class ApiLocale {
+  ApiLocale._();
+  static String code = 'en';
+}
+
+/// Resolves a backend localized value: maps (`{en,fr,ar}`) pick the current
+/// locale with en→fr→ar fallback (mirrors backend `localized()`), plain
+/// strings pass through, anything else becomes ''.
+String localizedString(dynamic v, [String? locale]) {
+  if (v is String) return v;
+  if (v is Map) {
+    final Map<String, dynamic> m = _map(v);
+    final String lang = locale ?? ApiLocale.code;
+    for (final String key in <String>[lang, 'en', 'fr', 'ar']) {
+      final dynamic val = m[key];
+      if (val != null && val.toString().isNotEmpty) return val.toString();
+    }
+    for (final dynamic val in m.values) {
+      if (val != null && val.toString().isNotEmpty) return val.toString();
+    }
+  }
+  return '';
+}
+
 dynamic unwrapData(dynamic body) {
   if (body is Map) {
     final Map<String, dynamic> m = _map(body);
@@ -185,7 +211,9 @@ class Category {
 
   factory Category.fromJson(Map<String, dynamic> json) => Category(
         id: _id(json['id']),
-        name: _firstStr(json, <String>['name', 'title']),
+        name: json['names'] != null
+            ? localizedString(json['names'])
+            : _firstStr(json, <String>['name', 'title']),
         slug: _str(json['slug']),
         imageUrl: _firstStr(
             json, <String>['image_url', 'image', 'thumbnail_url', 'icon_url']),
@@ -215,6 +243,8 @@ class ProductVariant {
     this.stock = 0,
     this.imageUrl = '',
     this.attributes = const <String, String>{},
+    this.isDefault = false,
+    this.isActive = true,
   });
 
   final String id;
@@ -225,8 +255,10 @@ class ProductVariant {
   final int stock;
   final String imageUrl;
   final Map<String, String> attributes;
+  final bool isDefault;
+  final bool isActive;
 
-  bool get inStock => stock > 0;
+  bool get inStock => isActive && stock > 0;
 
   factory ProductVariant.fromJson(Map<String, dynamic> json) => ProductVariant(
         id: _id(json['id']),
@@ -239,14 +271,17 @@ class ProductVariant {
           'price',
         ]),
         oldPriceMinor: _firstInt(json, <String>[
-          'old_price_minor',
+          'compare_at_minor',
           'compare_at_price_minor',
+          'old_price_minor',
           'original_price_minor',
           'mrp_minor',
         ]),
-        stock: _firstInt(json, <String>['stock', 'stock_quantity', 'quantity']),
+        stock: _firstInt(json, <String>['stock_quantity', 'stock', 'quantity']),
         imageUrl: _firstStr(json, <String>['image_url', 'image']),
         attributes: _strMap(json['attributes']),
+        isDefault: _bool(json['is_default']),
+        isActive: json['is_active'] == null ? true : _bool(json['is_active']),
       );
 
   Map<String, dynamic> toJson() => <String, dynamic>{
@@ -254,10 +289,12 @@ class ProductVariant {
         'name': name,
         'sku': sku,
         'price_minor': priceMinor,
-        'old_price_minor': oldPriceMinor,
-        'stock': stock,
+        'compare_at_minor': oldPriceMinor,
+        'stock_quantity': stock,
         'image_url': imageUrl,
         'attributes': attributes,
+        'is_default': isDefault,
+        'is_active': isActive,
       };
 }
 
@@ -285,6 +322,7 @@ class Product {
     this.deliveryMaxDays,
     this.deliveryEstimateText = '',
     this.soldCount = 0,
+    this.isFeatured = false,
     this.createdAt,
   });
 
@@ -313,6 +351,7 @@ class Product {
   final int? deliveryMaxDays;
   final String deliveryEstimateText;
   final int soldCount;
+  final bool isFeatured;
   final DateTime? createdAt;
 
   String get imageUrl {
@@ -352,7 +391,9 @@ class Product {
         : Category(
             id: _id(json['category_id']), name: _str(json['category_name']));
 
-    final List<String> images = _imageUrls(json['images']);
+    // Backend shape: media[] + variants[]; no top-level stock/compare fields.
+    List<String> images = _imageUrls(json['media']);
+    if (images.isEmpty) images = _imageUrls(json['images']);
     if (images.isEmpty && json['image_url'] is String) {
       images.add(json['image_url'] as String);
     }
@@ -360,34 +401,63 @@ class Product {
       images.add(json['image'] as String);
     }
 
+    final List<ProductVariant> variants = _list(json['variants'])
+        .map((dynamic e) => ProductVariant.fromJson(_map(e)))
+        .toList();
+    final List<ProductVariant> activeVariants = variants
+        .where((ProductVariant v) => v.isActive)
+        .toList();
+
     final bool hasStock = json['stock'] != null ||
         json['stock_quantity'] != null ||
         json['quantity_available'] != null;
-    final int stock = _firstInt(
-        json, <String>['stock', 'stock_quantity', 'quantity_available']);
     final String status = _str(json['status']).toLowerCase();
     final bool declaredOut =
         status == 'out_of_stock' || status == 'sold_out';
+    int stock = declaredOut
+        ? 0
+        : _firstInt(
+            json, <String>['stock', 'stock_quantity', 'quantity_available']);
+    bool stockDeclared = hasStock || declaredOut;
+    int derivedPrice = 0;
+    int derivedOldPrice = 0;
+    if (activeVariants.isNotEmpty) {
+      stock = activeVariants.fold<int>(
+          0, (int sum, ProductVariant v) => sum + v.stock);
+      stockDeclared = true;
+      derivedPrice = activeVariants.first.priceMinor;
+      for (final ProductVariant v in activeVariants) {
+        if (v.priceMinor < derivedPrice) derivedPrice = v.priceMinor;
+      }
+      final ProductVariant reference = activeVariants.firstWhere(
+        (ProductVariant v) => v.isDefault,
+        orElse: () => activeVariants.first,
+      );
+      derivedOldPrice = reference.oldPriceMinor;
+    }
+    final int topPrice = _firstInt(json, <String>[
+      'price_minor',
+      'current_price_minor',
+      'sale_price_minor',
+      'discounted_price_minor',
+      'price',
+    ]);
+    final int topOldPrice = _firstInt(json, <String>[
+      'compare_at_minor',
+      'old_price_minor',
+      'compare_at_price_minor',
+      'original_price_minor',
+      'mrp_minor',
+      'regular_price_minor',
+    ]);
 
     return Product(
       id: _id(json['id']),
       slug: _str(json['slug']),
-      name: _firstStr(json, <String>['name', 'title']),
-      description: _str(json['description']),
-      priceMinor: _firstInt(json, <String>[
-        'price_minor',
-        'current_price_minor',
-        'sale_price_minor',
-        'discounted_price_minor',
-        'price',
-      ]),
-      oldPriceMinor: _firstInt(json, <String>[
-        'old_price_minor',
-        'compare_at_price_minor',
-        'original_price_minor',
-        'mrp_minor',
-        'regular_price_minor',
-      ]),
+      name: localizedString(json['title'] ?? json['name']),
+      description: localizedString(json['description']),
+      priceMinor: topPrice > 0 ? topPrice : derivedPrice,
+      oldPriceMinor: topOldPrice > 0 ? topOldPrice : derivedOldPrice,
       images: images,
       thumbnail: _firstStr(
           json, <String>['thumbnail', 'thumbnail_url', 'image_url']),
@@ -396,13 +466,11 @@ class Product {
       ratingCount: _firstInt(json,
           <String>['rating_count', 'reviews_count', 'ratings_count', 'review_count']),
       stock: declaredOut ? 0 : stock,
-      stockDeclared: hasStock || declaredOut,
+      stockDeclared: stockDeclared,
       seller: seller,
       brand: brand,
       category: category,
-      variants: _list(json['variants'])
-          .map((dynamic e) => ProductVariant.fromJson(_map(e)))
-          .toList(),
+      variants: variants,
       attributes: _strMap(json['attributes']),
       badges: _list(json['badges'])
           .map((dynamic e) => e.toString())
@@ -419,6 +487,7 @@ class Product {
         'delivery_eta',
       ]),
       soldCount: _firstInt(json, <String>['sold_count', 'sales_count']),
+      isFeatured: _bool(json['is_featured']),
       createdAt: _date(json['created_at']),
     );
   }
@@ -426,10 +495,14 @@ class Product {
   Map<String, dynamic> toJson() => <String, dynamic>{
         'id': id,
         'slug': slug,
+        'title': name,
         'name': name,
         'description': description,
         'price_minor': priceMinor,
-        'old_price_minor': oldPriceMinor,
+        'compare_at_minor': oldPriceMinor,
+        'media': images
+            .map((String u) => <String, dynamic>{'url': u})
+            .toList(),
         'images': images,
         'thumbnail': thumbnail,
         'avg_rating': rating,
@@ -443,6 +516,7 @@ class Product {
         'attributes': attributes,
         'badges': badges,
         'sold_count': soldCount,
+        'is_featured': isFeatured,
       };
 }
 
@@ -500,42 +574,73 @@ class Promotion {
   final String linkType;
   final String linkValue;
 
-  factory Promotion.fromJson(Map<String, dynamic> json) => Promotion(
-        id: _id(json['id']),
-        title: _firstStr(json, <String>['title', 'name', 'heading']),
-        subtitle: _firstStr(json, <String>['subtitle', 'description', 'cta_text']),
-        imageUrl: _firstStr(
-            json, <String>['image_url', 'image', 'banner_url', 'thumbnail_url']),
-        linkType: _firstStr(json, <String>['link_type', 'action_type']),
-        linkValue: _firstStr(json,
-            <String>['link_value', 'link_url', 'url', 'category_slug', 'product_id', 'slug']),
-      );
+  factory Promotion.fromJson(Map<String, dynamic> json) {
+    final String linkUrl = _firstStr(
+        json, <String>['link_url', 'link_value', 'url']);
+    String linkType = _firstStr(json, <String>['link_type', 'action_type']);
+    String linkValue = _firstStr(json,
+        <String>['link_value', 'category_slug', 'product_id', 'slug']);
+    if (linkUrl.isNotEmpty) {
+      // Backend banners carry link_url like "/collections/everyday-tech?…".
+      final String path = linkUrl.split('?').first;
+      final List<String> segments =
+          path.split('/').where((String s) => s.isNotEmpty).toList();
+      if (segments.length >= 2 && segments[0] == 'products') {
+        if (linkType.isEmpty) linkType = 'product';
+        if (linkValue.isEmpty) linkValue = segments[1];
+      } else if (segments.length >= 2 && segments[0] == 'collections') {
+        if (linkType.isEmpty) linkType = 'category';
+        if (linkValue.isEmpty) linkValue = segments[1];
+      }
+      if (linkValue.isEmpty) linkValue = linkUrl;
+    }
+    return Promotion(
+      id: _id(json['id']),
+      title: localizedString(json['title'] ?? json['name'] ?? json['heading']),
+      subtitle: json['subtitle'] != null
+          ? localizedString(json['subtitle'])
+          : localizedString(json['description']),
+      imageUrl: _firstStr(
+          json, <String>['image_url', 'image', 'banner_url', 'thumbnail_url']),
+      linkType: linkType,
+      linkValue: linkValue,
+    );
+  }
 }
 
 class HomeCollection {
   const HomeCollection({
     this.id = '',
     this.title = '',
+    this.description = '',
     this.imageUrl = '',
     this.categoryId = '',
     this.categorySlug = '',
     this.query = '',
+    this.products = const <Product>[],
   });
 
   final String id;
   final String title;
+  final String description;
   final String imageUrl;
   final String categoryId;
   final String categorySlug;
   final String query;
+  final List<Product> products;
 
-  factory HomeCollection.fromJson(Map<String, dynamic> json) => HomeCollection(
+  factory HomeCollection.fromJson(Map<String, dynamic> json) =>
+      HomeCollection(
         id: _id(json['id']),
-        title: _firstStr(json, <String>['title', 'name']),
+        title: localizedString(json['title'] ?? json['name']),
+        description: localizedString(json['description']),
         imageUrl: _firstStr(json, <String>['image_url', 'image', 'thumbnail_url']),
         categoryId: _id(json['category_id']),
         categorySlug: _str(json['category_slug']),
         query: _str(json['search_query']),
+        products: _list(json['products'])
+            .map((dynamic e) => Product.fromJson(_map(e)))
+            .toList(),
       );
 }
 
@@ -570,11 +675,11 @@ class Store {
 
   factory Store.fromJson(Map<String, dynamic> json) => Store(
         id: _id(json['id']),
-        name: _firstStr(json, <String>['name', 'store_name']),
+        name: localizedString(json['store_name'] ?? json['name']),
         slug: _str(json['slug']),
         logoUrl: _firstStr(json, <String>['logo_url', 'avatar_url', 'image_url']),
         bannerUrl: _firstStr(json, <String>['banner_url', 'cover_url', 'banner']),
-        description: _str(json['description']),
+        description: localizedString(json['description']),
         rating: _firstDouble(json, <String>['avg_rating', 'rating']),
         ratingCount: _firstInt(json, <String>['rating_count', 'reviews_count']),
         productsCount:
@@ -682,11 +787,15 @@ class CartItem {
         json['product'] is Map ? Product.fromJson(_map(json['product'])) : null;
     final Map<String, dynamic> sellerMap =
         json['seller'] is Map ? _map(json['seller']) : <String, dynamic>{};
+    final Map<String, dynamic> variantMap =
+        json['variant'] is Map ? _map(json['variant']) : <String, dynamic>{};
     final String productId = _firstStr(json, <String>['product_id', 'productId']);
+    final String sellerIdFromProduct = product?.seller.id ?? '';
+    final String sellerNameFromProduct = product?.seller.name ?? '';
     return CartItem(
       id: _id(json['id'] ?? json['cart_item_id']),
       productId: productId.isNotEmpty ? productId : (product?.id ?? ''),
-      variantId: _str(json['variant_id']),
+      variantId: _str(json['variant_id'] ?? variantMap['id']),
       product: product,
       quantity: _firstInt(json, <String>['quantity', 'qty']),
       unitPriceMinor: _firstInt(json, <String>[
@@ -701,10 +810,14 @@ class CartItem {
       ]),
       sellerId: _str(sellerMap['id']).isNotEmpty
           ? _str(sellerMap['id'])
-          : _id(json['seller_id']),
-      sellerName: _firstStr(sellerMap, <String>['name']) != ''
-          ? _firstStr(sellerMap, <String>['name'])
-          : _str(json['seller_name']),
+          : (sellerIdFromProduct.isNotEmpty
+              ? sellerIdFromProduct
+              : _id(json['seller_id'] ?? product?.seller.id)),
+      sellerName: _firstStr(sellerMap, <String>['name', 'store_name']) != ''
+          ? _firstStr(sellerMap, <String>['name', 'store_name'])
+          : (sellerNameFromProduct.isNotEmpty
+              ? sellerNameFromProduct
+              : _str(json['seller_name'])),
     );
   }
 }
@@ -715,6 +828,10 @@ class CartGroup {
     this.sellerName = '',
     this.sellerSlug = '',
     required this.items,
+    this.deliveryFeeMinor = 0,
+    this.discountMinor = 0,
+    this.explicitSubtotalMinor = 0,
+    this.explicitTotalMinor = 0,
   });
 
   final String sellerId;
@@ -722,10 +839,23 @@ class CartGroup {
   final String sellerSlug;
   final List<CartItem> items;
 
-  int get subtotalMinor => items.fold<int>(
+  /// Backend per-seller figures from checkout preview (0 when absent).
+  final int deliveryFeeMinor;
+  final int discountMinor;
+  final int explicitSubtotalMinor;
+  final int explicitTotalMinor;
+
+  int get computedSubtotalMinor => items.fold<int>(
       0,
       (int sum, CartItem i) =>
           sum + (i.lineTotalMinor > 0 ? i.lineTotalMinor : i.computedLineTotal));
+
+  int get subtotalMinor =>
+      explicitSubtotalMinor > 0 ? explicitSubtotalMinor : computedSubtotalMinor;
+
+  int get totalMinor => explicitTotalMinor > 0
+      ? explicitTotalMinor
+      : subtotalMinor - discountMinor + deliveryFeeMinor;
 
   int get itemCount => items.fold<int>(0, (int s, CartItem i) => s + i.quantity);
 }
@@ -751,8 +881,12 @@ class CartTotals {
         subtotalMinor: _firstInt(json, <String>['subtotal_minor', 'subtotal']),
         discountMinor:
             _firstInt(json, <String>['discount_minor', 'discount']),
-        shippingMinor:
-            _firstInt(json, <String>['shipping_minor', 'delivery_minor', 'shipping']),
+        shippingMinor: _firstInt(json, <String>[
+          'delivery_fee_minor',
+          'shipping_minor',
+          'delivery_minor',
+          'shipping',
+        ]),
         taxMinor: _firstInt(json, <String>['tax_minor', 'tax']),
         totalMinor: _firstInt(json, <String>['total_minor', 'total']),
         couponCode: _str(json['coupon_code']),
@@ -827,6 +961,11 @@ class Cart {
             : _str(gm['seller_name']),
         sellerSlug: _str(seller['slug']),
         items: items,
+        deliveryFeeMinor: _firstInt(
+            gm, <String>['delivery_fee_minor', 'shipping_minor']),
+        discountMinor: _int(gm['discount_minor']),
+        explicitSubtotalMinor: _int(gm['subtotal_minor']),
+        explicitTotalMinor: _int(gm['total_minor']),
       ));
     }
 
@@ -894,6 +1033,9 @@ class CheckoutPreview {
     this.deliveryOptions = const <DeliveryOption>[],
     this.paymentMethods = const <String>[],
     this.items = const <CartItem>[],
+    this.groups = const <CartGroup>[],
+    this.paymentMethod = '',
+    this.deliveryMethod = '',
   });
 
   final CartTotals totals;
@@ -901,11 +1043,62 @@ class CheckoutPreview {
   final List<String> paymentMethods;
   final List<CartItem> items;
 
+  /// Per-seller groups with backend delivery fees (preview shape).
+  final List<CartGroup> groups;
+  final String paymentMethod;
+  final String deliveryMethod;
+
   factory CheckoutPreview.fromJson(dynamic body) {
     final Map<String, dynamic> m = _map(unwrapData(body));
+    // Backend preview: totals are flat at top level (subtotal_minor,
+    // discount_minor, delivery_fee_minor, total_minor, coupon_code, ...)
+    // plus groups/seller_groups. A nested "totals" object is also accepted.
     final CartTotals totals = m['totals'] is Map
         ? CartTotals.fromJson(_map(m['totals']))
         : CartTotals.fromJson(m);
+
+    final List<dynamic> rawGroups =
+        _list(m['groups'] ?? m['seller_groups']);
+    final List<CartGroup> groups = <CartGroup>[];
+    final List<CartItem> items = <CartItem>[];
+    for (final dynamic g in rawGroups) {
+      final Map<String, dynamic> gm = _map(g);
+      final List<CartItem> groupItems = _list(gm['items']).map((dynamic e) {
+        final Map<String, dynamic> im = _map(e);
+        final String pid = _id(im['product_id']);
+        final String title = localizedString(im['title']);
+        return CartItem(
+          productId: pid,
+          variantId: _id(im['variant_id']),
+          product: Product(
+            id: pid,
+            name: title,
+            priceMinor: _int(im['unit_price_minor']),
+          ),
+          quantity: _firstInt(im, <String>['quantity', 'qty']),
+          unitPriceMinor: _int(im['unit_price_minor']),
+          lineTotalMinor: _firstInt(
+              im, <String>['line_total_minor', 'total_minor']),
+          sellerId: _id(gm['seller_id']),
+        );
+      }).toList();
+      items.addAll(groupItems);
+      groups.add(CartGroup(
+        sellerId: _id(gm['seller_id']),
+        items: groupItems,
+        deliveryFeeMinor: _firstInt(
+            gm, <String>['delivery_fee_minor', 'shipping_minor']),
+        discountMinor: _int(gm['discount_minor']),
+        explicitSubtotalMinor: _int(gm['subtotal_minor']),
+        explicitTotalMinor: _int(gm['total_minor']),
+      ));
+    }
+    if (items.isEmpty) {
+      items.addAll(_list(m['items'])
+          .map((dynamic e) => CartItem.fromJson(_map(e)))
+          .toList());
+    }
+
     return CheckoutPreview(
       totals: totals,
       deliveryOptions: _list(m['delivery_options'] ?? m['delivery_methods'])
@@ -915,11 +1108,28 @@ class CheckoutPreview {
           .map((dynamic e) => e is Map ? _str(_map(e)['code'] ?? _map(e)['method']) : e.toString())
           .where((String s) => s.isNotEmpty)
           .toList(),
-      items: _list(m['items'])
-          .map((dynamic e) => CartItem.fromJson(_map(e)))
-          .toList(),
+      items: items,
+      groups: groups,
+      paymentMethod: _str(m['payment_method']),
+      deliveryMethod: _str(m['delivery_method']),
     );
   }
+}
+
+/// Extracts the numeric wilaya code from a stored '16 – Alger' label
+/// (or returns [fallback] when none is present).
+String wilayaCodeOf(String wilaya, [String fallback = '']) {
+  final RegExpMatch? m =
+      RegExp(r'^\s*(\d{1,2})\s*[–—-]\s*').firstMatch(wilaya);
+  if (m == null) return fallback;
+  return m.group(1)!.padLeft(2, '0');
+}
+
+/// Clean wilaya name without the code prefix ('Alger' from '16 – Alger').
+String wilayaNameOf(String wilaya) {
+  final RegExpMatch? m =
+      RegExp(r'^\s*\d{1,2}\s*[–—-]\s*(.+)$').firstMatch(wilaya);
+  return m != null ? m.group(1)!.trim() : wilaya;
 }
 
 class Address {
@@ -929,6 +1139,7 @@ class Address {
     this.fullName = '',
     this.phone = '',
     this.wilaya = '',
+    this.wilayaCode = '',
     this.commune = '',
     this.line1 = '',
     this.line2 = '',
@@ -940,17 +1151,24 @@ class Address {
   final String label;
   final String fullName;
   final String phone;
+
+  /// Stored wilaya label as received ('Alger' or '16 – Alger').
   final String wilaya;
+  final String wilayaCode;
   final String commune;
   final String line1;
   final String line2;
   final String postalCode;
   final bool isDefault;
 
+  String get wilayaName => wilayaNameOf(wilaya);
+  String get effectiveWilayaCode =>
+      wilayaCode.isNotEmpty ? wilayaCode : wilayaCodeOf(wilaya);
+
   String get summary => <String>[
         line1,
         commune,
-        wilaya,
+        wilayaName,
       ].where((String s) => s.isNotEmpty).join(', ');
 
   factory Address.fromJson(Map<String, dynamic> json) => Address(
@@ -959,24 +1177,33 @@ class Address {
         fullName: _firstStr(json, <String>['full_name', 'recipient_name']),
         phone: _str(json['phone']),
         wilaya: _firstStr(json, <String>['wilaya', 'state', 'province']),
+        wilayaCode: _str(json['wilaya_code']),
         commune: _firstStr(json, <String>['commune', 'city', 'town']),
-        line1: _firstStr(json, <String>['line1', 'address_line1', 'address']),
+        line1: _firstStr(
+            json, <String>['address_line', 'line1', 'address_line1', 'address']),
         line2: _str(json['line2'] ?? json['address_line2']),
         postalCode: _str(json['postal_code']),
         isDefault: _bool(json['is_default']),
       );
 
-  Map<String, dynamic> toJson() => <String, dynamic>{
-        'label': label,
-        'full_name': fullName,
-        'phone': phone,
-        'wilaya': wilaya,
-        'commune': commune,
-        'address_line1': line1,
-        'address_line2': line2,
-        'postal_code': postalCode,
-        'is_default': isDefault,
-      };
+  /// Backend AddressIn contract: `address_line` (required), clean `wilaya`
+  /// name plus separate `wilaya_code`.
+  Map<String, dynamic> toJson() {
+    final Map<String, dynamic> out = <String, dynamic>{
+      'label': label.isNotEmpty ? label : null,
+      'full_name': fullName,
+      'phone': phone,
+      'wilaya': wilayaName,
+      'commune': commune,
+      'address_line': <String>[line1, line2]
+          .where((String s) => s.isNotEmpty)
+          .join(', '),
+      'is_default': isDefault,
+    };
+    final String code = effectiveWilayaCode;
+    if (code.isNotEmpty) out['wilaya_code'] = code;
+    return out;
+  }
 }
 
 class AppUser {
@@ -1011,18 +1238,25 @@ class AppUser {
 
 class OrderItem {
   const OrderItem({
+    this.id = '',
     this.productId = '',
+    this.variantId = '',
     this.name = '',
     this.imageUrl = '',
     this.variantName = '',
+    this.sku = '',
     this.quantity = 1,
     this.unitPriceMinor = 0,
   });
 
+  /// Order-item id (backend `id`/`order_item_id`) — required to review.
+  final String id;
   final String productId;
+  final String variantId;
   final String name;
   final String imageUrl;
   final String variantName;
+  final String sku;
   final int quantity;
   final int unitPriceMinor;
 
@@ -1030,13 +1264,31 @@ class OrderItem {
     final Product? product =
         json['product'] is Map ? Product.fromJson(_map(json['product'])) : null;
     final String pid = _firstStr(json, <String>['product_id']);
-    final String nm = _firstStr(json, <String>['name', 'product_name']);
+    // Backend snapshot: title is a localized map; variant is a snapshot map
+    // {id, sku, name, attributes}.
+    final String nm = localizedString(
+        json['title'] ?? json['title_snapshot'] ?? json['name'] ?? json['product_name']);
     final String img = _firstStr(json, <String>['image_url', 'image']);
+    final Map<String, dynamic> variantSnap =
+        json['variant_snapshot'] is Map
+            ? _map(json['variant_snapshot'])
+            : json['variant'] is Map
+                ? _map(json['variant'])
+                : <String, dynamic>{};
+    String variantLabel = _firstStr(
+        variantSnap, <String>['name', 'variant_name']);
+    if (variantLabel.isEmpty && variantSnap['attributes'] is Map) {
+      variantLabel = _strMap(variantSnap['attributes']).values.join(' · ');
+    }
+    if (variantLabel.isEmpty) variantLabel = _str(json['variant_name']);
     return OrderItem(
+      id: _id(json['order_item_id'] ?? json['id']),
       productId: pid.isNotEmpty ? pid : (product?.id ?? ''),
+      variantId: _id(json['variant_id'] ?? variantSnap['id']),
       name: nm.isNotEmpty ? nm : (product?.name ?? ''),
       imageUrl: img.isNotEmpty ? img : (product?.imageUrl ?? ''),
-      variantName: _str(json['variant_name']),
+      variantName: variantLabel,
+      sku: _firstStr(json, <String>['sku', 'sku_snapshot']),
       quantity: _firstInt(json, <String>['quantity', 'qty']),
       unitPriceMinor: _firstInt(
           json, <String>['unit_price_minor', 'price_minor']),
@@ -1049,18 +1301,23 @@ class OrderEvent {
     this.status = '',
     this.title = '',
     this.description = '',
+    this.location = '',
     this.createdAt,
   });
 
   final String status;
   final String title;
   final String description;
+  final String location;
   final DateTime? createdAt;
 
   factory OrderEvent.fromJson(Map<String, dynamic> json) => OrderEvent(
         status: _str(json['status']).toLowerCase(),
-        title: _firstStr(json, <String>['title', 'message', 'status_label']),
-        description: _str(json['description']),
+        // Backend shipment events: {status, location, note, created_at}.
+        title: _firstStr(
+            json, <String>['note', 'title', 'message', 'status_label']),
+        description: _firstStr(json, <String>['description', 'note']),
+        location: _str(json['location']),
         createdAt: _date(json['created_at'] ?? json['timestamp']),
       );
 }
@@ -1098,23 +1355,41 @@ class Order {
   final String addressSummary;
   final List<OrderEvent> events;
 
+  // Mirrors backend VALID_TRANSITIONS: cancel from pending_payment /
+  // confirmed / processing; returns from shipped / delivered.
   bool get canCancel => <String>[
+        'pending_payment',
         'pending',
         'confirmed',
         'processing',
       ].contains(status);
 
-  bool get canReturn => status == 'delivered' || status == 'returned';
+  bool get canReturn => status == 'shipped' || status == 'delivered';
 
   factory Order.fromJson(Map<String, dynamic> json) {
     final Map<String, dynamic> totals =
         json['totals'] is Map ? _map(json['totals']) : json;
-    String addressSummary = '';
-    if (json['address'] is Map) {
+    String addressSummary = _str(json['delivery_address']);
+    final Map<String, dynamic> shipmentMap =
+        json['shipment'] is Map ? _map(json['shipment']) : <String, dynamic>{};
+    if (addressSummary.isEmpty && json['address'] is Map) {
       addressSummary = Address.fromJson(_map(json['address'])).summary;
-    } else if (json['shipping_address'] is Map) {
+    } else if (addressSummary.isEmpty && json['address_snapshot'] is Map) {
+      addressSummary =
+          Address.fromJson(_map(json['address_snapshot'])).summary;
+    } else if (addressSummary.isEmpty && json['shipping_address'] is Map) {
       addressSummary = Address.fromJson(_map(json['shipping_address'])).summary;
     }
+    final String tracking = _firstStr(json, <String>[
+          'tracking_number',
+          'tracking_code',
+        ]).isNotEmpty
+        ? _firstStr(json, <String>['tracking_number', 'tracking_code'])
+        : _str(shipmentMap['tracking_code']);
+    final List<dynamic> eventList = _list(json['events'] ??
+        json['tracking'] ??
+        json['timeline'] ??
+        shipmentMap['events']);
     return Order(
       id: _id(json['id']),
       number: _firstStr(
@@ -1122,8 +1397,11 @@ class Order {
       status: _str(json['status']).toLowerCase(),
       totalMinor: _firstInt(totals, <String>['total_minor', 'total']),
       subtotalMinor: _firstInt(totals, <String>['subtotal_minor', 'subtotal']),
-      shippingMinor:
-          _firstInt(totals, <String>['shipping_minor', 'delivery_minor']),
+      shippingMinor: _firstInt(totals, <String>[
+        'delivery_fee_minor',
+        'shipping_minor',
+        'delivery_minor',
+      ]),
       discountMinor: _firstInt(totals, <String>['discount_minor', 'discount']),
       items: _list(json['items'])
           .map((dynamic e) => OrderItem.fromJson(_map(e)))
@@ -1131,10 +1409,9 @@ class Order {
       createdAt: _date(json['created_at']),
       deliveryMethod: _str(json['delivery_method']),
       paymentMethod: _str(json['payment_method']),
-      trackingNumber: _firstStr(
-          json, <String>['tracking_number', 'tracking_code']),
+      trackingNumber: tracking,
       addressSummary: addressSummary,
-      events: _list(json['events'] ?? json['tracking'] ?? json['timeline'])
+      events: eventList
           .map((dynamic e) => OrderEvent.fromJson(_map(e)))
           .toList(),
     );
@@ -1161,9 +1438,11 @@ class Review {
   factory Review.fromJson(Map<String, dynamic> json) {
     String userName = '';
     if (json['user'] is Map) {
-      userName = _str(_map(json['user'])['name']);
+      final Map<String, dynamic> u = _map(json['user']);
+      userName = _firstStr(u, <String>['full_name', 'name']);
     }
-    userName = userName.isNotEmpty ? userName : _str(json['user_name']);
+    if (userName.isEmpty) userName = _firstStr(json, <String>['author_name', 'customer_name']);
+    if (userName.isEmpty) userName = _str(json['user_name']);
     return Review(
       id: _id(json['id']),
       userName: userName,
@@ -1197,8 +1476,11 @@ class AppNotification {
   final String orderId;
 
   factory AppNotification.fromJson(Map<String, dynamic> json) {
-    final Map<String, dynamic> data =
-        json['data'] is Map ? _map(json['data']) : <String, dynamic>{};
+    final Map<String, dynamic> data = json['payload'] is Map
+        ? _map(json['payload'])
+        : json['data'] is Map
+            ? _map(json['data'])
+            : <String, dynamic>{};
     final String title = _firstStr(json, <String>['title', 'subject']);
     final String body = _firstStr(json, <String>['body', 'message', 'content']);
     return AppNotification(

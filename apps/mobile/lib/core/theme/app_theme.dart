@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 /// Design tokens from the VORIO showcase:
 /// warm off-white bg, deep forest green primary, terracotta accent,
@@ -28,42 +27,67 @@ class AppTheme {
 
   static ThemeData build(Locale locale) {
     final bool isArabic = locale.languageCode == 'ar';
-    // Inter for en/fr, Noto Sans Arabic for ar (google_fonts runtime fetch
-    // with graceful system-font fallback when offline).
-    final TextTheme base = isArabic
-        ? GoogleFonts.notoSansArabicTextTheme()
-        : GoogleFonts.interTextTheme();
-    final TextTheme textTheme = base
-        .apply(bodyColor: AppColors.charcoal, displayColor: AppColors.charcoal)
-        .copyWith(
-          headlineSmall: base.headlineSmall?.copyWith(
-            fontSize: 22,
-            fontWeight: FontWeight.w700,
-            color: AppColors.charcoal,
-          ),
-          titleLarge: base.titleLarge?.copyWith(
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-            color: AppColors.charcoal,
-          ),
-          titleMedium: base.titleMedium?.copyWith(
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
-            color: AppColors.charcoal,
-          ),
-          bodyMedium: base.bodyMedium?.copyWith(
-            fontSize: 14,
-            color: AppColors.charcoal,
-          ),
-          bodySmall: base.bodySmall?.copyWith(
-            fontSize: 12,
-            color: AppColors.muted,
-          ),
-          labelLarge: base.labelLarge?.copyWith(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-          ),
-        );
+    // Bundled local fonts only (assets/fonts, OFL): Inter for en/fr,
+    // Noto Sans Arabic for ar, each with the other as fallback.
+    final String fontFamily = isArabic ? 'NotoSansArabic' : 'Inter';
+    final TextTheme textTheme = TextTheme(
+      headlineSmall: TextStyle(
+        fontFamily: fontFamily,
+        fontSize: 22,
+        fontWeight: FontWeight.w700,
+        color: AppColors.charcoal,
+      ),
+      titleLarge: TextStyle(
+        fontFamily: fontFamily,
+        fontSize: 18,
+        fontWeight: FontWeight.w700,
+        color: AppColors.charcoal,
+      ),
+      titleMedium: TextStyle(
+        fontFamily: fontFamily,
+        fontSize: 15,
+        fontWeight: FontWeight.w600,
+        color: AppColors.charcoal,
+      ),
+      titleSmall: TextStyle(
+        fontFamily: fontFamily,
+        fontSize: 14,
+        fontWeight: FontWeight.w600,
+        color: AppColors.charcoal,
+      ),
+      bodyLarge: TextStyle(
+        fontFamily: fontFamily,
+        fontSize: 16,
+        color: AppColors.charcoal,
+      ),
+      bodyMedium: TextStyle(
+        fontFamily: fontFamily,
+        fontSize: 14,
+        color: AppColors.charcoal,
+      ),
+      bodySmall: TextStyle(
+        fontFamily: fontFamily,
+        fontSize: 12,
+        color: AppColors.muted,
+      ),
+      labelLarge: TextStyle(
+        fontFamily: fontFamily,
+        fontSize: 14,
+        fontWeight: FontWeight.w600,
+        color: AppColors.charcoal,
+      ),
+      labelMedium: TextStyle(
+        fontFamily: fontFamily,
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
+        color: AppColors.charcoal,
+      ),
+      labelSmall: TextStyle(
+        fontFamily: fontFamily,
+        fontSize: 11,
+        color: AppColors.muted,
+      ),
+    );
 
     const ColorScheme scheme = ColorScheme.light(
       primary: AppColors.primary,
@@ -87,20 +111,24 @@ class AppTheme {
       useMaterial3: true,
       colorScheme: scheme,
       scaffoldBackgroundColor: AppColors.background,
-      fontFamilyFallback: const <String>['Noto Sans Arabic', 'Inter'],
+      fontFamily: fontFamily,
+      fontFamilyFallback: <String>[
+        if (isArabic) 'Inter' else 'NotoSansArabic',
+      ],
       textTheme: textTheme,
-      appBarTheme: const AppBarTheme(
+      appBarTheme: AppBarTheme(
         backgroundColor: AppColors.background,
         foregroundColor: AppColors.charcoal,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
         titleTextStyle: TextStyle(
+          fontFamily: fontFamily,
           fontSize: 19,
           fontWeight: FontWeight.w700,
           color: AppColors.charcoal,
         ),
-        iconTheme: IconThemeData(color: AppColors.charcoal, size: 24),
+        iconTheme: const IconThemeData(color: AppColors.charcoal, size: 24),
       ),
       cardTheme: CardTheme(
         color: AppColors.surface,
@@ -113,7 +141,8 @@ class AppTheme {
         filled: true,
         fillColor: AppColors.surface,
         prefixIconColor: AppColors.muted,
-        hintStyle: const TextStyle(color: AppColors.muted, fontSize: 14),
+        hintStyle: TextStyle(
+            fontFamily: fontFamily, color: AppColors.muted, fontSize: 14),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(28),
           borderSide: const BorderSide(color: AppColors.border),
@@ -139,8 +168,10 @@ class AppTheme {
           foregroundColor: Colors.white,
           elevation: 0,
           minimumSize: const Size.fromHeight(52),
-          textStyle:
-              const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+          textStyle: TextStyle(
+              fontFamily: fontFamily,
+              fontSize: 15,
+              fontWeight: FontWeight.w700),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(28),
           ),
@@ -165,12 +196,15 @@ class AppTheme {
           minimumSize: const Size.fromHeight(48),
         ),
       ),
-      chipTheme: const ChipThemeData(
+      chipTheme: ChipThemeData(
         backgroundColor: AppColors.surface,
         selectedColor: AppColors.primary,
-        side: BorderSide(color: AppColors.border),
-        labelStyle: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-        shape: StadiumBorder(),
+        side: const BorderSide(color: AppColors.border),
+        labelStyle: TextStyle(
+            fontFamily: fontFamily,
+            fontSize: 13,
+            fontWeight: FontWeight.w600),
+        shape: const StadiumBorder(),
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: AppColors.surface,
@@ -179,6 +213,7 @@ class AppTheme {
         height: 68,
         labelTextStyle: WidgetStateProperty.resolveWith(
           (Set<WidgetState> states) => TextStyle(
+            fontFamily: fontFamily,
             fontSize: 11,
             fontWeight:
                 states.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
@@ -198,7 +233,8 @@ class AppTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: AppColors.charcoal,
-        contentTextStyle: const TextStyle(color: Colors.white, fontSize: 14),
+        contentTextStyle: TextStyle(
+            fontFamily: fontFamily, color: Colors.white, fontSize: 14),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),

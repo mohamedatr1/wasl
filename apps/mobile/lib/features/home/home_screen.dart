@@ -642,7 +642,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               final HomeCollection col = collections[index];
               return InkWell(
                 onTap: () {
-                  if (col.categoryId.isNotEmpty ||
+                  if (col.products.isNotEmpty) {
+                    context.push('/collection', extra: <String, dynamic>{
+                      'title': col.title,
+                      'products': col.products,
+                    });
+                  } else if (col.categoryId.isNotEmpty ||
                       col.categorySlug.isNotEmpty) {
                     context.push(
                         '/category/${Uri.encodeComponent(col.categoryId.isNotEmpty ? col.categoryId : col.categorySlug)}?name=${Uri.encodeQueryComponent(col.title)}');

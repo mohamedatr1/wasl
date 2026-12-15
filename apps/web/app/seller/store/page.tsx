@@ -7,6 +7,7 @@ import { useAsync } from "@/lib/hooks";
 import {
   Card,
   ErrorBanner,
+  MediaImg,
   PageHeader,
   Spinner,
   btnGhost,
@@ -122,9 +123,9 @@ export default function SellerStorePage() {
         {label}
       </label>
       {opts.textarea ? (
-        <textarea id={id} rows={3} value={values[id] ?? ""} onChange={(e) => set(id, e.target.value)} className={inputCls} placeholder={opts.placeholder} />
+        <textarea id={id} rows={3} dir={id.endsWith("_ar") ? "auto" : undefined} value={values[id] ?? ""} onChange={(e) => set(id, e.target.value)} className={`${inputCls} autogrow`} placeholder={opts.placeholder} />
       ) : (
-        <input id={id} type={opts.type ?? "text"} value={values[id] ?? ""} onChange={(e) => set(id, e.target.value)} className={inputCls} placeholder={opts.placeholder} />
+        <input id={id} type={opts.type ?? "text"} dir={id.endsWith("_ar") ? "auto" : undefined} value={values[id] ?? ""} onChange={(e) => set(id, e.target.value)} className={inputCls} placeholder={opts.placeholder} />
       )}
       {opts.hint ? <p className="mt-1 text-xs text-ink-soft">{opts.hint}</p> : null}
     </div>
@@ -171,21 +172,25 @@ export default function SellerStorePage() {
           </Card>
 
           <Card className="p-5">
-            <h2 className="mb-1 text-sm font-bold tracking-wide text-ink uppercase">Branding (by URL)</h2>
-            <p className="mb-4 text-sm text-ink-soft">Photos are attached by URL in this API contract — paste permanent image links.</p>
+            <h2 className="mb-1 text-sm font-bold tracking-wide text-ink uppercase">Branding</h2>
+            <p className="mb-4 text-sm text-ink-soft">Paste the web addresses of your logo and cover images. Previews appear below.</p>
             <div className="grid gap-4 md:grid-cols-2">
-              {field("logo_url", "Logo URL", { type: "url", placeholder: "https://…/logo.png" })}
-              {field("cover_url", "Cover / banner URL", { type: "url", placeholder: "https://…/cover.jpg" })}
+              {field("logo_url", "Logo image link", { type: "url", placeholder: "https://…/logo.png" })}
+              {field("cover_url", "Cover image link", { type: "url", placeholder: "https://…/cover.jpg" })}
             </div>
             {values.logo_url || values.cover_url ? (
-              <div className="mt-4 flex flex-wrap gap-3">
+              <div className="mt-4 flex flex-wrap items-end gap-3">
                 {values.logo_url ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={values.logo_url} alt="Store logo preview" className="h-16 w-16 rounded-lg border border-line bg-white object-contain" />
+                  <span>
+                    <MediaImg src={values.logo_url} alt="Store logo preview" fallbackLabel={values.name_en || "Logo"} className="h-16 w-16 rounded-lg border border-line bg-white object-contain text-sm" />
+                    <span className="mt-1 block text-xs text-ink-soft">Logo</span>
+                  </span>
                 ) : null}
                 {values.cover_url ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={values.cover_url} alt="Store cover preview" className="h-16 w-44 rounded-lg border border-line object-cover" />
+                  <span>
+                    <MediaImg src={values.cover_url} alt="Store cover preview" fallbackLabel={values.name_en || "Cover"} className="h-16 w-44 rounded-lg border border-line object-cover text-sm" />
+                    <span className="mt-1 block text-xs text-ink-soft">Cover</span>
+                  </span>
                 ) : null}
               </div>
             ) : null}
@@ -205,12 +210,12 @@ export default function SellerStorePage() {
             </div>
           </Card>
 
-          <div className="flex gap-2">
+          <div className="sticky bottom-3 z-10 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-white/95 p-3 shadow-[0_2px_10px_rgba(38,34,29,0.08)] backdrop-blur">
             <button type="submit" disabled={saving} className={btnPrimary}>
               {saving ? <Spinner label="Saving…" /> : "Save store settings"}
             </button>
             <button type="button" disabled={saving} className={btnGhost} onClick={() => reload()}>
-              Reload from API
+              Discard changes
             </button>
           </div>
         </form>

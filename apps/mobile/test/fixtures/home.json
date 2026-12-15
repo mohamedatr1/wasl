@@ -1,0 +1,1707 @@
+{
+ "banners": [
+  {
+   "id": 1,
+   "title": {
+    "en": "Everyday Tech from 6 900 DZD",
+    "fr": "La tech du quotidien dès 6 900 DA",
+    "ar": "تقنية يومية ابتداءً من 6,900 دج"
+   },
+   "image_url": "http://127.0.0.1:8000/assets/demo-images/detail/nova-x5-pro-smartphone.jpg",
+   "link_url": "/collections/everyday-tech?placement=home_hero"
+  },
+  {
+   "id": 2,
+   "title": {
+    "en": "Refresh Your Home",
+    "fr": "Rafraîchissez votre maison",
+    "ar": "جدّد منزلك"
+   },
+   "image_url": "http://127.0.0.1:8000/assets/demo-images/detail/comfort-3seat-sofa.jpg",
+   "link_url": "/collections/home-essentials?placement=home_hero"
+  }
+ ],
+ "categories": [
+  {
+   "id": 1,
+   "parent_id": null,
+   "slug": "smartphones-electronics",
+   "names": {
+    "en": "Smartphones & Electronics",
+    "fr": "Smartphones & Électronique",
+    "ar": "الهواتف والإلكترونيات"
+   },
+   "name": "Smartphones & Electronics",
+   "image_url": null,
+   "sort_order": 10,
+   "children": [
+    {
+     "id": 2,
+     "parent_id": 1,
+     "slug": "smartphones",
+     "names": {
+      "en": "Smartphones",
+      "fr": "Smartphones",
+      "ar": "الهواتف الذكية"
+     },
+     "name": "Smartphones",
+     "image_url": null,
+     "sort_order": 10,
+     "children": []
+    },
+    {
+     "id": 3,
+     "parent_id": 1,
+     "slug": "audio-devices",
+     "names": {
+      "en": "Audio",
+      "fr": "Audio",
+      "ar": "الصوتيات"
+     },
+     "name": "Audio",
+     "image_url": null,
+     "sort_order": 20,
+     "children": []
+    },
+    {
+     "id": 4,
+     "parent_id": 1,
+     "slug": "wearables",
+     "names": {
+      "en": "Wearables",
+      "fr": "Objets connectés",
+      "ar": "الأجهزة القابلة للارتداء"
+     },
+     "name": "Wearables",
+     "image_url": null,
+     "sort_order": 30,
+     "children": []
+    },
+    {
+     "id": 5,
+     "parent_id": 1,
+     "slug": "cameras",
+     "names": {
+      "en": "Cameras",
+      "fr": "Appareils photo",
+      "ar": "الكاميرات"
+     },
+     "name": "Cameras",
+     "image_url": null,
+     "sort_order": 40,
+     "children": []
+    },
+    {
+     "id": 6,
+     "parent_id": 1,
+     "slug": "gaming-consoles",
+     "names": {
+      "en": "Gaming",
+      "fr": "Gaming",
+      "ar": "ألعاب الفيديو"
+     },
+     "name": "Gaming",
+     "image_url": null,
+     "sort_order": 50,
+     "children": []
+    },
+    {
+     "id": 7,
+     "parent_id": 1,
+     "slug": "tv-smart-home",
+     "names": {
+      "en": "TV & Smart Home",
+      "fr": "TV & Maison connectée",
+      "ar": "التلفاز والمنزل الذكي"
+     },
+     "name": "TV & Smart Home",
+     "image_url": null,
+     "sort_order": 60,
+     "children": []
+    }
+   ]
+  },
+  {
+   "id": 8,
+   "parent_id": null,
+   "slug": "computers",
+   "names": {
+    "en": "Computers",
+    "fr": "Ordinateurs",
+    "ar": "الحواسيب"
+   },
+   "name": "Computers",
+   "image_url": null,
+   "sort_order": 20,
+   "children": [
+    {
+     "id": 9,
+     "parent_id": 8,
+     "slug": "laptops",
+     "names": {
+      "en": "Laptops",
+      "fr": "Ordinateurs portables",
+      "ar": "الحواسيب المحمولة"
+     },
+     "name": "Laptops",
+     "image_url": null,
+     "sort_order": 10,
+     "children": []
+    },
+    {
+     "id": 10,
+     "parent_id": 8,
+     "slug": "desktops",
+     "names": {
+      "en": "Desktops",
+      "fr": "Ordinateurs de bureau",
+      "ar": "الحواسيب المكتبية"
+     },
+     "name": "Desktops",
+     "image_url": null,
+     "sort_order": 20,
+     "children": []
+    },
+    {
+     "id": 11,
+     "parent_id": 8,
+     "slug": "monitors",
+     "names": {
+      "en": "Monitors",
+      "fr": "Écrans",
+      "ar": "الشاشات"
+     },
+     "name": "Monitors",
+     "image_url": null,
+     "sort_order": 30,
+     "children": []
+    },
+    {
+     "id": 12,
+     "parent_id": 8,
+     "slug": "computer-accessories",
+     "names": {
+      "en": "Accessories",
+      "fr": "Accessoires",
+      "ar": "الملحقات"
+     },
+     "name": "Accessories",
+     "image_url": null,
+     "sort_order": 40,
+     "children": []
+    }
+   ]
+  }
+ ],
+ "featured": [
+  {
+   "id": 56,
+   "seller_id": 4,
+   "category_id": 28,
+   "brand_id": 8,
+   "title": {
+    "en": "Non-Stick Cookware Set 10-Piece",
+    "fr": "Batterie antiadhésive 10 pièces",
+    "ar": "طقم طبخ غير لاصق 10 قطع"
+   },
+   "description": {
+    "en": "Complete non-stick set for everyday Algerian cooking. Sold by Casa Home DZ on VORIO marketplace. Delivery available across Algeria; cash on delivery available. See product attributes for specifications and warranty details.",
+    "fr": "Batterie antiadhésive complète pour cuisiner chaque jour. Vendu par Casa Home DZ sur la marketplace VORIO. Livraison disponible partout en Algérie ; paiement à la livraison disponible. Voir les attributs du produit pour les spécifications et la garantie.",
+    "ar": "طقم كامل غير لاصق للطبخ اليومي. يُباع بواسطة Casa Home DZ في سوق VORIO. التوصيل متوفر عبر الجزائر؛ الدفع عند الاستلام متوفر. راجع خصائص المنتج للمواصفات وتفاصيل الضمان."
+   },
+   "slug": "nonstick-cookware-set-10",
+   "sku": "VOR-0056",
+   "status": "published",
+   "condition": "new",
+   "attributes": {
+    "induction_ready": true,
+    "subcategory": "cookware",
+    "tags": [
+     "home"
+    ],
+    "demo": true
+   },
+   "is_featured": true,
+   "rating": 0.0,
+   "rating_count": 0,
+   "sales_count": 170,
+   "price_minor": 1290000,
+   "variants": [
+    {
+     "id": 135,
+     "product_id": 56,
+     "sku": "VOR-0056-V1",
+     "name": "10-piece / Black",
+     "attributes": {
+      "pieces": "10-piece",
+      "color": "Black"
+     },
+     "price_minor": 1290000,
+     "compare_at_minor": 1590000,
+     "stock_quantity": 9,
+     "in_stock": true,
+     "is_default": true,
+     "is_active": true
+    },
+    {
+     "id": 136,
+     "product_id": 56,
+     "sku": "VOR-0056-V2",
+     "name": "14-piece / Black",
+     "attributes": {
+      "pieces": "14-piece",
+      "color": "Black"
+     },
+     "price_minor": 1740000,
+     "compare_at_minor": 2040000,
+     "stock_quantity": 5,
+     "in_stock": true,
+     "is_default": false,
+     "is_active": true
+    }
+   ],
+   "media": [
+    {
+     "id": 56,
+     "url": "http://127.0.0.1:8000/assets/demo-images/detail/nonstick-cookware-set-10.jpg",
+     "alt_text": "Non-Stick Cookware Set 10-Piece",
+     "media_type": "image",
+     "sort_order": 0
+    }
+   ],
+   "seller": {
+    "id": 4,
+    "store_name": "Casa Home DZ",
+    "slug": "casa-home-dz",
+    "status": "approved",
+    "logo_url": null,
+    "cover_url": null
+   },
+   "category": {
+    "id": 28,
+    "slug": "cookware",
+    "names": {
+     "en": "Cookware",
+     "fr": "Batterie de cuisine",
+     "ar": "أواني الطبخ"
+    },
+    "image_url": null
+   },
+   "brand": {
+    "id": 8,
+    "name": "CasaHome",
+    "slug": "casahome",
+    "logo_url": null
+   },
+   "created_at": "2026-12-15T04:08:03.528733+01:00"
+  },
+  {
+   "id": 111,
+   "seller_id": 8,
+   "category_id": 53,
+   "brand_id": 5,
+   "title": {
+    "en": "Premium Car Care Detailing Kit",
+    "fr": "Kit detailing auto premium",
+    "ar": "طقم العناية بالسيارات الفاخر"
+   },
+   "description": {
+    "en": "Wash, wax and interior kit for a showroom shine. Sold by Auto Parts Pro DZ on VORIO marketplace. Delivery available across Algeria; cash on delivery available. See product attributes for specifications and warranty details.",
+    "fr": "Kit lavage, cire et intérieur pour un éclat showroom. Vendu par Auto Parts Pro DZ sur la marketplace VORIO. Livraison disponible partout en Algérie ; paiement à la livraison disponible. Voir les attributs du produit pour les spécifications et la garantie.",
+    "ar": "طقم غسل وشمع وداخلية لبريق المعارض. يُباع بواسطة Auto Parts Pro DZ في سوق VORIO. التوصيل متوفر عبر الجزائر؛ الدفع عند الاستلام متوفر. راجع خصائص المنتج للمواصفات وتفاصيل الضمان."
+   },
+   "slug": "premium-car-care-detailing-kit",
+   "sku": "VOR-0111",
+   "status": "published",
+   "condition": "new",
+   "attributes": {
+    "pieces": 8,
+    "subcategory": "car-accessories",
+    "tags": [
+     "gift"
+    ],
+    "demo": true
+   },
+   "is_featured": true,
+   "rating": 0.0,
+   "rating_count": 0,
+   "sales_count": 160,
+   "price_minor": 490000,
+   "variants": [
+    {
+     "id": 251,
+     "product_id": 111,
+     "sku": "VOR-0111-V1",
+     "name": "Standard 8-piece",
+     "attributes": {
+      "kit": "Standard 8-piece"
+     },
+     "price_minor": 490000,
+     "compare_at_minor": 640000,
+     "stock_quantity": 13,
+     "in_stock": true,
+     "is_default": true,
+     "is_active": true
+    },
+    {
+     "id": 252,
+     "product_id": 111,
+     "sku": "VOR-0111-V2",
+     "name": "Deluxe 14-piece",
+     "attributes": {
+      "kit": "Deluxe 14-piece"
+     },
+     "price_minor": 750000,
+     "compare_at_minor": 900000,
+     "stock_quantity": 7,
+     "in_stock": true,
+     "is_default": false,
+     "is_active": true
+    }
+   ],
+   "media": [
+    {
+     "id": 111,
+     "url": "http://127.0.0.1:8000/assets/demo-images/detail/premium-car-care-detailing-kit.jpg",
+     "alt_text": "Premium Car Care Detailing Kit",
+     "media_type": "image",
+     "sort_order": 0
+    }
+   ],
+   "seller": {
+    "id": 8,
+    "store_name": "Auto Parts Pro DZ",
+    "slug": "auto-parts-pro",
+    "status": "approved",
+    "logo_url": null,
+    "cover_url": null
+   },
+   "category": {
+    "id": 53,
+    "slug": "car-accessories",
+    "names": {
+     "en": "Car Accessories",
+     "fr": "Accessoires auto",
+     "ar": "إكسسوارات السيارات"
+    },
+    "image_url": null
+   },
+   "brand": {
+    "id": 5,
+    "name": "AutoPro",
+    "slug": "autopro",
+    "logo_url": null
+   },
+   "created_at": "2026-12-15T04:08:04.084546+01:00"
+  }
+ ],
+ "trending": [
+  {
+   "id": 114,
+   "seller_id": 8,
+   "category_id": 53,
+   "brand_id": 5,
+   "title": {
+    "en": "Vintage Car Exterior Care Kit",
+    "fr": "Kit entretien extérieur voiture vintage",
+    "ar": "طقم عناية خارجية لسيارة كلاسيكية"
+   },
+   "description": {
+    "en": "Exterior wash and wax kit that suits classic cars. Sold by Auto Parts Pro DZ on VORIO marketplace. Delivery available across Algeria; cash on delivery available. See product attributes for specifications and warranty details.",
+    "fr": "Kit lavage et cire extérieur pour voitures classiques. Vendu par Auto Parts Pro DZ sur la marketplace VORIO. Livraison disponible partout en Algérie ; paiement à la livraison disponible. Voir les attributs du produit pour les spécifications et la garantie.",
+    "ar": "طقم غسل وشمع خارجي مناسب للسيارات الكلاسيكية. يُباع بواسطة Auto Parts Pro DZ في سوق VORIO. التوصيل متوفر عبر الجزائر؛ الدفع عند الاستلام متوفر. راجع خصائص المنتج للمواصفات وتفاصيل الضمان."
+   },
+   "slug": "car-seat-cover-set",
+   "sku": "VOR-0114",
+   "status": "published",
+   "condition": "new",
+   "attributes": {
+    "fitment": "universal",
+    "subcategory": "car-accessories",
+    "tags": [],
+    "demo": true
+   },
+   "is_featured": false,
+   "rating": 0.0,
+   "rating_count": 0,
+   "sales_count": 179,
+   "price_minor": 890000,
+   "variants": [
+    {
+     "id": 258,
+     "product_id": 114,
+     "sku": "VOR-0114-V1",
+     "name": "Wash & wax kit",
+     "attributes": {
+      "kit": "Wash & wax kit"
+     },
+     "price_minor": 890000,
+     "compare_at_minor": 1090000,
+     "stock_quantity": 7,
+     "in_stock": true,
+     "is_default": true,
+     "is_active": true
+    },
+    {
+     "id": 259,
+     "product_id": 114,
+     "sku": "VOR-0114-V2",
+     "name": "Deluxe exterior kit",
+     "attributes": {
+      "kit": "Deluxe exterior kit"
+     },
+     "price_minor": 1150000,
+     "compare_at_minor": 1350000,
+     "stock_quantity": 4,
+     "in_stock": true,
+     "is_default": false,
+     "is_active": true
+    }
+   ],
+   "media": [
+    {
+     "id": 114,
+     "url": "http://127.0.0.1:8000/assets/demo-images/detail/car-seat-cover-set.jpg",
+     "alt_text": "Vintage Car Exterior Care Kit",
+     "media_type": "image",
+     "sort_order": 0
+    }
+   ],
+   "seller": {
+    "id": 8,
+    "store_name": "Auto Parts Pro DZ",
+    "slug": "auto-parts-pro",
+    "status": "approved",
+    "logo_url": null,
+    "cover_url": null
+   },
+   "category": {
+    "id": 53,
+    "slug": "car-accessories",
+    "names": {
+     "en": "Car Accessories",
+     "fr": "Accessoires auto",
+     "ar": "إكسسوارات السيارات"
+    },
+    "image_url": null
+   },
+   "brand": {
+    "id": 5,
+    "name": "AutoPro",
+    "slug": "autopro",
+    "logo_url": null
+   },
+   "created_at": "2026-12-15T04:08:04.108872+01:00"
+  },
+  {
+   "id": 128,
+   "seller_id": 9,
+   "category_id": 58,
+   "brand_id": 12,
+   "title": {
+    "en": "Indoor Herb Garden Kit",
+    "fr": "Kit jardin d'herbes intérieur",
+    "ar": "طقم حديقة أعشاب داخلية"
+   },
+   "description": {
+    "en": "Grow basil, mint and parsley on your windowsill. Sold by Lifestyle Hub DZ on VORIO marketplace. Delivery available across Algeria; cash on delivery available. See product attributes for specifications and warranty details.",
+    "fr": "Cultivez basilic, menthe et persil sur votre rebord. Vendu par Lifestyle Hub DZ sur la marketplace VORIO. Livraison disponible partout en Algérie ; paiement à la livraison disponible. Voir les attributs du produit pour les spécifications et la garantie.",
+    "ar": "ازرع الريحان والنعناع والبقدونس في نافذتك. يُباع بواسطة Lifestyle Hub DZ في سوق VORIO. التوصيل متوفر عبر الجزائر؛ الدفع عند الاستلام متوفر. راجع خصائص المنتج للمواصفات وتفاصيل الضمان."
+   },
+   "slug": "indoor-herb-garden-kit",
+   "sku": "VOR-0128",
+   "status": "published",
+   "condition": "new",
+   "attributes": {
+    "seeds_included": true,
+    "subcategory": "home-lifestyle",
+    "tags": [
+     "home",
+     "new"
+    ],
+    "demo": true
+   },
+   "is_featured": false,
+   "rating": 0.0,
+   "rating_count": 0,
+   "sales_count": 179,
+   "price_minor": 260000,
+   "variants": [
+    {
+     "id": 286,
+     "product_id": 128,
+     "sku": "VOR-0128-V1",
+     "name": "Basil + Mint + Parsley",
+     "attributes": {
+      "herbs": "Basil + Mint + Parsley"
+     },
+     "price_minor": 260000,
+     "compare_at_minor": 340000,
+     "stock_quantity": 10,
+     "in_stock": true,
+     "is_default": true,
+     "is_active": true
+    },
+    {
+     "id": 287,
+     "product_id": 128,
+     "sku": "VOR-0128-V2",
+     "name": "6-herb deluxe",
+     "attributes": {
+      "herbs": "6-herb deluxe"
+     },
+     "price_minor": 420000,
+     "compare_at_minor": 500000,
+     "stock_quantity": 5,
+     "in_stock": true,
+     "is_default": false,
+     "is_active": true
+    }
+   ],
+   "media": [
+    {
+     "id": 128,
+     "url": "http://127.0.0.1:8000/assets/demo-images/detail/indoor-herb-garden-kit.jpg",
+     "alt_text": "Indoor Herb Garden Kit",
+     "media_type": "image",
+     "sort_order": 0
+    }
+   ],
+   "seller": {
+    "id": 9,
+    "store_name": "Lifestyle Hub DZ",
+    "slug": "lifestyle-hub",
+    "status": "approved",
+    "logo_url": null,
+    "cover_url": null
+   },
+   "category": {
+    "id": 58,
+    "slug": "home-lifestyle",
+    "names": {
+     "en": "Home Lifestyle",
+     "fr": "Maison & lifestyle",
+     "ar": "المنزل ونمط الحياة"
+    },
+    "image_url": null
+   },
+   "brand": {
+    "id": 12,
+    "name": "GreenDZ",
+    "slug": "greendz",
+    "logo_url": null
+   },
+   "created_at": "2026-12-15T04:08:04.215753+01:00"
+  }
+ ],
+ "limited_offers": [
+  {
+   "id": 3,
+   "seller_id": 1,
+   "category_id": 2,
+   "brand_id": 20,
+   "title": {
+    "en": "Nova Zoom 14 Camera Phone",
+    "fr": "Smartphone Nova Zoom 14",
+    "ar": "هاتف Nova Zoom 14 بكاميرا قوية"
+   },
+   "description": {
+    "en": "Periscope zoom lens and night mode for sharp photos anywhere. Sold by DZ Tech Store on VORIO marketplace. Delivery available across Algeria; cash on delivery available. See product attributes for specifications and warranty details.",
+    "fr": "Téléobjectif périscope et mode nuit pour des photos nettes. Vendu par DZ Tech Store sur la marketplace VORIO. Livraison disponible partout en Algérie ; paiement à la livraison disponible. Voir les attributs du produit pour les spécifications et la garantie.",
+    "ar": "عدسة زوم فعالة ووضع ليلي لصور واضحة في كل مكان. يُباع بواسطة DZ Tech Store في سوق VORIO. التوصيل متوفر عبر الجزائر؛ الدفع عند الاستلام متوفر. راجع خصائص المنتج للمواصفات وتفاصيل الضمان."
+   },
+   "slug": "nova-zoom-14-camera-phone",
+   "sku": "VOR-0003",
+   "status": "published",
+   "condition": "new",
+   "attributes": {
+    "warranty_months": 12,
+    "network": "5G",
+    "camera": "50MP+periscope",
+    "subcategory": "smartphones",
+    "tags": [
+     "tech",
+     "new",
+     "gift"
+    ],
+    "demo": true
+   },
+   "is_featured": false,
+   "rating": 0.0,
+   "rating_count": 0,
+   "sales_count": 172,
+   "price_minor": 5490000,
+   "variants": [
+    {
+     "id": 7,
+     "product_id": 3,
+     "sku": "VOR-0003-V1",
+     "name": "Black / 256GB",
+     "attributes": {
+      "color": "Black",
+      "storage": "256GB"
+     },
+     "price_minor": 5490000,
+     "compare_at_minor": 6290000,
+     "stock_quantity": 20,
+     "in_stock": true,
+     "is_default": true,
+     "is_active": true
+    },
+    {
+     "id": 8,
+     "product_id": 3,
+     "sku": "VOR-0003-V2",
+     "name": "Silver / 256GB",
+     "attributes": {
+      "color": "Silver",
+      "storage": "256GB"
+     },
+     "price_minor": 5490000,
+     "compare_at_minor": 6290000,
+     "stock_quantity": 9,
+     "in_stock": true,
+     "is_default": false,
+     "is_active": true
+    }
+   ],
+   "media": [
+    {
+     "id": 3,
+     "url": "http://127.0.0.1:8000/assets/demo-images/detail/nova-zoom-14-camera-phone.jpg",
+     "alt_text": "Nova Zoom 14 Camera Phone",
+     "media_type": "image",
+     "sort_order": 0
+    }
+   ],
+   "seller": {
+    "id": 1,
+    "store_name": "DZ Tech Store",
+    "slug": "dztech-store",
+    "status": "approved",
+    "logo_url": null,
+    "cover_url": null
+   },
+   "category": {
+    "id": 2,
+    "slug": "smartphones",
+    "names": {
+     "en": "Smartphones",
+     "fr": "Smartphones",
+     "ar": "الهواتف الذكية"
+    },
+    "image_url": null
+   },
+   "brand": {
+    "id": 20,
+    "name": "Nova",
+    "slug": "nova",
+    "logo_url": null
+   },
+   "created_at": "2026-12-15T04:08:03.062838+01:00"
+  },
+  {
+   "id": 13,
+   "seller_id": 1,
+   "category_id": 9,
+   "brand_id": 2,
+   "title": {
+    "en": "AtlasBook Pro 16 Creator Laptop",
+    "fr": "AtlasBook Pro 16 pour créateurs",
+    "ar": "حاسوب AtlasBook Pro 16 للمبدعين"
+   },
+   "description": {
+    "en": "Powerful creator laptop with colour-accurate display. Sold by DZ Tech Store on VORIO marketplace. Delivery available across Algeria; cash on delivery available. See product attributes for specifications and warranty details.",
+    "fr": "Portable puissant avec écran fidèle aux couleurs. Vendu par DZ Tech Store sur la marketplace VORIO. Livraison disponible partout en Algérie ; paiement à la livraison disponible. Voir les attributs du produit pour les spécifications et la garantie.",
+    "ar": "حاسوب قوي بشاشة دقيقة الألوان للمبدعين. يُباع بواسطة DZ Tech Store في سوق VORIO. التوصيل متوفر عبر الجزائر؛ الدفع عند الاستلام متوفر. راجع خصائص المنتج للمواصفات وتفاصيل الضمان."
+   },
+   "slug": "atlasbook-pro-16",
+   "sku": "VOR-0013",
+   "status": "published",
+   "condition": "new",
+   "attributes": {
+    "warranty_months": 12,
+    "display": "16 inch",
+    "subcategory": "laptops",
+    "tags": [
+     "tech"
+    ],
+    "demo": true
+   },
+   "is_featured": false,
+   "rating": 0.0,
+   "rating_count": 0,
+   "sales_count": 167,
+   "price_minor": 16490000,
+   "variants": [
+    {
+     "id": 30,
+     "product_id": 13,
+     "sku": "VOR-0013-V1",
+     "name": "32GB / 1TB SSD",
+     "attributes": {
+      "ram": "32GB",
+      "storage": "1TB SSD"
+     },
+     "price_minor": 18990000,
+     "compare_at_minor": 20990000,
+     "stock_quantity": 5,
+     "in_stock": true,
+     "is_default": true,
+     "is_active": true
+    },
+    {
+     "id": 31,
+     "product_id": 13,
+     "sku": "VOR-0013-V2",
+     "name": "16GB / 512GB SSD",
+     "attributes": {
+      "ram": "16GB",
+      "storage": "512GB SSD"
+     },
+     "price_minor": 16490000,
+     "compare_at_minor": 18490000,
+     "stock_quantity": 4,
+     "in_stock": true,
+     "is_default": false,
+     "is_active": true
+    }
+   ],
+   "media": [
+    {
+     "id": 13,
+     "url": "http://127.0.0.1:8000/assets/demo-images/detail/atlasbook-pro-16.jpg",
+     "alt_text": "AtlasBook Pro 16 Creator Laptop",
+     "media_type": "image",
+     "sort_order": 0
+    }
+   ],
+   "seller": {
+    "id": 1,
+    "store_name": "DZ Tech Store",
+    "slug": "dztech-store",
+    "status": "approved",
+    "logo_url": null,
+    "cover_url": null
+   },
+   "category": {
+    "id": 9,
+    "slug": "laptops",
+    "names": {
+     "en": "Laptops",
+     "fr": "Ordinateurs portables",
+     "ar": "الحواسيب المحمولة"
+    },
+    "image_url": null
+   },
+   "brand": {
+    "id": 2,
+    "name": "Atlas",
+    "slug": "atlas",
+    "logo_url": null
+   },
+   "created_at": "2026-12-15T04:08:03.151496+01:00"
+  }
+ ],
+ "collections": [
+  {
+   "id": 1,
+   "slug": "back-to-school",
+   "title": {
+    "en": "Back to School",
+    "fr": "Rentrée scolaire",
+    "ar": "العودة إلى المدرسة"
+   },
+   "description": {
+    "en": "Laptops, tablets, books and learning toys for the new school year.",
+    "fr": "Ordinateurs portables, tablettes, livres et jouets éducatifs pour la rentrée.",
+    "ar": "حواسيب ولوحات وكتب وألعاب تعليمية للعام الدراسي الجديد."
+   },
+   "image_url": "http://127.0.0.1:8000/assets/demo-images/detail/nova-tab-11-tablet.jpg",
+   "products": [
+    {
+     "id": 5,
+     "seller_id": 1,
+     "category_id": 3,
+     "brand_id": 20,
+     "title": {
+      "en": "Nova Tab 11 Tablet with Stylus",
+      "fr": "Tablette Nova Tab 11 avec stylet",
+      "ar": "لوحي Nova Tab 11 مع قلم"
+     },
+     "description": {
+      "en": "11-inch tablet for study, notes and streaming, stylus included. Sold by DZ Tech Store on VORIO marketplace. Delivery available across Algeria; cash on delivery available. See product attributes for specifications and warranty details.",
+      "fr": "Tablette 11 pouces pour études, notes et streaming, stylet inclus. Vendu par DZ Tech Store sur la marketplace VORIO. Livraison disponible partout en Algérie ; paiement à la livraison disponible. Voir les attributs du produit pour les spécifications et la garantie.",
+      "ar": "لوحي 11 بوصة للدراسة والملاحظات والبث، مع قلم مرفق. يُباع بواسطة DZ Tech Store في سوق VORIO. التوصيل متوفر عبر الجزائر؛ الدفع عند الاستلام متوفر. راجع خصائص المنتج للمواصفات وتفاصيل الضمان."
+     },
+     "slug": "nova-tab-11-tablet",
+     "sku": "VOR-0005",
+     "status": "published",
+     "condition": "new",
+     "attributes": {
+      "warranty_months": 12,
+      "display_inch": 11,
+      "subcategory": "audio-devices",
+      "tags": [
+       "tech",
+       "school",
+       "new"
+      ],
+      "demo": true
+     },
+     "is_featured": true,
+     "rating": 0.0,
+     "rating_count": 0,
+     "sales_count": 142,
+     "price_minor": 5790000,
+     "variants": [
+      {
+       "id": 11,
+       "product_id": 5,
+       "sku": "VOR-0005-V1",
+       "name": "128GB",
+       "attributes": {
+        "storage": "128GB"
+       },
+       "price_minor": 5790000,
+       "compare_at_minor": 6590000,
+       "stock_quantity": 16,
+       "in_stock": true,
+       "is_default": true,
+       "is_active": true
+      },
+      {
+       "id": 12,
+       "product_id": 5,
+       "sku": "VOR-0005-V2",
+       "name": "256GB / Keyboard case",
+       "attributes": {
+        "storage": "256GB",
+        "bundle": "Keyboard case"
+       },
+       "price_minor": 7590000,
+       "compare_at_minor": 8390000,
+       "stock_quantity": 7,
+       "in_stock": true,
+       "is_default": false,
+       "is_active": true
+      }
+     ],
+     "media": [
+      {
+       "id": 5,
+       "url": "http://127.0.0.1:8000/assets/demo-images/detail/nova-tab-11-tablet.jpg",
+       "alt_text": "Nova Tab 11 Tablet with Stylus",
+       "media_type": "image",
+       "sort_order": 0
+      }
+     ],
+     "seller": {
+      "id": 1,
+      "store_name": "DZ Tech Store",
+      "slug": "dztech-store",
+      "status": "approved",
+      "logo_url": null,
+      "cover_url": null
+     },
+     "category": {
+      "id": 3,
+      "slug": "audio-devices",
+      "names": {
+       "en": "Audio",
+       "fr": "Audio",
+       "ar": "الصوتيات"
+      },
+      "image_url": null
+     },
+     "brand": {
+      "id": 20,
+      "name": "Nova",
+      "slug": "nova",
+      "logo_url": null
+     },
+     "created_at": "2026-12-15T04:08:03.080297+01:00"
+    },
+    {
+     "id": 12,
+     "seller_id": 1,
+     "category_id": 9,
+     "brand_id": 2,
+     "title": {
+      "en": "AtlasBook Air 14 Laptop",
+      "fr": "Ordinateur portable AtlasBook Air 14",
+      "ar": "حاسوب AtlasBook Air 14 المحمول"
+     },
+     "description": {
+      "en": "Thin and light laptop for students and professionals. Sold by DZ Tech Store on VORIO marketplace. Delivery available across Algeria; cash on delivery available. See product attributes for specifications and warranty details.",
+      "fr": "Portable fin et léger pour étudiants et professionnels. Vendu par DZ Tech Store sur la marketplace VORIO. Livraison disponible partout en Algérie ; paiement à la livraison disponible. Voir les attributs du produit pour les spécifications et la garantie.",
+      "ar": "حاسوب خفيف ونحيف للطلاب والمحترفين. يُباع بواسطة DZ Tech Store في سوق VORIO. التوصيل متوفر عبر الجزائر؛ الدفع عند الاستلام متوفر. راجع خصائص المنتج للمواصفات وتفاصيل الضمان."
+     },
+     "slug": "atlasbook-air-14",
+     "sku": "VOR-0012",
+     "status": "published",
+     "condition": "new",
+     "attributes": {
+      "warranty_months": 12,
+      "cpu": "Intel Core i5 class",
+      "subcategory": "laptops",
+      "tags": [
+       "tech",
+       "school"
+      ],
+      "demo": true
+     },
+     "is_featured": true,
+     "rating": 0.0,
+     "rating_count": 0,
+     "sales_count": 17,
+     "price_minor": 10390000,
+     "variants": [
+      {
+       "id": 27,
+       "product_id": 12,
+       "sku": "VOR-0012-V1",
+       "name": "16GB / 512GB SSD",
+       "attributes": {
+        "ram": "16GB",
+        "storage": "512GB SSD"
+       },
+       "price_minor": 11890000,
+       "compare_at_minor": 13490000,
+       "stock_quantity": 12,
+       "in_stock": true,
+       "is_default": true,
+       "is_active": true
+      },
+      {
+       "id": 28,
+       "product_id": 12,
+       "sku": "VOR-0012-V2",
+       "name": "16GB / 1TB SSD",
+       "attributes": {
+        "ram": "16GB",
+        "storage": "1TB SSD"
+       },
+       "price_minor": 13890000,
+       "compare_at_minor": 15490000,
+       "stock_quantity": 6,
+       "in_stock": true,
+       "is_default": false,
+       "is_active": true
+      },
+      {
+       "id": 29,
+       "product_id": 12,
+       "sku": "VOR-0012-V3",
+       "name": "8GB / 512GB SSD",
+       "attributes": {
+        "ram": "8GB",
+        "storage": "512GB SSD"
+       },
+       "price_minor": 10390000,
+       "compare_at_minor": 11990000,
+       "stock_quantity": 9,
+       "in_stock": true,
+       "is_default": false,
+       "is_active": true
+      }
+     ],
+     "media": [
+      {
+       "id": 12,
+       "url": "http://127.0.0.1:8000/assets/demo-images/detail/atlasbook-air-14.jpg",
+       "alt_text": "AtlasBook Air 14 Laptop",
+       "media_type": "image",
+       "sort_order": 0
+      }
+     ],
+     "seller": {
+      "id": 1,
+      "store_name": "DZ Tech Store",
+      "slug": "dztech-store",
+      "status": "approved",
+      "logo_url": null,
+      "cover_url": null
+     },
+     "category": {
+      "id": 9,
+      "slug": "laptops",
+      "names": {
+       "en": "Laptops",
+       "fr": "Ordinateurs portables",
+       "ar": "الحواسيب المحمولة"
+      },
+      "image_url": null
+     },
+     "brand": {
+      "id": 2,
+      "name": "Atlas",
+      "slug": "atlas",
+      "logo_url": null
+     },
+     "created_at": "2026-12-15T04:08:03.142994+01:00"
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "slug": "home-essentials",
+   "title": {
+    "en": "Home Essentials",
+    "fr": "Essentiels maison",
+    "ar": "أساسيات المنزل"
+   },
+   "description": {
+    "en": "Furniture, bedding and kitchen basics every Algerian home needs.",
+    "fr": "Meubles, linge de lit et basiques cuisine pour chaque foyer algérien.",
+    "ar": "أثاث وفراش وأساسيات مطبخ تحتاجها كل عائلة جزائرية."
+   },
+   "image_url": "http://127.0.0.1:8000/assets/demo-images/detail/comfort-3seat-sofa.jpg",
+   "products": [
+    {
+     "id": 45,
+     "seller_id": 4,
+     "category_id": 23,
+     "brand_id": 8,
+     "title": {
+      "en": "Comfort 3-Seater Fabric Sofa",
+      "fr": "Canapé 3 places en tissu Comfort",
+      "ar": "أريكة قماش مريحة بثلاث مقاعد"
+     },
+     "description": {
+      "en": "Deep-cushion 3-seater sofa in stain-resistant fabric. Sold by Casa Home DZ on VORIO marketplace. Delivery available across Algeria; cash on delivery available. See product attributes for specifications and warranty details.",
+      "fr": "Canapé 3 places aux coussins profonds, tissu anti-taches. Vendu par Casa Home DZ sur la marketplace VORIO. Livraison disponible partout en Algérie ; paiement à la livraison disponible. Voir les attributs du produit pour les spécifications et la garantie.",
+      "ar": "أريكة عميقة بثلاث مقاعد من قماش مقاوم للبقع. يُباع بواسطة Casa Home DZ في سوق VORIO. التوصيل متوفر عبر الجزائر؛ الدفع عند الاستلام متوفر. راجع خصائص المنتج للمواصفات وتفاصيل الضمان."
+     },
+     "slug": "comfort-3seat-sofa",
+     "sku": "VOR-0045",
+     "status": "published",
+     "condition": "new",
+     "attributes": {
+      "warranty_months": 24,
+      "seats": 3,
+      "subcategory": "living-room",
+      "tags": [
+       "home"
+      ],
+      "demo": true
+     },
+     "is_featured": true,
+     "rating": 0.0,
+     "rating_count": 0,
+     "sales_count": 37,
+     "price_minor": 8900000,
+     "variants": [
+      {
+       "id": 112,
+       "product_id": 45,
+       "sku": "VOR-0045-V2",
+       "name": "Beige",
+       "attributes": {
+        "color": "Beige"
+       },
+       "price_minor": 8900000,
+       "compare_at_minor": 10900000,
+       "stock_quantity": 3,
+       "in_stock": true,
+       "is_default": false,
+       "is_active": true
+      },
+      {
+       "id": 111,
+       "product_id": 45,
+       "sku": "VOR-0045-V1",
+       "name": "Grey",
+       "attributes": {
+        "color": "Grey"
+       },
+       "price_minor": 8900000,
+       "compare_at_minor": 10900000,
+       "stock_quantity": 3,
+       "in_stock": true,
+       "is_default": true,
+       "is_active": true
+      }
+     ],
+     "media": [
+      {
+       "id": 45,
+       "url": "http://127.0.0.1:8000/assets/demo-images/detail/comfort-3seat-sofa.jpg",
+       "alt_text": "Comfort 3-Seater Fabric Sofa",
+       "media_type": "image",
+       "sort_order": 0
+      }
+     ],
+     "seller": {
+      "id": 4,
+      "store_name": "Casa Home DZ",
+      "slug": "casa-home-dz",
+      "status": "approved",
+      "logo_url": null,
+      "cover_url": null
+     },
+     "category": {
+      "id": 23,
+      "slug": "living-room",
+      "names": {
+       "en": "Living Room",
+       "fr": "Salon",
+       "ar": "غرفة المعيشة"
+      },
+      "image_url": null
+     },
+     "brand": {
+      "id": 8,
+      "name": "CasaHome",
+      "slug": "casahome",
+      "logo_url": null
+     },
+     "created_at": "2026-12-15T04:08:03.441658+01:00"
+    },
+    {
+     "id": 46,
+     "seller_id": 4,
+     "category_id": 23,
+     "brand_id": 8,
+     "title": {
+      "en": "Accent Lounge Armchair",
+      "fr": "Fauteuil d'appoint lounge",
+      "ar": "كرسي استرخاء مميز"
+     },
+     "description": {
+      "en": "Sculptural accent chair for reading corners. Sold by Casa Home DZ on VORIO marketplace. Delivery available across Algeria; cash on delivery available. See product attributes for specifications and warranty details.",
+      "fr": "Fauteuil sculptural pour coin lecture. Vendu par Casa Home DZ sur la marketplace VORIO. Livraison disponible partout en Algérie ; paiement à la livraison disponible. Voir les attributs du produit pour les spécifications et la garantie.",
+      "ar": "كرسي أنيق لركن القراءة. يُباع بواسطة Casa Home DZ في سوق VORIO. التوصيل متوفر عبر الجزائر؛ الدفع عند الاستلام متوفر. راجع خصائص المنتج للمواصفات وتفاصيل الضمان."
+     },
+     "slug": "accent-armchair-lounge",
+     "sku": "VOR-0046",
+     "status": "published",
+     "condition": "new",
+     "attributes": {
+      "material": "boucle fabric",
+      "subcategory": "living-room",
+      "tags": [
+       "home",
+       "gift"
+      ],
+      "demo": true
+     },
+     "is_featured": false,
+     "rating": 0.0,
+     "rating_count": 0,
+     "sales_count": 45,
+     "price_minor": 3290000,
+     "variants": [
+      {
+       "id": 113,
+       "product_id": 46,
+       "sku": "VOR-0046-V1",
+       "name": "Cream",
+       "attributes": {
+        "color": "Cream"
+       },
+       "price_minor": 3290000,
+       "compare_at_minor": null,
+       "stock_quantity": 6,
+       "in_stock": true,
+       "is_default": true,
+       "is_active": true
+      },
+      {
+       "id": 114,
+       "product_id": 46,
+       "sku": "VOR-0046-V2",
+       "name": "Sage",
+       "attributes": {
+        "color": "Sage"
+       },
+       "price_minor": 3290000,
+       "compare_at_minor": null,
+       "stock_quantity": 4,
+       "in_stock": true,
+       "is_default": false,
+       "is_active": true
+      }
+     ],
+     "media": [
+      {
+       "id": 46,
+       "url": "http://127.0.0.1:8000/assets/demo-images/detail/accent-armchair-lounge.jpg",
+       "alt_text": "Accent Lounge Armchair",
+       "media_type": "image",
+       "sort_order": 0
+      }
+     ],
+     "seller": {
+      "id": 4,
+      "store_name": "Casa Home DZ",
+      "slug": "casa-home-dz",
+      "status": "approved",
+      "logo_url": null,
+      "cover_url": null
+     },
+     "category": {
+      "id": 23,
+      "slug": "living-room",
+      "names": {
+       "en": "Living Room",
+       "fr": "Salon",
+       "ar": "غرفة المعيشة"
+      },
+      "image_url": null
+     },
+     "brand": {
+      "id": 8,
+      "name": "CasaHome",
+      "slug": "casahome",
+      "logo_url": null
+     },
+     "created_at": "2026-12-15T04:08:03.447836+01:00"
+    }
+   ]
+  }
+ ],
+ "recommended": [
+  {
+   "id": 131,
+   "seller_id": 9,
+   "category_id": 58,
+   "brand_id": 12,
+   "title": {
+    "en": "Scented Candle Duo",
+    "fr": "Duo de bougies parfumées",
+    "ar": "ثنائية شموع معطرة"
+   },
+   "description": {
+    "en": "Two hand-poured scented candles, 35h burn each. Sold by Lifestyle Hub DZ on VORIO marketplace. Delivery available across Algeria; cash on delivery available. See product attributes for specifications and warranty details.",
+    "fr": "Deux bougies parfumées artisanales, 35 h chacune. Vendu par Lifestyle Hub DZ sur la marketplace VORIO. Livraison disponible partout en Algérie ; paiement à la livraison disponible. Voir les attributs du produit pour les spécifications et la garantie.",
+    "ar": "شموع معطرة يدوية الصنع، 35 ساعة لكل شمعة. يُباع بواسطة Lifestyle Hub DZ في سوق VORIO. التوصيل متوفر عبر الجزائر؛ الدفع عند الاستلام متوفر. راجع خصائص المنتج للمواصفات وتفاصيل الضمان."
+   },
+   "slug": "scented-candle-duo",
+   "sku": "VOR-0131",
+   "status": "published",
+   "condition": "new",
+   "attributes": {
+    "burn_hours": 35,
+    "subcategory": "home-lifestyle",
+    "tags": [
+     "home",
+     "gift",
+     "new"
+    ],
+    "demo": true
+   },
+   "is_featured": false,
+   "rating": 0.0,
+   "rating_count": 0,
+   "sales_count": 126,
+   "price_minor": 160000,
+   "variants": [
+    {
+     "id": 292,
+     "product_id": 131,
+     "sku": "VOR-0131-V1",
+     "name": "Vanilla + Oud",
+     "attributes": {
+      "scent": "Vanilla + Oud"
+     },
+     "price_minor": 160000,
+     "compare_at_minor": 210000,
+     "stock_quantity": 15,
+     "in_stock": true,
+     "is_default": true,
+     "is_active": true
+    },
+    {
+     "id": 293,
+     "product_id": 131,
+     "sku": "VOR-0131-V2",
+     "name": "Jasmine + Musk",
+     "attributes": {
+      "scent": "Jasmine + Musk"
+     },
+     "price_minor": 160000,
+     "compare_at_minor": 210000,
+     "stock_quantity": 9,
+     "in_stock": true,
+     "is_default": false,
+     "is_active": true
+    }
+   ],
+   "media": [
+    {
+     "id": 131,
+     "url": "http://127.0.0.1:8000/assets/demo-images/detail/scented-candle-duo.jpg",
+     "alt_text": "Scented Candle Duo",
+     "media_type": "image",
+     "sort_order": 0
+    }
+   ],
+   "seller": {
+    "id": 9,
+    "store_name": "Lifestyle Hub DZ",
+    "slug": "lifestyle-hub",
+    "status": "approved",
+    "logo_url": null,
+    "cover_url": null
+   },
+   "category": {
+    "id": 58,
+    "slug": "home-lifestyle",
+    "names": {
+     "en": "Home Lifestyle",
+     "fr": "Maison & lifestyle",
+     "ar": "المنزل ونمط الحياة"
+    },
+    "image_url": null
+   },
+   "brand": {
+    "id": 12,
+    "name": "GreenDZ",
+    "slug": "greendz",
+    "logo_url": null
+   },
+   "created_at": "2026-12-15T04:08:04.237860+01:00"
+  },
+  {
+   "id": 130,
+   "seller_id": 9,
+   "category_id": 59,
+   "brand_id": 17,
+   "title": {
+    "en": "Vinyl Records Collection — 12 LPs",
+    "fr": "Collection de vinyles — 12 LP",
+    "ar": "مجموعة أسطوانات فينيل — 12 أسطوانة"
+   },
+   "description": {
+    "en": "Twelve classic LPs curated for vinyl lovers. Sold by Lifestyle Hub DZ on VORIO marketplace. Delivery available across Algeria; cash on delivery available. See product attributes for specifications and warranty details.",
+    "fr": "Douze LP classiques sélectionnés pour amateurs de vinyle. Vendu par Lifestyle Hub DZ sur la marketplace VORIO. Livraison disponible partout en Algérie ; paiement à la livraison disponible. Voir les attributs du produit pour les spécifications et la garantie.",
+    "ar": "اثنتا عشرة أسطوانة كلاسيكية مختارة لمحبي الفينيل. يُباع بواسطة Lifestyle Hub DZ في سوق VORIO. التوصيل متوفر عبر الجزائر؛ الدفع عند الاستلام متوفر. راجع خصائص المنتج للمواصفات وتفاصيل الضمان."
+   },
+   "slug": "vinyl-record-player",
+   "sku": "VOR-0130",
+   "status": "published",
+   "condition": "new",
+   "attributes": {
+    "connection": "Bluetooth",
+    "subcategory": "music-media",
+    "tags": [
+     "gift"
+    ],
+    "demo": true
+   },
+   "is_featured": false,
+   "rating": 0.0,
+   "rating_count": 0,
+   "sales_count": 164,
+   "price_minor": 1490000,
+   "variants": [
+    {
+     "id": 290,
+     "product_id": 130,
+     "sku": "VOR-0130-V1",
+     "name": "Rock & Pop classics",
+     "attributes": {
+      "genre": "Rock & Pop classics"
+     },
+     "price_minor": 1490000,
+     "compare_at_minor": 1790000,
+     "stock_quantity": 6,
+     "in_stock": true,
+     "is_default": true,
+     "is_active": true
+    },
+    {
+     "id": 291,
+     "product_id": 130,
+     "sku": "VOR-0130-V2",
+     "name": "Jazz & Soul",
+     "attributes": {
+      "genre": "Jazz & Soul"
+     },
+     "price_minor": 1740000,
+     "compare_at_minor": 2040000,
+     "stock_quantity": 4,
+     "in_stock": true,
+     "is_default": false,
+     "is_active": true
+    }
+   ],
+   "media": [
+    {
+     "id": 130,
+     "url": "http://127.0.0.1:8000/assets/demo-images/detail/vinyl-record-player.jpg",
+     "alt_text": "Vinyl Records Collection — 12 LPs",
+     "media_type": "image",
+     "sort_order": 0
+    }
+   ],
+   "seller": {
+    "id": 9,
+    "store_name": "Lifestyle Hub DZ",
+    "slug": "lifestyle-hub",
+    "status": "approved",
+    "logo_url": null,
+    "cover_url": null
+   },
+   "category": {
+    "id": 59,
+    "slug": "music-media",
+    "names": {
+     "en": "Music & Media",
+     "fr": "Musique & médias",
+     "ar": "الموسيقى والوسائط"
+    },
+    "image_url": null
+   },
+   "brand": {
+    "id": 17,
+    "name": "MusicDZ",
+    "slug": "musicdz",
+    "logo_url": null
+   },
+   "created_at": "2026-12-15T04:08:04.230097+01:00"
+  }
+ ],
+ "picked_for_you": [
+  {
+   "id": 1,
+   "seller_id": 1,
+   "category_id": 2,
+   "brand_id": 20,
+   "title": {
+    "en": "Nova X5 Pro Smartphone 256GB",
+    "fr": "Smartphone Nova X5 Pro 256 Go",
+    "ar": "هاتف Nova X5 Pro بسعة 256GB"
+   },
+   "description": {
+    "en": "AMOLED display, 108MP camera and all-day battery for work and play. Sold by DZ Tech Store on VORIO marketplace. Delivery available across Algeria; cash on delivery available. See product attributes for specifications and warranty details.",
+    "fr": "Écran AMOLED, caméra 108 MP et batterie longue durée. Vendu par DZ Tech Store sur la marketplace VORIO. Livraison disponible partout en Algérie ; paiement à la livraison disponible. Voir les attributs du produit pour les spécifications et la garantie.",
+    "ar": "شاشة AMOLED وكاميرا 108MP وبطارية تدوم طوال اليوم. يُباع بواسطة DZ Tech Store في سوق VORIO. التوصيل متوفر عبر الجزائر؛ الدفع عند الاستلام متوفر. راجع خصائص المنتج للمواصفات وتفاصيل الضمان."
+   },
+   "slug": "nova-x5-pro-smartphone",
+   "sku": "VOR-0001",
+   "status": "published",
+   "condition": "new",
+   "attributes": {
+    "warranty_months": 12,
+    "network": "5G",
+    "ram": "8GB",
+    "subcategory": "smartphones",
+    "tags": [
+     "tech",
+     "new",
+     "gift"
+    ],
+    "demo": true
+   },
+   "is_featured": true,
+   "rating": 5.0,
+   "rating_count": 1,
+   "sales_count": 25,
+   "price_minor": 6890000,
+   "variants": [
+    {
+     "id": 2,
+     "product_id": 1,
+     "sku": "VOR-0001-V2",
+     "name": "Black / 256GB",
+     "attributes": {
+      "color": "Black",
+      "storage": "256GB"
+     },
+     "price_minor": 8090000,
+     "compare_at_minor": 9190000,
+     "stock_quantity": 17,
+     "in_stock": true,
+     "is_default": false,
+     "is_active": true
+    },
+    {
+     "id": 3,
+     "product_id": 1,
+     "sku": "VOR-0001-V3",
+     "name": "Midnight Blue / 256GB",
+     "attributes": {
+      "color": "Midnight Blue",
+      "storage": "256GB"
+     },
+     "price_minor": 8090000,
+     "compare_at_minor": 9190000,
+     "stock_quantity": 11,
+     "in_stock": true,
+     "is_default": false,
+     "is_active": true
+    },
+    {
+     "id": 1,
+     "product_id": 1,
+     "sku": "VOR-0001-V1",
+     "name": "Black / 128GB",
+     "attributes": {
+      "color": "Black",
+      "storage": "128GB"
+     },
+     "price_minor": 6890000,
+     "compare_at_minor": 7990000,
+     "stock_quantity": 29,
+     "in_stock": true,
+     "is_default": true,
+     "is_active": true
+    }
+   ],
+   "media": [
+    {
+     "id": 1,
+     "url": "http://127.0.0.1:8000/assets/demo-images/detail/nova-x5-pro-smartphone.jpg",
+     "alt_text": "Nova X5 Pro Smartphone 256GB",
+     "media_type": "image",
+     "sort_order": 0
+    }
+   ],
+   "seller": {
+    "id": 1,
+    "store_name": "DZ Tech Store",
+    "slug": "dztech-store",
+    "status": "approved",
+    "logo_url": null,
+    "cover_url": null
+   },
+   "category": {
+    "id": 2,
+    "slug": "smartphones",
+    "names": {
+     "en": "Smartphones",
+     "fr": "Smartphones",
+     "ar": "الهواتف الذكية"
+    },
+    "image_url": null
+   },
+   "brand": {
+    "id": 20,
+    "name": "Nova",
+    "slug": "nova",
+    "logo_url": null
+   },
+   "created_at": "2026-12-15T04:08:03.011542+01:00"
+  },
+  {
+   "id": 34,
+   "seller_id": 3,
+   "category_id": 18,
+   "brand_id": 32,
+   "title": {
+    "en": "Street Runner Sneakers",
+    "fr": "Baskets Street Runner",
+    "ar": "حذاء Street Runner الرياضي"
+   },
+   "description": {
+    "en": "Cushioned everyday sneakers with grippy sole. Sold by Style Mode DZ on VORIO marketplace. Delivery available across Algeria; cash on delivery available. See product attributes for specifications and warranty details.",
+    "fr": "Baskets amorties au quotidien, semelle adhérente. Vendu par Style Mode DZ sur la marketplace VORIO. Livraison disponible partout en Algérie ; paiement à la livraison disponible. Voir les attributs du produit pour les spécifications et la garantie.",
+    "ar": "أحذية يومية مريحة بنعل ممسك جيداً. يُباع بواسطة Style Mode DZ في سوق VORIO. التوصيل متوفر عبر الجزائر؛ الدفع عند الاستلام متوفر. راجع خصائص المنتج للمواصفات وتفاصيل الضمان."
+   },
+   "slug": "street-runner-sneakers",
+   "sku": "VOR-0034",
+   "status": "published",
+   "condition": "new",
+   "attributes": {
+    "material": "mesh/synthetic",
+    "subcategory": "sneakers",
+    "tags": [
+     "gift",
+     "fitness"
+    ],
+    "demo": true
+   },
+   "is_featured": true,
+   "rating": 4.0,
+   "rating_count": 1,
+   "sales_count": 9,
+   "price_minor": 890000,
+   "variants": [
+    {
+     "id": 83,
+     "product_id": 34,
+     "sku": "VOR-0034-V1",
+     "name": "42 / Red/White",
+     "attributes": {
+      "size": "42",
+      "color": "Red/White"
+     },
+     "price_minor": 890000,
+     "compare_at_minor": 1190000,
+     "stock_quantity": 18,
+     "in_stock": true,
+     "is_default": true,
+     "is_active": true
+    },
+    {
+     "id": 85,
+     "product_id": 34,
+     "sku": "VOR-0034-V3",
+     "name": "44 / Red/White",
+     "attributes": {
+      "size": "44",
+      "color": "Red/White"
+     },
+     "price_minor": 890000,
+     "compare_at_minor": 1190000,
+     "stock_quantity": 9,
+     "in_stock": true,
+     "is_default": false,
+     "is_active": true
+    },
+    {
+     "id": 84,
+     "product_id": 34,
+     "sku": "VOR-0034-V2",
+     "name": "43 / Red/White",
+     "attributes": {
+      "size": "43",
+      "color": "Red/White"
+     },
+     "price_minor": 890000,
+     "compare_at_minor": 1190000,
+     "stock_quantity": 13,
+     "in_stock": true,
+     "is_default": false,
+     "is_active": true
+    }
+   ],
+   "media": [
+    {
+     "id": 34,
+     "url": "http://127.0.0.1:8000/assets/demo-images/detail/street-runner-sneakers.jpg",
+     "alt_text": "Street Runner Sneakers",
+     "media_type": "image",
+     "sort_order": 0
+    }
+   ],
+   "seller": {
+    "id": 3,
+    "store_name": "Style Mode DZ",
+    "slug": "style-mode-dz",
+    "status": "approved",
+    "logo_url": null,
+    "cover_url": null
+   },
+   "category": {
+    "id": 18,
+    "slug": "sneakers",
+    "names": {
+     "en": "Sneakers",
+     "fr": "Baskets",
+     "ar": "أحذية رياضية"
+    },
+    "image_url": null
+   },
+   "brand": {
+    "id": 32,
+    "name": "UrbanStep",
+    "slug": "urbanstep",
+    "logo_url": null
+   },
+   "created_at": "2026-12-15T04:08:03.345426+01:00"
+  }
+ ]
+}

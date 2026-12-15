@@ -3,20 +3,26 @@
 Things the demo does **not** do, approximations made to fit the backend
 schema, and edges to know before building on this seed.
 
-## Coupon semantics
+## Coupon semantics — RESOLVED (backend migration 0003, verified in DB)
 
-- **`FREESHIP` is not true free shipping.** The backend coupon model only
-  supports `percent`/`fixed` discounts (`kind ∈ coupon/promotion`); there
-  is no free-shipping type and checkout does not zero the delivery fee
-  via coupon. The seed therefore creates `FREESHIP` as a fixed
-  **600 DZD** credit promotion with a min-order of 5 000 DZD. It behaves
-  like a shipping credit on orders ≥ 5 000 DZD, nothing more.
-- **`WELCOME10` first-order intent is not enforced.** No
-  `first_order_only` column exists; the intent is recorded in the coupon
-  title. Any customer can reuse it until `max_uses` (500) is exhausted.
-- **`SUMMER15` is inactive until 2027-05-01** (seasonal window). It exists
-  so date-window behaviour can be demoed, but it will reject checkout
-  attempts before that date.
+Resolved by the backend hardening migration `0003_hardening` and the seed
+update that followed; verified by querying the shared `vorio` DB after
+`alembic upgrade head` + reseed (alembic_version = 0003):
+
+- **`FREESHIP` is true free shipping.** `kind='free_shipping'`
+  (discount_type remains the required `fixed` placeholder), min-order
+  5 000 DZD. Backend `coupon_discount()` returns the total delivery fees
+  for this kind. The seed maps adaptively: it inspects the live check
+  constraints and only falls back to the legacy fixed 600 DZD credit if
+  run against a pre-0003 database.
+- **`WELCOME10` first-order restriction is enforced.** Column
+  `first_order_only=true` exists (seeded `t` in DB) and the backend
+  coupon validator rejects it for non-first orders. `max_uses=500`
+  still applies as a global cap.
+- **`SUMMER15` window corrected** to the 2026 season:
+  2026-06-01 → 2026-08-31 (15%, cap 5 000 DZD, min-order 10 000 DZD).
+  Note it is therefore *inactive after 2026-08-31* — it will reject
+  checkouts outside that window by design.
 
 ## Schema adaptations (backend reality vs. the original sketch)
 
@@ -51,8 +57,10 @@ schema, and edges to know before building on this seed.
   voucher, the 300cc motorcycle). Catalogue copy therefore describes the
   photo truthfully; a couple of remaining listings are lifestyle-style
   shots (wide kitchen/interior scenes) typical of marketplace imagery.
-- Media URLs are relative (`/assets/demo-images/...`). The API does not
-  serve static files; the client host must mount `assets/demo-images/`.
+- Media URLs are relative (`/assets/demo-images/...`). The backend now
+  serves the repo `assets/` directory itself (see `DEMO_ASSETS_DIR` /
+  `PUBLIC_BASE_URL` in `services/api/.env.example`); when running without
+  the API static mount, serve the same path from any static host.
   Originals (~1600w, 36 MB total) are archival — serve `detail/`/`thumbs/`.
 - No screenshots/AI imagery are used anywhere in the catalogue. The only
   other image in the repo root (`VORIO Premium Shopping App Showcase.png`)
@@ -71,6 +79,22 @@ schema, and edges to know before building on this seed.
 - Prices/stock are plausible DZD values chosen for the demo, not supplier
   quotes; one listing (300cc motorcycle) is a vehicle-scale price inside
   the automotive category to match its photo honestly.
+
+## Demo credentials & seed guard (C-4)
+
+- Demo passwords (`Customer123!`, `Seller123!`, `Admin123!`, `Super123!`)
+  are published in `README.md`/`docs/DEMO_GUIDE.md` and unchanged by
+  design (local smoke/docs/tests depend on them). The seed/reset scripts
+  now enforce a loopback-only guard (resolved env not production,
+  resolvable `DATABASE_URL`, loopback host unless `ALLOW_REMOTE_SEED=1`),
+  but the guard is a safety rail, not a credential control: **any account
+  created by seeding — including `super_admin`, auto-created only on the
+  loopback-guarded seed — must be rotated or disabled before the database
+  is reachable from any network.** Seeding a networked DB with
+  `ALLOW_REMOTE_SEED=1` means those published passwords are live
+  credentials until rotated.
+- `--dry-run` seeding is allowed anywhere (no writes); `reset_demo.py`
+  keeps its production-hint refusal even when `ALLOW_REMOTE_SEED=1`.
 
 ## Tooling
 

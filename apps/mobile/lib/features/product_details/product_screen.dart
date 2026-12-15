@@ -48,14 +48,20 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
         if (v.id == chosen) return v;
       }
     }
-    return product.variants.first;
+    return product.variants.firstWhere(
+      (ProductVariant v) => v.isDefault,
+      orElse: () => product.variants.first,
+    );
   }
 
   void _initSelection(Product product) {
     if (_selectionInitialized) return;
     _selectionInitialized = true;
     if (product.variants.isEmpty) return;
-    final ProductVariant first = product.variants.first;
+    final ProductVariant first = product.variants.firstWhere(
+      (ProductVariant v) => v.isDefault,
+      orElse: () => product.variants.first,
+    );
     if (first.attributes.isNotEmpty) {
       _selection = Map<String, String>.from(first.attributes);
     } else {

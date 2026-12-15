@@ -13,8 +13,7 @@ Account).
 - flutter_secure_storage (access/refresh tokens — never in plain prefs)
 - shared_preferences (guest wishlist, recently viewed, search history, locale)
 - cached_network_image (API-served images with graceful fallback)
-- google_fonts (Inter for en/fr, Noto Sans Arabic for ar — runtime fetch
-  with system-font fallback when offline; see “Fonts” below)
+- Bundled OFL fonts — Inter (en/fr) + Noto Sans Arabic (ar), no runtime fetch
 - Hand-written immutable models (no codegen step needed to build)
 
 ## Feature map
@@ -58,12 +57,14 @@ responses drive every total shown.
 
 ## Fonts
 
-Inter (en/fr) and Noto Sans Arabic (ar) are loaded at runtime via
-`google_fonts` and cached on device after first use. If the device is
-offline on first launch, system fonts are used until the fonts download.
-To bundle fonts locally instead, drop the TTFs into `assets/fonts/`,
-declare them under `flutter: fonts:` in `pubspec.yaml`, and remove the
-`google_fonts` calls in `lib/core/theme/app_theme.dart`.
+Inter (en/fr) and Noto Sans Arabic (ar) are **bundled locally** — there is
+no runtime font fetching. The TTFs in `assets/fonts/` are static instances
+(Regular/Medium/SemiBold/Bold, plus Inter ExtraBold) generated with
+fontTools from the official OFL variable fonts in `github.com/google/fonts`
+(`ofl/inter/Inter[opsz,wght].ttf`, `ofl/notosansarabic/NotoSansArabic[wdth,wght].ttf`).
+Licenses: `assets/fonts/OFL.txt`, `OFL-Inter.txt`, `OFL-NotoSansArabic.txt`.
+Families are declared in `pubspec.yaml` (`Inter`, `NotoSansArabic`) and the
+theme uses `fontFamily` + fallback chain per locale.
 
 ## Getting started
 
@@ -88,6 +89,47 @@ flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000/api/v1
 
 All caches stay on the F: drive in this workspace
 (`PUB_CACHE=F:\market-app\.pub-cache`).
+
+## Android builds & signing
+
+With the workspace SDKs (`F:\market-app\.toolchain\android-sdk`, JDK 21),
+each PowerShell session needs:
+
+```powershell
+$env:JAVA_HOME='F:\jdk21\jdk-21.0.7+6'
+$env:ANDROID_HOME='F:\market-app\.toolchain\android-sdk'
+$env:ANDROID_SDK_ROOT=$env:ANDROID_HOME
+$env:PUB_CACHE='F:\market-app\.pub-cache'
+$env:GRADLE_USER_HOME='F:\market-app\.cache\gradle'
+$env:PATH="$env:JAVA_HOME\bin;$env:ANDROID_HOME\cmdline-tools\latest\bin;$env:PATH"
+flutter config --android-sdk $env:ANDROID_HOME
+flutter build apk --debug --dart-define=API_BASE_URL=http://10.0.2.2:8000/api/v1
+# → build\app\outputs\flutter-apk\app-debug.apk
+```
+
+Gradle is pinned to 8.7 / AGP 8.5.2 / Kotlin 1.9.24 (JDK 21 compatible);
+compileSdk/targetSdk come from Flutter (34). NDK 26.1.10909125 must be
+installed in the SDK (`sdkmanager "ndk;26.1.10909125"`, licenses accepted).
+
+**Release signing:** `android/app/build.gradle` reads `android/keystore.properties`
+(gitignored) or environment variables `VORIO_KEYSTORE_PATH`,
+`VORIO_KEYSTORE_PASSWORD`, `VORIO_KEY_ALIAS`, `VORIO_KEY_PASSWORD`.
+No keystore or passwords are committed (`*.jks`/`*.keystore`/`keystore.properties`
+are gitignored). With none of them set, release falls back to the debug
+signing config so `flutter build apk --release` still produces an APK —
+replace it with your own keystore before distributing. One-step release:
+
+```powershell
+$env:VORIO_KEYSTORE_PATH='F:\path\vorio-release.jks'
+$env:VORIO_KEYSTORE_PASSWORD='…'; $env:VORIO_KEY_ALIAS='…'; $env:VORIO_KEY_PASSWORD='…'
+flutter build apk --release --dart-define=API_BASE_URL=https://api.vorio.example/api/v1
+```
+
+## iOS note
+
+iOS cannot be built on Windows (requires macOS + Xcode). The generated
+`ios/` project is included for completeness and builds on a Mac with
+`flutter build ios`.
 
 ## Layout
 

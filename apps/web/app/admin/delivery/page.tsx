@@ -25,11 +25,10 @@ const fields: FieldDef[] = [
 ];
 
 const columns: ColumnDef[] = [
-  { key: "name_en", label: "Zone" },
-  { key: "name", label: "Name" },
   { key: "wilaya", label: "Wilaya" },
   { key: "fee_minor", label: "Fee", format: "money" },
-  { key: "free_over_minor", label: "Free over", format: "money" },
+  { key: "free_over_minor", label: "Free shipping over", format: "moneyOrDash" },
+  { key: "estimated_days_min", label: "Delivery estimate", format: "days" },
   { key: "is_active", label: "Active", format: "bool" },
 ];
 
@@ -47,7 +46,7 @@ export default function AdminDeliveryPage() {
   if (loading) {
     return (
       <div>
-        <PageHeader title="Delivery zones & fees" description="Locating the delivery configuration endpoint…" />
+        <PageHeader title="Delivery zones & fees" description="Shipping fees and free-shipping thresholds by wilaya." />
         <TableSkeleton rows={5} cols={4} />
       </div>
     );
@@ -61,14 +60,12 @@ export default function AdminDeliveryPage() {
           description="Delivery zones determine shipping fees and free-shipping thresholds at checkout."
         />
         <ErrorBanner
-          error={error ?? new ApiError("No delivery endpoint responded", { code: "not_found", status: 404 })}
+          error={error ?? new ApiError("Delivery zones are unavailable right now.", { code: "not_found", status: 404 })}
           onRetry={reload}
-          title="Delivery endpoint not found"
+          title="Delivery zones unavailable"
         />
         <p className="mt-3 text-sm text-ink-soft">
-          Tried: {CANDIDATES.join(", ")}. None responded successfully, so zone management stays disabled rather
-          than guessing another path. Once the backend exposes one of these routes, this screen manages it
-          directly.
+          Delivery zones can't be loaded right now, so fees can't be edited here. Please try again in a moment.
         </p>
       </div>
     );
@@ -77,7 +74,7 @@ export default function AdminDeliveryPage() {
   return (
     <AdminCrud
       title="Delivery zones & fees"
-      description={`Managing delivery zones via ${data}. Fees are entered in DA and sent as minor units.`}
+      description="Shipping fees and free-shipping thresholds by wilaya, applied at checkout."
       endpoint={data}
       fields={fields}
       columns={columns}

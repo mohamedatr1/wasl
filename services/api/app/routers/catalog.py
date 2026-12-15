@@ -182,7 +182,7 @@ def home(request: Request, db: Session = Depends(get_db), user=Depends(get_optio
     recommended = db.scalars(product_query(db).order_by(Product.created_at.desc()).limit(10)).unique().all()
     picked = db.scalars(product_query(db).order_by(Product.rating_sum.desc(), Product.created_at.desc()).limit(10)).unique().all()
     return {
-        "banners": [{"id": b.id, "title": b.title, "image_url": abs_url(b.image_url, request.base_url), "link_url": b.link_url} for b in banners],
+        "banners": [{"id": b.id, "title": b.title, "image_url": abs_url(b.image_url, request.base_url), "link_url": b.link_url, "starts_at": b.starts_at.isoformat() if b.starts_at else None, "ends_at": b.ends_at.isoformat() if b.ends_at else None} for b in banners],
         "categories": category_tree(db, base_url=request.base_url)[:20],
         "featured": [product_out(p, db, base_url=request.base_url) for p in featured],
         "trending": [product_out(p, db, base_url=request.base_url) for p in trending],

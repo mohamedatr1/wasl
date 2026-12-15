@@ -1,51 +1,74 @@
 from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, Field, field_validator
 
+from app.helpers import parse_dt as _parse_dt
+
+EMAIL254 = Field(max_length=254)
+EMAIL254_OPT = Field(default=None, max_length=254)
+URL1024 = Field(max_length=1024)
+URL1024_OPT = Field(default=None, max_length=1024)
+SKU64 = Field(max_length=64)
+PHONE32 = Field(max_length=32)
+TOKEN512 = Field(max_length=512)
+
+
+def _dt_validator(*fields):
+    def _validate(cls, v):
+        if v is None or v == "":
+            return None
+        return _parse_dt(v)  # raises ValueError on invalid non-empty -> 422
+    return field_validator(*fields, mode="before")(_validate)
+
 
 class RegisterIn(BaseModel):
-    email: str
+    email: str = EMAIL254
     password: str = Field(min_length=8, max_length=128)
-    full_name: str = ""
-    phone: Optional[str] = None
+    full_name: str = Field(default="", max_length=160)
+    phone: Optional[str] = Field(default=None, max_length=32)
 
 
 class LoginIn(BaseModel):
-    email: str
-    password: str
+    email: str = EMAIL254
+    password: str = Field(max_length=128)
 
 
 class RefreshIn(BaseModel):
-    refresh_token: str
+    refresh_token: Optional[str] = Field(default=None, max_length=512)
+
+
+class DeviceIn(BaseModel):
+    token: str = Field(max_length=512)
+    platform: Optional[str] = Field(default=None, max_length=32)
 
 
 class LogoutIn(BaseModel):
-    refresh_token: Optional[str] = None
+    refresh_token: Optional[str] = Field(default=None, max_length=512)
 
 
 class PasswordResetRequestIn(BaseModel):
-    email: str
+    email: str = EMAIL254
 
 
 class PasswordResetConfirmIn(BaseModel):
-    token: str
+    token: str = Field(max_length=512)
     new_password: str = Field(min_length=8, max_length=128)
 
 
 class AddressIn(BaseModel):
-    label: Optional[str] = None
-    full_name: str
-    phone: str
-    wilaya: str
-    wilaya_code: Optional[str] = None
-    commune: str
-    address_line: str
+    label: Optional[str] = Field(default=None, max_length=80)
+    full_name: str = Field(max_length=160)
+    phone: str = Field(max_length=32)
+    wilaya: str = Field(max_length=64)
+    wilaya_code: Optional[str] = Field(default=None, max_length=16)
+    commune: str = Field(max_length=120)
+    address_line: str = Field(max_length=255)
     is_default: bool = False
 
 
 class VariantIn(BaseModel):
     id: Optional[int] = None
-    sku: str
-    name: Optional[str] = None
+    sku: str = SKU64
+    name: Optional[str] = Field(default=None, max_length=200)
     attributes: Dict[str, Any] = {}
     price_minor: int = Field(ge=0)
     compare_at_minor: Optional[int] = Field(default=None, ge=0)
@@ -55,39 +78,60 @@ class VariantIn(BaseModel):
 
 
 class MediaIn(BaseModel):
-    url: str
-    alt_text: Optional[str] = None
-    media_type: str = "image"
+    url: str = URL1024
+    alt_text: Optional[str] = Field(default=None, max_length=255)
+    media_type: str = Field(default="image", max_length=32)
     sort_order: int = 0
+
+
+_PRODUCT_STATUSES = ("draft", "published", "moderation", "suspended")
+_PRODUCT_CONDITIONS = ("new", "used", "refurbished")
+
+
+def _status_validator(cls, v):
+    if v is not None and v not in _PRODUCT_STATUSES:
+        raise ValueError(f"status must be one of {_PRODUCT_STATUSES}")
+    return v
+
+
+def _condition_validator(cls, v):
+    if v is not None and v not in _PRODUCT_CONDITIONS:
+        raise ValueError(f"condition must be one of {_PRODUCT_CONDITIONS}")
+    return v
 
 
 class ProductIn(BaseModel):
     title: Dict[str, Any]
     description: Dict[str, Any] = {}
-    slug: Optional[str] = None
-    sku: str
+    slug: Optional[str] = Field(default=None, max_length=160)
+    sku: str = SKU64
     category_id: Optional[int] = None
     brand_id: Optional[int] = None
     status: str = "draft"
     condition: str = "new"
     attributes: Dict[str, Any] = {}
-    is_featured: bool = False
+    # is_featured intentionally NOT a seller field (admin-only, see ProductModerateIn)
     variants: List[VariantIn] = []
     media: List[MediaIn] = []
+
+    _status_v = field_validator("status")(_status_validator)
+    _condition_v = field_validator("condition")(_condition_validator)
 
 
 class ProductPatch(BaseModel):
     title: Optional[Dict[str, Any]] = None
     description: Optional[Dict[str, Any]] = None
-    slug: Optional[str] = None
+    slug: Optional[str] = Field(default=None, max_length=160)
     category_id: Optional[int] = None
     brand_id: Optional[int] = None
     status: Optional[str] = None
     condition: Optional[str] = None
     attributes: Optional[Dict[str, Any]] = None
-    is_featured: Optional[bool] = None
     variants: Optional[List[VariantIn]] = None
     media: Optional[List[MediaIn]] = None
+
+    _status_v = field_validator("status")(_status_validator)
+    _condition_v = field_validator("condition")(_condition_validator)
 
 
 class CartAddIn(BaseModel):
@@ -101,49 +145,49 @@ class CartPatchIn(BaseModel):
 
 
 class CouponIn(BaseModel):
-    code: str
+    code: str = Field(max_length=64)
 
 
 class AddressSnapshotIn(BaseModel):
-    full_name: str
-    phone: str
-    wilaya: str
-    wilaya_code: Optional[str] = None
-    commune: str
-    address_line: str
-    label: Optional[str] = None
+    full_name: str = Field(max_length=160)
+    phone: str = Field(max_length=32)
+    wilaya: str = Field(max_length=64)
+    wilaya_code: Optional[str] = Field(default=None, max_length=16)
+    commune: str = Field(max_length=120)
+    address_line: str = Field(max_length=255)
+    label: Optional[str] = Field(default=None, max_length=80)
 
 
 class CheckoutPreviewIn(BaseModel):
     address_id: Optional[int] = None
     address: Optional[AddressSnapshotIn] = None
-    delivery_method: str = "standard"
-    payment_method: str = "cod"
-    coupon_code: Optional[str] = None
+    delivery_method: str = Field(default="standard", max_length=32)
+    payment_method: str = Field(default="cod", max_length=16)
+    coupon_code: Optional[str] = Field(default=None, max_length=64)
 
 
 class CheckoutIn(CheckoutPreviewIn):
-    idempotency_key: Optional[str] = None
+    idempotency_key: Optional[str] = Field(default=None, max_length=128)
 
 
 class OrderStatusIn(BaseModel):
-    status: str
-    tracking_code: Optional[str] = None
-    carrier: Optional[str] = None
+    status: str = Field(max_length=32)
+    tracking_code: Optional[str] = Field(default=None, max_length=80)
+    carrier: Optional[str] = Field(default=None, max_length=120)
 
 
 class ReturnIn(BaseModel):
-    reason: str
+    reason: str = Field(max_length=2000)
 
 
 class ReviewIn(BaseModel):
     order_item_id: int
     rating: int = Field(ge=1, le=5)
-    body: Optional[str] = None
+    body: Optional[str] = Field(default=None, max_length=5000)
 
 
 class ReportIn(BaseModel):
-    reason: Optional[str] = None
+    reason: Optional[str] = Field(default=None, max_length=2000)
 
 
 class WishlistIn(BaseModel):
@@ -177,112 +221,139 @@ class NotificationPrefsIn(BaseModel):
 
 class CategoryIn(BaseModel):
     parent_id: Optional[int] = None
-    slug: str
-    names: Dict[str, Any]
-    image_url: Optional[str] = None
+    slug: Optional[str] = Field(default=None, max_length=120)
+    names: Optional[Dict[str, Any]] = None
+    image_url: Optional[str] = URL1024_OPT
     sort_order: int = 0
     is_active: bool = True
 
 
 class BrandIn(BaseModel):
-    name: str
-    slug: str
-    logo_url: Optional[str] = None
+    name: str = Field(max_length=160)
+    slug: str = Field(max_length=120)
+    logo_url: Optional[str] = URL1024_OPT
     is_active: bool = True
+
+
+class BrandPatchIn(BaseModel):
+    name: Optional[str] = Field(default=None, max_length=160)
+    slug: Optional[str] = Field(default=None, max_length=120)
+    logo_url: Optional[str] = URL1024_OPT
+    is_active: Optional[bool] = None
 
 
 class BannerIn(BaseModel):
     title: Dict[str, Any] = {}
-    image_url: str
-    link_url: Optional[str] = None
+    image_url: Optional[str] = Field(default=None, max_length=1024)
+    link_url: Optional[str] = URL1024_OPT
     sort_order: int = 0
     is_active: bool = True
     starts_at: Optional[Any] = None
     ends_at: Optional[Any] = None
 
+    _dt_v = _dt_validator("starts_at", "ends_at")
+
 
 class CollectionIn(BaseModel):
-    slug: str
-    title: Dict[str, Any]
+    slug: Optional[str] = Field(default=None, max_length=120)
+    title: Optional[Dict[str, Any]] = None
     description: Dict[str, Any] = {}
-    image_url: Optional[str] = None
+    image_url: Optional[str] = URL1024_OPT
     is_active: bool = True
     sort_order: int = 0
     product_ids: List[int] = []
 
 
+_PROMO_KINDS = ("coupon", "promotion", "free_shipping")
+
+
+def _kind_validator(cls, v):
+    if v is not None and v not in _PROMO_KINDS:
+        raise ValueError(f"kind must be one of {_PROMO_KINDS}")
+    return v
+
+
+def _discount_type_validator(cls, v):
+    if v is None:
+        return v  # optional for PATCH; create handlers enforce presence
+    # web dashboard uses the select option "fixed_amount" for fixed discounts
+    if v in ("fixed_amount", "fixed-amount"):
+        return "fixed"
+    if v not in ("percent", "fixed"):
+        raise ValueError("discount_type must be percent or fixed")
+    return v
+
+
 class PromotionIn(BaseModel):
     kind: str = "promotion"
-    code: Optional[str] = None
-    title: Optional[str] = None
-    discount_type: str
+    code: Optional[str] = Field(default=None, max_length=64)
+    title: Optional[str] = Field(default=None, max_length=200)
+    discount_type: Optional[str] = None
     discount_amount_minor: Optional[int] = Field(default=None, ge=0)
     discount_bps: Optional[int] = Field(default=None, ge=0, le=10000)
     max_discount_minor: Optional[int] = Field(default=None, ge=0)
     min_order_minor: int = Field(default=0, ge=0)
     seller_id: Optional[int] = None
+    first_order_only: bool = False
     max_uses: Optional[int] = Field(default=None, ge=0)
     starts_at: Optional[Any] = None
     ends_at: Optional[Any] = None
     is_active: bool = True
 
-    @field_validator("discount_type")
-    @classmethod
-    def check_type(cls, v):
-        # web dashboard uses the select option "fixed_amount" for fixed discounts
-        if v in ("fixed_amount", "fixed-amount"):
-            return "fixed"
-        if v not in ("percent", "fixed"):
-            raise ValueError("discount_type must be percent or fixed")
-        return v
+    _kind_v = field_validator("kind")(_kind_validator)
+    _type_v = field_validator("discount_type")(_discount_type_validator)
+    _dt_v = _dt_validator("starts_at", "ends_at")
 
 
 class SellerStatusIn(BaseModel):
-    status: str
+    status: str = Field(max_length=24)
 
 
 class ProductModerateIn(BaseModel):
     status: str
+    is_featured: Optional[bool] = None
+
+    _status_v = field_validator("status")(_status_validator)
 
 
 class UserPatchIn(BaseModel):
     role: Optional[str] = None
     is_active: Optional[bool] = None
-    full_name: Optional[str] = None
+    full_name: Optional[str] = Field(default=None, max_length=160)
 
 
 class SellerStoreIn(BaseModel):
     """Web dashboard sends many aliases; all optional, normalized server-side."""
-    store_name: Optional[str] = None
+    store_name: Optional[str] = Field(default=None, max_length=160)
     name: Optional[Dict[str, Any]] = None
     names: Optional[Dict[str, Any]] = None
-    name_en: Optional[str] = None
-    name_fr: Optional[str] = None
-    name_ar: Optional[str] = None
+    name_en: Optional[str] = Field(default=None, max_length=160)
+    name_fr: Optional[str] = Field(default=None, max_length=160)
+    name_ar: Optional[str] = Field(default=None, max_length=160)
     description: Optional[Any] = None
-    description_en: Optional[str] = None
-    description_fr: Optional[str] = None
-    description_ar: Optional[str] = None
-    slug: Optional[str] = None
-    logo_url: Optional[str] = None
-    cover_url: Optional[str] = None
-    banner_url: Optional[str] = None
-    contact_email: Optional[str] = None
-    email: Optional[str] = None
-    phone: Optional[str] = None
-    phone_number: Optional[str] = None
-    address: Optional[str] = None
-    address_line: Optional[str] = None
-    city: Optional[str] = None
-    country: Optional[str] = None
-    website: Optional[str] = None
-    website_url: Optional[str] = None
-    wilaya: Optional[str] = None
+    description_en: Optional[str] = Field(default=None, max_length=2000)
+    description_fr: Optional[str] = Field(default=None, max_length=2000)
+    description_ar: Optional[str] = Field(default=None, max_length=2000)
+    slug: Optional[str] = Field(default=None, max_length=120)
+    logo_url: Optional[str] = URL1024_OPT
+    cover_url: Optional[str] = URL1024_OPT
+    banner_url: Optional[str] = URL1024_OPT
+    contact_email: Optional[str] = EMAIL254_OPT
+    email: Optional[str] = EMAIL254_OPT
+    phone: Optional[str] = Field(default=None, max_length=32)
+    phone_number: Optional[str] = Field(default=None, max_length=32)
+    address: Optional[str] = Field(default=None, max_length=512)
+    address_line: Optional[str] = Field(default=None, max_length=512)
+    city: Optional[str] = Field(default=None, max_length=120)
+    country: Optional[str] = Field(default=None, max_length=64)
+    website: Optional[str] = URL1024_OPT
+    website_url: Optional[str] = URL1024_OPT
+    wilaya: Optional[str] = Field(default=None, max_length=64)
 
 
 class SellerPromotionIn(BaseModel):
-    code: Optional[str] = None
-    title: Optional[str] = None
+    code: Optional[str] = Field(default=None, max_length=64)
+    title: Optional[str] = Field(default=None, max_length=200)
     kind: Optional[str] = "coupon"
     discount_type: Optional[str] = None
     discount_bps: Optional[int] = Field(default=None, ge=0, le=10000)
@@ -297,7 +368,9 @@ class SellerPromotionIn(BaseModel):
     expires_at: Optional[Any] = None
     is_active: Optional[bool] = None
 
+    _dt_v = _dt_validator("starts_at", "ends_at", "expires_at")
+
 
 class ReviewModerateIn(BaseModel):
-    status: Optional[str] = None
+    status: Optional[str] = Field(default=None, max_length=24)
     is_visible: Optional[bool] = None

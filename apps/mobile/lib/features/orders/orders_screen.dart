@@ -285,12 +285,32 @@ class OrderDetailScreen extends ConsumerWidget {
                                 ],
                               ),
                             ),
-                            Text(
-                              formatMoneyMinor(
-                                  item.unitPriceMinor * item.quantity,
-                                  l10n.languageCode),
-                              style:
-                                  const TextStyle(fontWeight: FontWeight.w700),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: <Widget>[
+                                Text(
+                                  formatMoneyMinor(
+                                      item.unitPriceMinor * item.quantity,
+                                      l10n.languageCode),
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.w700),
+                                ),
+                                // Backend reviews require a delivered
+                                // order item (verified purchase).
+                                if (order.status == 'delivered' &&
+                                    item.id.isNotEmpty)
+                                  TextButton(
+                                    onPressed: () => _writeReviewForItem(
+                                        context, ref, l10n, item),
+                                    style: TextButton.styleFrom(
+                                      visualDensity: VisualDensity.compact,
+                                      padding: EdgeInsets.zero,
+                                      tapTargetSize:
+                                          MaterialTapTargetSize.shrinkWrap,
+                                    ),
+                                    child: Text(l10n.t('write_review')),
+                                  ),
+                              ],
                             ),
                           ],
                         ),
@@ -525,6 +545,101 @@ class OrderDetailScreen extends ConsumerWidget {
               : l10n.t('something_went_wrong'),
         );
       }
+    }
+  }
+
+  Future<void> _writeReviewForItem(
+    BuildContext context,
+    WidgetRef ref,
+    AppLocalizations l10n,
+    OrderItem item,
+  ) async {
+    int rating = 5;
+    final TextEditingController bodyCtrl = TextEditingController();
+    final bool? submitted = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return StatefulBuilder(
+          builder: (BuildContext context, StateSetter setState) {
+            return AlertDialog(
+              title: Text(l10n.t('write_review')),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    item.name,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    l10n.t('your_rating'),
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: List<Widget>.generate(5, (int i) {
+                      return IconButton(
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(),
+                        icon: Icon(
+                          i < rating ? Icons.star : Icons.star_border,
+                          color: AppColors.amber,
+                          size: 34,
+                        ),
+                        onPressed: () => setState(() => rating = i + 1),
+                      );
+                    }),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: bodyCtrl,
+                    maxLines: 3,
+                    decoration: InputDecoration(
+                      labelText: l10n.t('comment'),
+                      alignLabelWithHint: true,
+                    ),
+                  ),
+                ],
+              ),
+              actions: <Widget>[
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(false),
+                  child: Text(l10n.t('cancel')),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(true),
+                  child: Text(l10n.t('submit_review')),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+    if (submitted != true) {
+      bodyCtrl.dispose();
+      return;
+    }
+    try {
+      await ref.read(reviewRepositoryProvider).addReview(
+            orderItemId: item.id,
+            rating: rating,
+            body: bodyCtrl.text,
+          );
+      ref.invalidate(reviewsProvider(item.productId));
+      if (context.mounted) showAppSnack(context, l10n.t('thanks_review'));
+    } catch (e) {
+      if (context.mounted) {
+        showAppSnack(
+          context,
+          e is ApiFailure
+              ? e.friendlyMessage(l10n)
+              : l10n.t('something_went_wrong'),
+        );
+      }
+    } finally {
+      bodyCtrl.dispose();
     }
   }
 

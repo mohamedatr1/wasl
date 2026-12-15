@@ -357,10 +357,15 @@ class CatalogProductsScreen extends ConsumerStatefulWidget {
     super.key,
     this.title,
     required this.initialQuery,
+    this.seededItems,
   });
 
   final String? title;
   final ProductQuery initialQuery;
+
+  /// Pre-loaded products (e.g. a home collection's products) shown
+  /// without an initial fetch; filters/sort reload from the API.
+  final List<Product>? seededItems;
 
   @override
   ConsumerState<CatalogProductsScreen> createState() =>
@@ -383,7 +388,14 @@ class _CatalogProductsScreenState
     super.initState();
     _query = widget.initialQuery;
     _scrollController.addListener(_onScroll);
-    _load(reset: true);
+    if (widget.seededItems != null && widget.seededItems!.isNotEmpty) {
+      _items.addAll(widget.seededItems!);
+      _total = widget.seededItems!.length;
+      _loading = false;
+      _hasMore = false;
+    } else {
+      _load(reset: true);
+    }
   }
 
   @override

@@ -2,7 +2,7 @@
 
 import { api } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
-import { AnalyticsView } from "@/components/AnalyticsView";
+import { AnalyticsView, BestSellersCard } from "@/components/AnalyticsView";
 import { ErrorBanner, PageHeader, SkeletonCard, btnGhost } from "@/components/ui";
 
 export default function AdminAnalyticsPage() {
@@ -12,7 +12,7 @@ export default function AdminAnalyticsPage() {
     <div>
       <PageHeader
         title="Operational analytics"
-        description="Every figure is computed by the backend analytics endpoint — no numbers are hardcoded in this dashboard."
+        description="Platform revenue and refunds, and how orders break down by status."
         actions={
           <button type="button" className={btnGhost} onClick={reload} disabled={loading}>
             Refresh
@@ -27,7 +27,10 @@ export default function AdminAnalyticsPage() {
       ) : error ? (
         <ErrorBanner error={error} onRetry={reload} title="Analytics unavailable" />
       ) : (
-        <AnalyticsView data={data} title="Platform performance" />
+        <>
+          <AnalyticsView data={data} variant="admin" detailed title="Platform performance" />
+          <BestSellersCard endpoint="/admin/products" showSeller />
+        </>
       )}
     </div>
   );

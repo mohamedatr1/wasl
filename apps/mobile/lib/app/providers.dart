@@ -155,8 +155,10 @@ class AuthNotifier extends StateNotifier<AuthState> {
       final AppUser user = await _repo.me();
       state = AuthState(status: AuthStatus.authenticated, user: user);
     } catch (_) {
-      // Keep tokens; the API client will force sign-out on a hard 401.
-      state = const AuthState(status: AuthStatus.authenticated);
+      // Never remain authenticated without a user: drop the stored
+      // session and fall back to guest.
+      await _tokens.clear();
+      state = const AuthState(status: AuthStatus.guest);
     }
   }
 
@@ -172,7 +174,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
       try {
         user = await _repo.me();
       } catch (_) {
-        user = null;
+        user = _repo.lastUser;
       }
       state = AuthState(status: AuthStatus.authenticated, user: user);
       return true;
@@ -190,7 +192,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
       try {
         user = await _repo.me();
       } catch (_) {
-        user = null;
+        user = _repo.lastUser;
       }
       state = AuthState(status: AuthStatus.authenticated, user: user);
       return true;
@@ -295,6 +297,7 @@ class WishlistNotifier extends StateNotifier<WishlistState> {
 
   Future<void> toggle(Product product) async {
     final bool isFav = state.contains(product.id);
+    final List<Product> previous = state.items;
     // Optimistic local update.
     final List<Product> optimistic = isFav
         ? state.items.where((Product p) => p.id != product.id).toList()
@@ -312,23 +315,27 @@ class WishlistNotifier extends StateNotifier<WishlistState> {
         await _saveGuest(optimistic);
       }
     } on ApiFailure catch (e) {
-      state = WishlistState(items: optimistic, failure: e);
+      // Roll back the optimistic toggle on server failure.
+      state = WishlistState(items: previous, failure: e);
     }
   }
 
-  /// After login: push every guest-saved product to the server (best
-  /// effort per item), clear the local copy and reload from the API.
-  Future<void> mergeGuestWishlist() async {
+  /// After login: push guest-saved products to the server. Only items
+  /// that succeeded are cleared locally; failures stay on this device
+  /// and are reported via the returned failed count.
+  Future<int> mergeGuestWishlist() async {
     final List<Product> guest = await _loadGuest();
+    final List<Product> failed = <Product>[];
     for (final Product p in guest) {
       try {
         await _repo.add(p.id);
       } catch (_) {
-        // Best effort: one failure must not block the rest.
+        failed.add(p);
       }
     }
-    if (guest.isNotEmpty) await _saveGuest(<Product>[]);
+    await _saveGuest(failed);
     await load();
+    return failed.length;
   }
 
   Future<void> reloadAfterAuthChange() => load();
@@ -531,12 +538,39 @@ class CartNotifier extends StateNotifier<CartState> {
     }
   }
 
+  /// Resolves the purchasable variant: explicit id wins, otherwise the
+  /// default variant, else the first in-stock active variant, else first.
+  static String resolveVariantId(Product product, String variantId) {
+    if (variantId.isNotEmpty) return variantId;
+    if (product.variants.isEmpty) return '';
+    ProductVariant? chosen;
+    for (final ProductVariant v in product.variants) {
+      if (v.isDefault) {
+        chosen = v;
+        break;
+      }
+    }
+    chosen ??= product.variants.firstWhere(
+      (ProductVariant v) => v.isActive && v.inStock,
+      orElse: () => product.variants.first,
+    );
+    return chosen.id;
+  }
+
   Future<bool> addItem(Product product,
       {String variantId = '', int quantity = 1}) async {
+    final String resolvedVariantId = resolveVariantId(product, variantId);
+    if (resolvedVariantId.isEmpty) {
+      state = CartState(
+        cart: state.cart,
+        failure: const ApiFailure(code: 'variant_required', message: ''),
+      );
+      return false;
+    }
     state = CartState(cart: state.cart, busy: true);
     try {
       final Cart cart = await _repo.addItem(product.id,
-          variantId: variantId, quantity: quantity);
+          variantId: resolvedVariantId, quantity: quantity);
       state = CartState(cart: cart);
       return true;
     } on ApiFailure catch (e) {

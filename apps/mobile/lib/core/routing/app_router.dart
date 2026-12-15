@@ -123,6 +123,27 @@ GoRouter createAppRouter() {
         },
       ),
       GoRoute(
+        path: '/collection',
+        name: 'collection',
+        builder: (BuildContext context, GoRouterState state) {
+          final Object? extra = state.extra;
+          String title = '';
+          List<Product> products = <Product>[];
+          if (extra is Map) {
+            final Map<String, dynamic> data =
+                extra.map((dynamic k, dynamic v) => MapEntry('$k', v));
+            title = (data['title'] ?? '').toString();
+            final dynamic raw = data['products'];
+            if (raw is List<Product>) products = raw;
+          }
+          return CatalogProductsScreen(
+            title: title.isNotEmpty ? title : null,
+            initialQuery: const ProductQuery(),
+            seededItems: products.isEmpty ? null : products,
+          );
+        },
+      ),
+      GoRoute(
         path: '/products',
         name: 'products',
         builder: (BuildContext context, GoRouterState state) {

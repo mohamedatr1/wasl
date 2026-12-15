@@ -8,7 +8,7 @@ from app.deps import require_roles, get_current_user, client_ip
 from app.errors import AppError
 from app.helpers import paged, paginate_params, user_out, product_out, audit, slugify, parse_dt
 from app.models import User, SellerProfile, Product, Category, Brand, Banner, Collection, CollectionItem, Coupon, AuditLog, Order, Review, DeliveryZone, PlatformSetting, Refund, Payment, ShipmentEvent
-from app.schemas import CategoryIn, BannerIn, CollectionIn, PromotionIn, SellerStatusIn, ProductModerateIn, UserPatchIn, ReviewModerateIn
+from app.schemas import CategoryIn, BrandIn, BrandPatchIn, BannerIn, CollectionIn, PromotionIn, SellerStatusIn, ProductModerateIn, UserPatchIn, ReviewModerateIn
 from app.services import get_effective_settings, apply_review_status, normalize_order_status_filter, validate_transition
 
 router = APIRouter(tags=["admin"])
@@ -33,16 +33,39 @@ def patch_user(uid: int, body: UserPatchIn, request: Request, user: User = Depen
     u = db.get(User, uid)
     if not u:
         raise AppError(404, "user_not_found", "User not found")
+    actor_is_super = user.role == "super_admin"
     if body.role is not None:
         if body.role not in ("customer", "seller", "admin", "super_admin"):
             raise AppError(422, "validation_error", "Invalid role")
-        # promotion to seller auto-creates pending profile if requested via role? keep explicit seller endpoints
+        if user.id == u.id:
+            raise AppError(403, "self_role_change_forbidden", "You cannot change your own role")
+        # Only super_admin may grant/revoke admin|super_admin or modify admins/super_admins
+        if body.role in ("admin", "super_admin") and not actor_is_super:
+            raise AppError(403, "forbidden", "Only a super_admin may grant admin/super_admin roles")
+        if u.role in ("admin", "super_admin") and not actor_is_super:
+            raise AppError(403, "forbidden", "Only a super_admin may change the role of an admin/super_admin")
+        # protect the last active super_admin
+        if u.role == "super_admin" and u.is_active and body.role != "super_admin":
+            others = db.scalar(select(func.count()).select_from(select(User).where(User.role == "super_admin", User.is_active == True, User.id != u.id).subquery())) or 0
+            if others == 0:
+                raise AppError(409, "last_super_admin", "Cannot demote the last active super_admin")
+    if body.is_active is not None:
+        if user.id == u.id and body.is_active is False:
+            raise AppError(403, "self_deactivate_forbidden", "You cannot deactivate your own account")
+        if u.role == "super_admin" and u.is_active and body.is_active is False:
+            if not actor_is_super:
+                raise AppError(403, "forbidden", "Only a super_admin may deactivate a super_admin")
+            others = db.scalar(select(func.count()).select_from(select(User).where(User.role == "super_admin", User.is_active == True, User.id != u.id).subquery())) or 0
+            if others == 0:
+                raise AppError(409, "last_super_admin", "Cannot deactivate the last active super_admin")
+    old_role, old_active = u.role, u.is_active
+    if body.role is not None:
         u.role = body.role
     if body.is_active is not None:
         u.is_active = body.is_active
     if body.full_name is not None:
         u.full_name = body.full_name
-    audit(db, user.id, "admin.user_updated", "user", u.id, body.model_dump(exclude_none=True), client_ip(request))
+    audit(db, user.id, "admin.user_updated", "user", u.id, {"from_role": old_role, "to_role": u.role, "from_is_active": old_active, "to_is_active": u.is_active, **body.model_dump(exclude_none=True)}, client_ip(request))
     db.commit(); db.refresh(u)
     return user_out(u)
 
@@ -52,6 +75,8 @@ def create_seller_profile(uid: int, body: dict, request: Request, user: User = D
     u = db.get(User, uid)
     if not u:
         raise AppError(404, "user_not_found", "User not found")
+    if u.role in ("admin", "super_admin"):
+        raise AppError(409, "admin_user_not_seller", "Admin/super_admin users cannot be converted to sellers")
     if u.seller_profile:
         raise AppError(409, "seller_exists", "Seller profile already exists")
     store = body.get("store_name") or body.get("name") or u.full_name or u.email
@@ -130,7 +155,9 @@ def moderate_product(pid: int, body: ProductModerateIn, request: Request, user: 
     if body.status not in ("draft", "published", "moderation", "suspended"):
         raise AppError(422, "validation_error", "Invalid product status")
     p.status = body.status
-    audit(db, user.id, "admin.product_moderated", "product", p.id, {"status": body.status}, client_ip(request))
+    if body.is_featured is not None:
+        p.is_featured = body.is_featured
+    audit(db, user.id, "admin.product_moderated", "product", p.id, {"status": body.status, "is_featured": p.is_featured}, client_ip(request))
     db.commit()
     p2 = db.scalar(select(Product).options(selectinload(Product.variants), selectinload(Product.media), selectinload(Product.seller)).where(Product.id == p.id))
     return product_out(p2, db)
@@ -149,6 +176,8 @@ def admin_categories(user: User = Depends(admin_dep), db: Session = Depends(get_
 
 @router.post("/api/v1/admin/categories", status_code=201)
 def create_category(body: CategoryIn, user: User = Depends(admin_dep), db: Session = Depends(get_db)):
+    if not body.slug or body.names is None:
+        raise AppError(422, "validation_error", "slug and names are required")
     if db.scalar(select(Category).where(Category.slug == body.slug)):
         raise AppError(409, "slug_taken", "Category slug exists")
     c = Category(**body.model_dump()); db.add(c); db.commit(); db.refresh(c)
@@ -156,18 +185,20 @@ def create_category(body: CategoryIn, user: User = Depends(admin_dep), db: Sessi
 
 
 @router.put("/api/v1/admin/categories/{cid}")
-def update_category(cid: int, body: CategoryIn, user: User = Depends(admin_dep), db: Session = Depends(get_db)):
+@router.patch("/api/v1/admin/categories/{cid}")
+def update_category(cid: int, body: CategoryIn, request: Request, user: User = Depends(admin_dep), db: Session = Depends(get_db)):
     c = db.get(Category, cid)
     if not c:
         raise AppError(404, "category_not_found", "Category not found")
-    for k, v in body.model_dump().items():
+    partial = request.method == "PATCH"
+    d = body.model_dump(exclude_unset=partial)
+    if not partial and (not d.get("slug") or d.get("names") is None):
+        raise AppError(422, "validation_error", "slug and names are required for PUT")
+    if d.get("slug") and d["slug"] != c.slug and db.scalar(select(Category).where(Category.slug == d["slug"], Category.id != c.id)):
+        raise AppError(409, "slug_taken", "Category slug exists")
+    for k, v in d.items():
         setattr(c, k, v)
     db.commit(); db.refresh(c); return cat_out(c)
-
-
-@router.patch("/api/v1/admin/categories/{cid}")
-def patch_category(cid: int, body: CategoryIn, user: User = Depends(admin_dep), db: Session = Depends(get_db)):
-    return update_category(cid, body, user, db)
 
 
 @router.delete("/api/v1/admin/categories/{cid}")
@@ -175,12 +206,69 @@ def delete_category(cid: int, user: User = Depends(admin_dep), db: Session = Dep
     c = db.get(Category, cid)
     if not c:
         raise AppError(404, "category_not_found", "Category not found")
+    products_n = db.scalar(select(func.count()).select_from(select(Product).where(Product.category_id == c.id).subquery())) or 0
+    children_n = db.scalar(select(func.count()).select_from(select(Category).where(Category.parent_id == c.id).subquery())) or 0
+    if products_n or children_n:
+        raise AppError(409, "category_in_use", "Category has products or subcategories and cannot be deleted", {"products": int(products_n), "children": int(children_n)})
     db.delete(c); db.commit(); return {"ok": True}
+
+
+# Brands CRUD (admin)
+def brand_out(b):
+    return {"id": b.id, "name": b.name, "slug": b.slug, "logo_url": b.logo_url, "is_active": bool(b.is_active)}
+
+
+@router.get("/api/v1/admin/brands")
+def admin_brands_list(user: User = Depends(admin_dep), db: Session = Depends(get_db), page: int = Query(default=1), limit: int = Query(default=20)):
+    from app.schemas import BrandIn as _BI  # noqa: F401 (kept for parity)
+    page, limit = paginate_params(page, limit)
+    q = select(Brand)
+    total = db.scalar(select(func.count()).select_from(q.subquery())) or 0
+    rows = db.scalars(q.order_by(Brand.name).offset((page - 1) * limit).limit(limit)).all()
+    return paged([brand_out(b) for b in rows], total, page, limit)
+
+
+@router.post("/api/v1/admin/brands", status_code=201)
+def create_brand(body: BrandIn, request: Request, user: User = Depends(admin_dep), db: Session = Depends(get_db)):
+    if db.scalar(select(Brand).where(Brand.slug == body.slug)):
+        raise AppError(409, "slug_taken", "Brand slug exists")
+    b = Brand(**body.model_dump()); db.add(b); db.flush()
+    audit(db, user.id, "admin.brand_created", "brand", b.id, {"slug": b.slug}, client_ip(request))
+    db.commit(); db.refresh(b)
+    return brand_out(b)
+
+
+@router.patch("/api/v1/admin/brands/{bid}")
+@router.put("/api/v1/admin/brands/{bid}")
+def update_brand(bid: int, body: BrandPatchIn, request: Request, user: User = Depends(admin_dep), db: Session = Depends(get_db)):
+    b = db.get(Brand, bid)
+    if not b:
+        raise AppError(404, "brand_not_found", "Brand not found")
+    d = body.model_dump(exclude_unset=True)
+    if d.get("slug") and d["slug"] != b.slug and db.scalar(select(Brand).where(Brand.slug == d["slug"], Brand.id != b.id)):
+        raise AppError(409, "slug_taken", "Brand slug exists")
+    for k, v in d.items():
+        setattr(b, k, v)
+    audit(db, user.id, "admin.brand_updated", "brand", b.id, d, client_ip(request))
+    db.commit(); db.refresh(b)
+    return brand_out(b)
+
+
+@router.delete("/api/v1/admin/brands/{bid}")
+def delete_brand(bid: int, request: Request, user: User = Depends(admin_dep), db: Session = Depends(get_db)):
+    b = db.get(Brand, bid)
+    if not b:
+        raise AppError(404, "brand_not_found", "Brand not found")
+    products_n = db.scalar(select(func.count()).select_from(select(Product).where(Product.brand_id == b.id).subquery())) or 0
+    if products_n:
+        raise AppError(409, "brand_in_use", "Brand has products and cannot be deleted", {"products": int(products_n)})
+    audit(db, user.id, "admin.brand_deleted", "brand", b.id, {"slug": b.slug}, client_ip(request))
+    db.delete(b); db.commit(); return {"ok": True}
 
 
 # Banners
 def banner_out(b):
-    return {"id": b.id, "title": b.title, "image_url": b.image_url, "link_url": b.link_url, "sort_order": b.sort_order, "is_active": bool(b.is_active)}
+    return {"id": b.id, "title": b.title, "image_url": b.image_url, "link_url": b.link_url, "sort_order": b.sort_order, "is_active": bool(b.is_active), "starts_at": b.starts_at.isoformat() if b.starts_at else None, "ends_at": b.ends_at.isoformat() if b.ends_at else None}
 
 
 @router.get("/api/v1/admin/banners")
@@ -191,18 +279,25 @@ def admin_banners(user: User = Depends(admin_dep), db: Session = Depends(get_db)
 
 @router.post("/api/v1/admin/banners", status_code=201)
 def create_banner(body: BannerIn, user: User = Depends(admin_dep), db: Session = Depends(get_db)):
+    if not body.image_url:
+        raise AppError(422, "validation_error", "image_url is required")
     d = body.model_dump(); d["starts_at"] = parse_dt(d.get("starts_at")); d["ends_at"] = parse_dt(d.get("ends_at"))
     b = Banner(**d); db.add(b); db.commit(); db.refresh(b); return banner_out(b)
 
 
 @router.put("/api/v1/admin/banners/{bid}")
 @router.patch("/api/v1/admin/banners/{bid}")
-def update_banner(bid: int, body: BannerIn, user: User = Depends(admin_dep), db: Session = Depends(get_db)):
+def update_banner(bid: int, body: BannerIn, request: Request, user: User = Depends(admin_dep), db: Session = Depends(get_db)):
     b = db.get(Banner, bid)
     if not b:
         raise AppError(404, "banner_not_found", "Banner not found")
-    d = body.model_dump(); d["starts_at"] = parse_dt(d.get("starts_at")); d["ends_at"] = parse_dt(d.get("ends_at"))
+    partial = request.method == "PATCH"
+    d = body.model_dump(exclude_unset=partial)
+    if not partial and not d.get("image_url"):
+        raise AppError(422, "validation_error", "image_url is required for PUT")
     for k, v in d.items():
+        if k in ("starts_at", "ends_at"):
+            v = parse_dt(v)
         setattr(b, k, v)
     db.commit(); db.refresh(b); return banner_out(b)
 
@@ -228,6 +323,8 @@ def admin_collections(user: User = Depends(admin_dep), db: Session = Depends(get
 
 @router.post("/api/v1/admin/collections", status_code=201)
 def create_collection(body: CollectionIn, user: User = Depends(admin_dep), db: Session = Depends(get_db)):
+    if not body.slug or body.title is None:
+        raise AppError(422, "validation_error", "slug and title are required")
     if db.scalar(select(Collection).where(Collection.slug == body.slug)):
         raise AppError(409, "slug_taken", "Collection slug exists")
     d = body.model_dump(); pids = d.pop("product_ids")
@@ -239,18 +336,25 @@ def create_collection(body: CollectionIn, user: User = Depends(admin_dep), db: S
 
 @router.put("/api/v1/admin/collections/{cid}")
 @router.patch("/api/v1/admin/collections/{cid}")
-def update_collection(cid: int, body: CollectionIn, user: User = Depends(admin_dep), db: Session = Depends(get_db)):
+def update_collection(cid: int, body: CollectionIn, request: Request, user: User = Depends(admin_dep), db: Session = Depends(get_db)):
     c = db.get(Collection, cid)
     if not c:
         raise AppError(404, "collection_not_found", "Collection not found")
-    d = body.model_dump(); pids = d.pop("product_ids")
+    partial = request.method == "PATCH"
+    d = body.model_dump(exclude_unset=partial)
+    if not partial and (not d.get("slug") or d.get("title") is None):
+        raise AppError(422, "validation_error", "slug and title are required for PUT")
+    pids = d.pop("product_ids", None)
+    if d.get("slug") and d["slug"] != c.slug and db.scalar(select(Collection).where(Collection.slug == d["slug"], Collection.id != c.id)):
+        raise AppError(409, "slug_taken", "Collection slug exists")
     for k, v in d.items():
         setattr(c, k, v)
-    for old in list(c.items):
-        db.delete(old)
-    db.flush()
-    for idx, pid in enumerate(pids):
-        db.add(CollectionItem(collection_id=c.id, product_id=pid, sort_order=idx))
+    if pids is not None:
+        for old in list(c.items):
+            db.delete(old)
+        db.flush()
+        for idx, pid in enumerate(pids):
+            db.add(CollectionItem(collection_id=c.id, product_id=pid, sort_order=idx))
     db.commit(); db.refresh(c); return coll_out(c)
 
 
@@ -264,7 +368,7 @@ def delete_collection(cid: int, user: User = Depends(admin_dep), db: Session = D
 
 # Promotions / coupons
 def promo_out(c):
-    return {"id": c.id, "kind": c.kind, "code": c.code, "title": c.title, "discount_type": c.discount_type, "discount_amount_minor": c.discount_amount_minor, "discount_bps": c.discount_bps, "max_discount_minor": c.max_discount_minor, "min_order_minor": c.min_order_minor, "seller_id": c.seller_id, "max_uses": c.max_uses, "used_count": c.used_count, "is_active": bool(c.is_active), "starts_at": c.starts_at.isoformat() if c.starts_at else None, "ends_at": c.ends_at.isoformat() if c.ends_at else None}
+    return {"id": c.id, "kind": c.kind, "code": c.code, "title": c.title, "discount_type": c.discount_type, "discount_amount_minor": c.discount_amount_minor, "discount_bps": c.discount_bps, "max_discount_minor": c.max_discount_minor, "min_order_minor": c.min_order_minor, "seller_id": c.seller_id, "first_order_only": bool(getattr(c, "first_order_only", False)), "max_uses": c.max_uses, "used_count": c.used_count, "is_active": bool(c.is_active), "starts_at": c.starts_at.isoformat() if c.starts_at else None, "ends_at": c.ends_at.isoformat() if c.ends_at else None}
 
 
 @router.get("/api/v1/admin/promotions")
@@ -276,6 +380,10 @@ def admin_promotions(user: User = Depends(admin_dep), db: Session = Depends(get_
 @router.post("/api/v1/admin/promotions", status_code=201)
 def create_promotion(body: PromotionIn, user: User = Depends(admin_dep), db: Session = Depends(get_db)):
     d = body.model_dump()
+    if body.kind == "free_shipping":
+        d.setdefault("discount_type", "percent")
+    if not d.get("discount_type"):
+        raise AppError(422, "validation_error", "discount_type is required")
     if d.get("code"):
         d["code"] = d["code"].strip().upper()
         if db.scalar(select(Coupon).where(Coupon.code == d["code"])):
@@ -286,15 +394,23 @@ def create_promotion(body: PromotionIn, user: User = Depends(admin_dep), db: Ses
 
 @router.put("/api/v1/admin/promotions/{pid}")
 @router.patch("/api/v1/admin/promotions/{pid}")
-def update_promotion(pid: int, body: PromotionIn, user: User = Depends(admin_dep), db: Session = Depends(get_db)):
+def update_promotion(pid: int, body: PromotionIn, request: Request, user: User = Depends(admin_dep), db: Session = Depends(get_db)):
     c = db.get(Coupon, pid)
     if not c:
         raise AppError(404, "promotion_not_found", "Promotion not found")
-    d = body.model_dump()
+    partial = request.method == "PATCH"
+    d = body.model_dump(exclude_unset=partial)
+    if not partial and not d.get("discount_type"):
+        raise AppError(422, "validation_error", "discount_type is required for PUT")
     if d.get("code"):
         d["code"] = d["code"].strip().upper()
-    d["starts_at"] = parse_dt(d.get("starts_at")); d["ends_at"] = parse_dt(d.get("ends_at"))
+        if d["code"] != (c.code or "") and db.scalar(select(Coupon).where(Coupon.code == d["code"], Coupon.id != c.id)):
+            raise AppError(409, "code_taken", "Coupon code exists")
     for k, v in d.items():
+        if k in ("starts_at", "ends_at"):
+            v = parse_dt(v)
+        if k == "discount_type" and v is None:
+            continue
         setattr(c, k, v)
     db.commit(); db.refresh(c); return promo_out(c)
 
@@ -335,12 +451,17 @@ def admin_orders(user: User = Depends(admin_dep), db: Session = Depends(get_db),
 # --- Admin order actions: status patch + refunds (web admin orders page) ---
 
 def _refund_method(order: Order) -> str:
-    return "sandbox" if order.payment_method == "sandbox" else "cod_reversal"
+    if order.payment_method == "sandbox":
+        return "sandbox"
+    if order.payment_method == "card":
+        return "card"
+    return "cod_reversal"
 
 
 def refund_out(db, r: Refund):
+    from app.services import refunded_so_far as _done
     order = db.get(Order, r.order_id) if r.order_id else None
-    already = db.scalar(select(func.coalesce(func.sum(Refund.amount_minor), 0)).where(Refund.order_id == r.order_id)) or 0
+    already = _done(db, r.order_id) if r.order_id else 0
     return {
         "id": r.id, "order_id": r.order_id, "payment_id": r.payment_id,
         "amount_minor": r.amount_minor, "reason": r.reason, "status": r.status,
@@ -357,38 +478,10 @@ def refund_out(db, r: Refund):
     }
 
 
-def _refunded_so_far(db, order_id) -> int:
-    return int(db.scalar(select(func.coalesce(func.sum(Refund.amount_minor), 0)).where(Refund.order_id == order_id)) or 0)
-
-
 def _create_admin_refund(db, order: Order, amount_minor, reason, actor, request):
-    already = _refunded_so_far(db, order.id)
-    remaining = order.total_minor - already
-    if remaining <= 0:
-        raise AppError(409, "already_refunded", "Order has already been fully refunded", {"total_minor": order.total_minor, "refunded_total_minor": already})
-    if amount_minor is None:
-        amount = remaining
-    else:
-        if not isinstance(amount_minor, int) or isinstance(amount_minor, bool):
-            raise AppError(422, "validation_error", "amount_minor must be an integer (minor units)")
-        amount = amount_minor
-    if amount <= 0:
-        raise AppError(422, "validation_error", "amount_minor must be greater than zero")
-    if amount > remaining:
-        raise AppError(400, "refund_exceeds_total", "Refund exceeds remaining order total", {"total_minor": order.total_minor, "refunded_total_minor": already, "remaining_minor": remaining, "requested_minor": amount})
-    pay = db.scalar(select(Payment).where(Payment.order_id == order.id))
-    method = _refund_method(order)
-    refund = Refund(
-        order_id=order.id, payment_id=pay.id if pay else None, amount_minor=amount,
-        reason=reason or "Refund issued from administration dashboard",
-        status="completed" if method == "sandbox" else "pending",
-    )
-    db.add(refund); db.flush()
-    if already + amount >= order.total_minor:
-        order.payment_status = "refunded"
-        if pay:
-            pay.status = "refunded"
-    audit(db, actor.id, "admin.refund_created", "order", order.id, {"refund_id": refund.id, "amount_minor": amount, "method": method, "reason": refund.reason}, client_ip(request))
+    """Delegate to the shared lifecycle refund service (row-locked), then commit."""
+    from app.lifecycle import create_refund
+    refund = create_refund(db, order, amount_minor=amount_minor, reason=reason or "Refund issued from administration dashboard", actor_id=actor.id, ip=client_ip(request), lock=True, audit_action="admin.refund_created")
     db.commit(); db.refresh(refund)
     return refund_out(db, refund)
 
@@ -413,19 +506,8 @@ def admin_patch_order_status(order_id: int, body: dict, request: Request, user: 
     if target == "cancelled":
         do_cancel(db, order, user)
     elif target == "returned":
-        validate_transition(order.status, "returned")
-        order.status = "returned"
-        if order.payment_status == "paid_sandbox":
-            remaining = order.total_minor - _refunded_so_far(db, order.id)
-            pay = db.scalar(select(Payment).where(Payment.order_id == order.id))
-            if remaining > 0:
-                db.add(Refund(order_id=order.id, payment_id=pay.id if pay else None, amount_minor=remaining, reason="admin_marked_returned", status="completed"))
-            order.payment_status = "refunded"
-            if pay:
-                pay.status = "refunded"
-        if order.shipment:
-            order.shipment.status = "returned"
-            db.add(ShipmentEvent(shipment_id=order.shipment.id, status="returned", note="Marked returned by admin"))
+        from app.lifecycle import mark_returned
+        mark_returned(db, order, actor_id=user.id, ip=client_ip(request), reason="admin_marked_returned")
     else:
         validate_transition(order.status, target)
         order.status = target
@@ -436,6 +518,8 @@ def admin_patch_order_status(order_id: int, body: dict, request: Request, user: 
                 order.shipment.carrier = body["carrier"]
             order.shipment.status = target
             db.add(ShipmentEvent(shipment_id=order.shipment.id, status=target, note="Updated by admin"))
+        from app.lifecycle import notify_order_parties
+        notify_order_parties(db, order, "Order status updated", f"Order {order.order_number} is now {target}.", ntype="order")
     audit(db, user.id, "admin.order_status", "order", order.id, {"status": target, "requested": raw}, client_ip(request))
     db.commit(); db.refresh(order)
     return order_out(db, order)
@@ -473,17 +557,81 @@ def admin_list_refunds(user: User = Depends(admin_dep), db: Session = Depends(ge
     return paged([refund_out(db, r) for r in rows], total, page, limit)
 
 
+# --- Admin returns moderation ----------------------------------------------
+
+def return_out(db, rr):
+    order = db.get(Order, rr.order_id) if rr.order_id else None
+    buyer = db.get(User, rr.user_id) if rr.user_id else None
+    return {
+        "id": rr.id, "order_id": rr.order_id, "user_id": rr.user_id,
+        "reason": rr.reason, "status": rr.status,
+        "created_at": rr.created_at.isoformat() if rr.created_at else None,
+        "order_number": order.order_number if order else None,
+        "order_status": order.status if order else None,
+        "payment_status": order.payment_status if order else None,
+        "total_minor": order.total_minor if order else None,
+        "customer_name": buyer.full_name if buyer else None, "customer_email": buyer.email if buyer else None,
+    }
+
+
+@router.get("/api/v1/admin/returns")
+def admin_returns(user: User = Depends(admin_dep), db: Session = Depends(get_db), status: str = Query(default=None), page: int = Query(default=1), limit: int = Query(default=20)):
+    from app.models import ReturnRequest
+    page, limit = paginate_params(page, limit)
+    q = select(ReturnRequest)
+    if status:
+        q = q.where(ReturnRequest.status == status)
+    total = db.scalar(select(func.count()).select_from(q.subquery())) or 0
+    rows = db.scalars(q.order_by(ReturnRequest.created_at.desc()).offset((page - 1) * limit).limit(limit)).all()
+    return paged([return_out(db, r) for r in rows], total, page, limit)
+
+
+@router.post("/api/v1/admin/returns/{return_id}/approve")
+def approve_return(return_id: int, request: Request, user: User = Depends(admin_dep), db: Session = Depends(get_db)):
+    from app.models import ReturnRequest
+    from app.lifecycle import mark_returned
+    rr = db.get(ReturnRequest, return_id)
+    if not rr:
+        raise AppError(404, "return_not_found", "Return request not found")
+    if rr.status != "pending":
+        raise AppError(409, "return_not_pending", "Return request has already been decided")
+    order = db.get(Order, rr.order_id)
+    if not order:
+        raise AppError(404, "order_not_found", "Order not found")
+    mark_returned(db, order, actor_id=user.id, ip=client_ip(request), reason=rr.reason or "return_approved")
+    rr.status = "approved"
+    audit(db, user.id, "admin.return_approved", "return_request", rr.id, {"order_id": order.id}, client_ip(request))
+    db.commit(); db.refresh(rr)
+    return return_out(db, rr)
+
+
+@router.post("/api/v1/admin/returns/{return_id}/reject")
+def reject_return(return_id: int, request: Request, user: User = Depends(admin_dep), db: Session = Depends(get_db)):
+    from app.models import ReturnRequest
+    rr = db.get(ReturnRequest, return_id)
+    if not rr:
+        raise AppError(404, "return_not_found", "Return request not found")
+    if rr.status != "pending":
+        raise AppError(409, "return_not_pending", "Return request has already been decided")
+    rr.status = "rejected"
+    audit(db, user.id, "admin.return_rejected", "return_request", rr.id, {"order_id": rr.order_id}, client_ip(request))
+    db.commit(); db.refresh(rr)
+    return return_out(db, rr)
+
+
 @router.get("/api/v1/admin/analytics/summary")
 def admin_analytics(user: User = Depends(admin_dep), db: Session = Depends(get_db)):
-    orders = db.scalars(select(Order)).all()
-    revenue = sum(o.total_minor for o in orders if o.status not in ("cancelled",))
+    from app.services import gross_orders_filter
+    # gross = paid-like totals BEFORE refunds (incl. COD once delivered); net = gross - completed refunds on gross orders
+    gross_total = db.scalar(select(func.coalesce(func.sum(Order.total_minor), 0)).where(gross_orders_filter())) or 0
+    refunds_done = db.scalar(select(func.coalesce(func.sum(Refund.amount_minor), 0)).join(Order, Order.id == Refund.order_id).where(Refund.status == "completed", gross_orders_filter())) or 0
+    revenue = int(gross_total) - int(refunds_done)
     users = db.scalar(select(func.count()).select_from(select(User).subquery())) or 0
     sellers = db.scalar(select(func.count()).select_from(select(SellerProfile).subquery())) or 0
     products = db.scalar(select(func.count()).select_from(select(Product).subquery())) or 0
-    by_status = {}
-    for o in orders:
-        by_status[o.status] = by_status.get(o.status, 0) + 1
-    return {"users_count": users, "sellers_count": sellers, "products_count": products, "orders_count": len(orders), "revenue_minor": revenue, "gross_minor": revenue, "currency": "DZD", "by_status": by_status}
+    orders_count = db.scalar(select(func.count()).select_from(select(Order).subquery())) or 0
+    by_status = {s: c for s, c in db.execute(select(Order.status, func.count()).group_by(Order.status)).all()}
+    return {"users_count": users, "sellers_count": sellers, "products_count": products, "orders_count": orders_count, "revenue_minor": revenue, "gross_minor": int(gross_total), "refunded_minor": int(refunds_done), "currency": "DZD", "by_status": by_status}
 
 
 # --- Admin review moderation (web: approve/hide/delete) ---------------------
@@ -495,12 +643,12 @@ def admin_reviews(user: User = Depends(admin_dep), db: Session = Depends(get_db)
     q = select(Review)
     if status:
         if status == "visible":
-            q = q.where(Review.status != "hidden")
+            q = q.where(Review.status == "approved")
         else:
             q = q.where(Review.status == status)
     total = db.scalar(select(func.count()).select_from(q.subquery())) or 0
     rows = db.scalars(q.order_by(Review.created_at.desc()).offset((page - 1) * limit).limit(limit)).all()
-    return paged([review_out(r, db) for r in rows], total, page, limit)
+    return paged([review_out(r, db, mode="admin") for r in rows], total, page, limit)
 
 
 def _moderate_review(db, review_id, target_status, actor, request):
@@ -511,7 +659,7 @@ def _moderate_review(db, review_id, target_status, actor, request):
     apply_review_status(db, r, target_status)
     audit(db, actor.id, "admin.review_moderated", "review", r.id, {"status": target_status}, client_ip(request))
     db.commit(); db.refresh(r)
-    return review_out(r, db)
+    return review_out(r, db, mode="admin")
 
 
 @router.post("/api/v1/admin/reviews/{review_id}/approve")
@@ -646,13 +794,13 @@ def _apply_zone(z: DeliveryZone, body: dict, creating=False):
 
 
 def _resolve_zone(db, id_or_code: str) -> DeliveryZone:
+    """Resolve by numeric id first (web AdminCrud uses ids), else wilaya_code."""
     s = str(id_or_code).strip()
-    if s.isdigit() and len(s) <= 2:
-        z = db.scalar(select(DeliveryZone).where(DeliveryZone.wilaya_code == s.zfill(2)))
-        if z:
-            return z
     if s.isdigit():
         z = db.get(DeliveryZone, int(s))
+        if z:
+            return z
+        z = db.scalar(select(DeliveryZone).where(DeliveryZone.wilaya_code == s.zfill(2)))
         if z:
             return z
     z = db.scalar(select(DeliveryZone).where(DeliveryZone.wilaya_code == s))

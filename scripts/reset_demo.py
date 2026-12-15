@@ -3,9 +3,13 @@
 
 Safety rules (all enforced, no override flag for production):
   * Requires the explicit flag --confirm-dev-reset.
-  * Refuses when APP_ENV is production/prod.
+  * Resolved app_env (env or backend app.config settings) must not be
+    production/prod.
+  * DATABASE_URL must be resolvable and its host must be loopback
+    (localhost/127.0.0.1/::1) unless ALLOW_REMOTE_SEED=1 is explicitly set.
   * Refuses when DATABASE_URL looks like production (contains 'prod'/'production'
-    and does not point at localhost/127.0.0.1).
+    and does not point at localhost/127.0.0.1) — this heuristic wins even
+    over ALLOW_REMOTE_SEED=1.
 Deletes only rows belonging to the demo seed (catalog slugs/SKUs, demo
 emails, demo order numbers, demo coupons/banners/collections, all seeded
 delivery zones). Never drops tables.
@@ -20,6 +24,7 @@ import json
 import os
 import sys
 from pathlib import Path
+from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parents[1]
 API_DIR = ROOT / "services" / "api"
@@ -34,11 +39,46 @@ DEMO_EMAILS = ["customer@vorio.dz", "customer2@vorio.dz", "customer3@vorio.dz", 
                "super_admin@vorio.dz"]
 
 
+LOOPBACK_HOSTS = {"localhost", "127.0.0.1", "::1"}
+
+
 def looks_production(url: str) -> bool:
     u = url.lower()
     if ("prod" in u) and ("127.0.0.1" not in u and "localhost" not in u):
         return True
     return False
+
+
+def reset_guard_error(settings) -> str | None:
+    """Return a refusal reason, or None when the reset is allowed (C-4).
+
+    Effective config resolves env-first (APP_ENV/DATABASE_URL), then the
+    backend settings object (app.config.get_settings()). ALL must hold:
+    app_env not production/prod; DATABASE_URL present and not
+    production-looking; host loopback unless ALLOW_REMOTE_SEED=1.
+    """
+    env_app = os.environ.get("APP_ENV", "").strip()
+    env_url = os.environ.get("DATABASE_URL", "").strip()
+    app_env = (env_app or getattr(settings, "app_env", "") or "").strip().lower()
+    url = env_url or (getattr(settings, "database_url", "") or "").strip()
+    problems = []
+    if app_env in ("production", "prod"):
+        problems.append(f"resolved APP_ENV={app_env!r} indicates production")
+    if not url:
+        problems.append("DATABASE_URL is not resolvable (env DATABASE_URL unset and "
+                        "backend settings unavailable)")
+    else:
+        if looks_production(url):
+            problems.append("DATABASE_URL looks like production (contains 'prod' hint on a non-loopback host)")
+        try:
+            host = (urlparse(url).hostname or "").lower()
+        except Exception:
+            host = ""
+        if host not in LOOPBACK_HOSTS and os.environ.get("ALLOW_REMOTE_SEED") != "1":
+            problems.append(f"DATABASE_URL host {host or '(unparseable)'!r} is not loopback "
+                            "(localhost/127.0.0.1/::1); refusing to reset demo data on a networked DB — "
+                            "set ALLOW_REMOTE_SEED=1 only for an intentional exception")
+    return "; ".join(problems) if problems else None
 
 
 def main(argv=None) -> int:
@@ -47,11 +87,6 @@ def main(argv=None) -> int:
                     help="required acknowledgement that this is a DEV reset")
     ap.add_argument("--dry-run", action="store_true", help="print what would be deleted, delete nothing")
     args = ap.parse_args(argv)
-
-    app_env = os.environ.get("APP_ENV", "").lower()
-    if app_env in ("production", "prod"):
-        print("REFUSING dev reset: APP_ENV indicates production.", file=sys.stderr)
-        return 2
 
     try:
         from sqlalchemy import delete, select
@@ -63,9 +98,9 @@ def main(argv=None) -> int:
         return 2
 
     settings = get_settings()
-    url = getattr(settings, "database_url", "") or os.environ.get("DATABASE_URL", "")
-    if looks_production(url) or os.environ.get("APP_ENV", "").lower() in ("production", "prod"):
-        print("REFUSING dev reset: DATABASE_URL looks like production.", file=sys.stderr)
+    guard_error = reset_guard_error(settings)
+    if guard_error:
+        print(f"REFUSING dev reset: {guard_error}.", file=sys.stderr)
         return 2
 
     catalog = json.loads((DATA_DIR / "catalog.json").read_text(encoding="utf-8"))

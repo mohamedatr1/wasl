@@ -40,9 +40,9 @@ localised in English, French and Arabic, with delivery to all 58 wilayas.
   pickup); COD by default.
 - Coupons: percent (with bps + cap) and fixed, min-order thresholds,
   usage limits, validity windows, optional seller scoping.
-  *Demo: WELCOME10, FREESHIP, SUMMER15 — with semantic caveats recorded
-  in `docs/Known_LIMITATIONS.md` (the backend coupon model has no
-  free-shipping or first-order-only types).*
+  *Demo: WELCOME10 (first-order-only, enforced), FREESHIP (true
+  free-shipping kind), SUMMER15 (2026-06-01→2026-08-31) — migration 0003,
+  verified in DB; see `docs/Known_LIMITATIONS.md`.*
 - Orders: `pending_payment → confirmed → processing → shipped →
   delivered`, plus `cancelled`/`returned`; shipments with carrier,
   tracking code and status events; returns workflow.

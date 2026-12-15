@@ -61,26 +61,70 @@ export function localizedAll(row: AnyRecord, base: string): Record<"en" | "fr" |
   return out;
 }
 
-/** *_minor integer -> "1 234,56 DA" style string. */
+/**
+ * *_minor integer -> dinar string, e.g. "81 300 DA" (whole dinars) or
+ * "1 234,50 DA" when centimes are present. Single formatter for the whole
+ * dashboard — never hand-format money in pages.
+ */
 export function formatMoneyMinor(minor: number | undefined | null): string {
   if (minor === undefined || minor === null || !Number.isFinite(minor)) return "—";
   const major = minor / 100;
+  const whole = Number.isInteger(major);
   try {
     return new Intl.NumberFormat("fr-DZ", {
       style: "currency",
       currency: "DZD",
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
+      minimumFractionDigits: whole ? 0 : 2,
+      maximumFractionDigits: whole ? 0 : 2,
     }).format(major);
   } catch {
-    return `${major.toFixed(2)} DA`;
+    return whole ? `${major} DA` : `${major.toFixed(2).replace(".", ",")} DA`;
+  }
+}
+
+/** DA amount (major units) -> grouped input display, e.g. "81 300" / "1 234,5". */
+export function groupDaInput(value: string): string {
+  const cleaned = value.replace(/[\s\u202f\u00a0]/g, "").replace(",", ".");
+  if (cleaned === "" || cleaned === "-" || cleaned === ".") return value.trim();
+  const n = Number(cleaned);
+  if (!Number.isFinite(n)) return value;
+  const decimals = cleaned.includes(".") ? cleaned.split(".")[1].length : 0;
+  try {
+    return new Intl.NumberFormat("fr-DZ", {
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: Math.max(decimals, 2),
+    }).format(n);
+  } catch {
+    return value;
   }
 }
 
 export function daToMinor(da: string | number): number {
-  const n = typeof da === "string" ? Number(da.replace(",", ".")) : da;
+  const n =
+    typeof da === "string"
+      ? Number(da.replace(/[\s\u202f\u00a0]/g, "").replace(",", "."))
+      : da;
   if (!Number.isFinite(n)) return 0;
   return Math.round(n * 100);
+}
+
+/** Origin serving relative media paths (e.g. /assets/...), derived from the API base URL. */
+export function apiOrigin(): string {
+  const base = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000/api/v1";
+  try {
+    return new URL(base).origin;
+  } catch {
+    return "http://localhost:8000";
+  }
+}
+
+/** Absolutize a possibly-relative media URL against the API origin. */
+export function absMediaUrl(url: string | null | undefined): string {
+  if (!url) return "";
+  const u = url.trim();
+  if (u === "" || /^(https?:|data:|blob:)/i.test(u)) return u;
+  if (u.startsWith("//")) return `https:${u}`;
+  return `${apiOrigin()}${u.startsWith("/") ? "" : "/"}${u}`;
 }
 
 export function minorToDaString(minor: number | undefined): string {
@@ -92,7 +136,15 @@ export function formatDate(value: unknown): string {
   if (typeof value !== "string" || !value) return "—";
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return value;
-  return new Intl.DateTimeFormat("fr-DZ", { dateStyle: "medium", timeStyle: "short" }).format(d);
+  // Explicit 24h clock — locale "short" time renders AM markers in some ICU builds.
+  return new Intl.DateTimeFormat("fr-DZ", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(d);
 }
 
 export function prettifyKey(key: string): string {

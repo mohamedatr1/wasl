@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Release/default config: cleartext HTTP is never permitted.
+     Debug builds override this via src/debug (see AndroidManifest there). -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+</network-security-config>

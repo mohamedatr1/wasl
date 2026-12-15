@@ -26,7 +26,7 @@ export default function AdminCategoriesPage() {
   return (
     <AdminCrud
       title="Categories"
-      description="Marketplace taxonomy shown in storefront navigation, in English, French and Arabic."
+      description="Categories shoppers browse on the storefront, in English, French and Arabic."
       endpoint="/admin/categories"
       fields={fields}
       columns={columns}

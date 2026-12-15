@@ -6,6 +6,7 @@ import { api, firstSuccess, toPage, ApiError } from "@/lib/api";
 import {
   asRecord,
   daToMinor,
+  groupDaInput,
   idOf,
   localizedAll,
   minorToDaString,
@@ -14,16 +15,26 @@ import {
   type AnyRecord,
 } from "@/lib/format";
 import { useAsync } from "@/lib/hooks";
-import { Card, ErrorBanner, Spinner, btnGhost, btnPrimary, btnSmall, inputCls, labelCls } from "./ui";
+import { Card, ErrorBanner, MediaImg, Spinner, btnGhost, btnPrimary, btnSmall, inputCls, labelCls, selectCls } from "./ui";
 
 interface VariantRow {
+  /** Backend variant id for existing variants (patch matches by id). */
+  id?: string;
   sku: string;
   attributesText: string;
   priceDa: string;
   stock: string;
 }
 
-const STATUS_OPTIONS = ["draft", "pending_review", "published", "suspended", "archived"];
+/** Statuses accepted by the backend product schemas. */
+const STATUS_OPTIONS = ["draft", "published", "moderation", "suspended"];
+
+function normalizeProductStatus(raw: string): string {
+  if (STATUS_OPTIONS.includes(raw)) return raw;
+  if (raw === "pending_review") return "moderation";
+  if (raw === "archived") return "suspended";
+  return "draft";
+}
 
 function productImages(row: AnyRecord): string[] {
   const candidates: unknown[] = [row.images, row.media, row.image_urls, row.imageUrls];
@@ -66,12 +77,34 @@ function productVariants(row: AnyRecord): VariantRow[] {
         ? attrs
         : pickStr(rec, ["options_text", "attributes_text"]);
     return {
+      id: pickStr(rec, ["id"]) || undefined,
       sku: pickStr(rec, ["sku"]),
       attributesText,
       priceDa: minorToDaString(pickNum(rec, ["price_minor", "price"])),
       stock: String(pickNum(rec, ["stock_quantity", "stock", "inventory_quantity", "quantity"]) ?? 0),
     };
   });
+}
+
+/** Public catalog categories arrive as a tree (roots with children); flatten
+ *  so child categories (where most products sit) are selectable and preselect. */
+function flattenCategories(items: AnyRecord[]): { id: string; label: string }[] {
+  const out: { id: string; label: string }[] = [];
+  const walk = (list: AnyRecord[], parents: string[]) => {
+    for (const c of list) {
+      const id = idOf(c);
+      const names = isRecordLike(c.names) ? (c.names as AnyRecord) : {};
+      const own =
+        (typeof names.en === "string" && names.en) ||
+        pickStr(c, ["name_en", "name", "title_en", "title"]) ||
+        id;
+      if (id) out.push({ id, label: [...parents, own].join(" / ") });
+      const kids = Array.isArray(c.children) ? (c.children as AnyRecord[]) : [];
+      if (kids.length) walk(kids, [...parents, own]);
+    }
+  };
+  walk(items, []);
+  return out;
 }
 
 function parseAttributes(text: string): AnyRecord {
@@ -105,7 +138,7 @@ export function ProductForm({
     category_id: pickStr(row, ["category_id", "categoryId"]) || (isRecordLike(row.category) ? idOf(row.category) : ""),
     brand_id: pickStr(row, ["brand_id", "brandId"]) || (isRecordLike(row.brand) ? idOf(row.brand) : ""),
     sku: pickStr(row, ["sku"]),
-    status: pickStr(row, ["status", "publish_status"]) || "draft",
+    status: normalizeProductStatus(pickStr(row, ["status", "publish_status"])),
   });
   const [imageText, setImageText] = useState(productImages(row).join("\n"));
   const [variants, setVariants] = useState<VariantRow[]>(() =>
@@ -128,8 +161,21 @@ export function ProductForm({
         () => api.get<unknown>("/admin/brands"),
       ]).catch(() => null),
     ]);
+    const flatCats = cats ? flattenCategories(toPage<AnyRecord>(cats, 1, 100).items) : [];
+    // Guarantee the product's current category is always an option, even if
+    // the catalog page returned does not include it.
+    const currentCatId = pickStr(row, ["category_id", "categoryId"]) || (isRecordLike(row.category) ? idOf(row.category) : "");
+    if (currentCatId && !flatCats.some((c) => c.id === currentCatId)) {
+      const cat = isRecordLike(row.category) ? row.category : {};
+      const catNames = isRecordLike(cat.names) ? (cat.names as AnyRecord) : {};
+      const label =
+        (typeof catNames.en === "string" && (catNames.en as string)) ||
+        pickStr(cat, ["name_en", "name", "title_en", "title", "slug"]) ||
+        `Category ${currentCatId}`;
+      flatCats.unshift({ id: currentCatId, label });
+    }
     return {
-      categories: cats ? toPage<AnyRecord>(cats, 1, 100).items : [],
+      categories: flatCats,
       brands: brands ? toPage<AnyRecord>(brands, 1, 100).items : [],
     };
   }, []);
@@ -151,7 +197,7 @@ export function ProductForm({
     e.preventDefault();
     setError(null);
     if (!values.title_en.trim()) {
-      setError(new ApiError("English title is required (title_en).", { code: "validation_error" }));
+      setError(new ApiError("Give the product an English title.", { code: "validation_error" }));
       return;
     }
     const cleanVariants = variants.filter((v) => v.priceDa.trim() !== "" || v.sku.trim() !== "" || v.attributesText.trim() !== "");
@@ -160,6 +206,9 @@ export function ProductForm({
       return;
     }
     const media = imageUrls.map((url) => ({ url }));
+    // Backend requires a product SKU and a SKU per variant. Existing variants
+    // keep theirs; blanks are auto-generated as <productsku>-V<n>.
+    const productSku = values.sku.trim() || `PRD-${Date.now().toString(36).toUpperCase()}`;
     const payload: AnyRecord = {
       title: { en: values.title_en, fr: values.title_fr, ar: values.title_ar },
       title_en: values.title_en,
@@ -171,24 +220,34 @@ export function ProductForm({
       description_en: values.description_en,
       description_fr: values.description_fr,
       description_ar: values.description_ar,
-      sku: values.sku || undefined,
+      sku: productSku,
       status: values.status,
       publish_status: values.status,
       is_active: values.status === "published",
       images: media,
       media,
       image_urls: imageUrls,
-      variants: cleanVariants.map((v) => ({
-        ...(v.sku.trim() ? { sku: v.sku.trim() } : {}),
-        attributes: parseAttributes(v.attributesText),
-        price_minor: daToMinor(v.priceDa || "0"),
-        stock: Number(v.stock || 0),
-        stock_quantity: Number(v.stock || 0),
-        inventory_quantity: Number(v.stock || 0),
-      })),
+      variants: cleanVariants.map((v, i) => {
+        const vid = v.id ? Number(v.id) : NaN;
+        return {
+          // Existing variants MUST carry their id or the backend treats the
+          // row as a create and collides on SKU (409).
+          ...(Number.isFinite(vid) ? { id: vid } : {}),
+          sku: v.sku.trim() || `${productSku}-V${i + 1}`,
+          attributes: parseAttributes(v.attributesText),
+          price_minor: daToMinor(v.priceDa || "0"),
+          stock: Number(v.stock || 0),
+          stock_quantity: Number(v.stock || 0),
+          inventory_quantity: Number(v.stock || 0),
+        };
+      }),
     };
-    if (values.category_id) payload.category_id = values.category_id;
-    if (values.brand_id) payload.brand_id = values.brand_id;
+    const catNum = Number(values.category_id);
+    if (values.category_id && Number.isFinite(catNum)) payload.category_id = catNum;
+    else if (values.category_id) payload.category_id = values.category_id;
+    const brandNum = Number(values.brand_id);
+    if (values.brand_id && Number.isFinite(brandNum)) payload.brand_id = brandNum;
+    else if (values.brand_id) payload.brand_id = values.brand_id;
 
     setSaving(true);
     try {
@@ -217,12 +276,19 @@ export function ProductForm({
           <textarea
             id={key}
             rows={3}
+            dir={lang === "ar" ? "auto" : undefined}
+            value={values[key]}
+            onChange={(e) => set(key, e.target.value)}
+            className={`${inputCls} autogrow`}
+          />
+        ) : (
+          <input
+            id={key}
+            dir={lang === "ar" ? "auto" : undefined}
             value={values[key]}
             onChange={(e) => set(key, e.target.value)}
             className={inputCls}
           />
-        ) : (
-          <input id={key} value={values[key]} onChange={(e) => set(key, e.target.value)} className={inputCls} />
         )}
       </div>
     );
@@ -258,12 +324,12 @@ export function ProductForm({
                 id="category_id"
                 value={values.category_id}
                 onChange={(e) => set("category_id", e.target.value)}
-                className={inputCls}
+                className={selectCls}
               >
                 <option value="">Select a category…</option>
                 {catalog.data.categories.map((c) => (
-                  <option key={idOf(c)} value={idOf(c)}>
-                    {pickStr(c, ["name_en", "name", "title_en", "title"]) || idOf(c)}
+                  <option key={c.id} value={c.id}>
+                    {c.label}
                   </option>
                 ))}
               </select>
@@ -280,8 +346,8 @@ export function ProductForm({
               {catalog.loading
                 ? "Loading categories…"
                 : catalog.data?.categories.length
-                  ? "From the live catalog."
-                  : "Catalog lists were unavailable — enter the category ID directly."}
+                  ? "Categories shoppers browse on the storefront."
+                  : "Categories couldn't be loaded — enter the category ID directly."}
             </p>
           </div>
           <div>
@@ -293,7 +359,7 @@ export function ProductForm({
                 id="brand_id"
                 value={values.brand_id}
                 onChange={(e) => set("brand_id", e.target.value)}
-                className={inputCls}
+                className={selectCls}
               >
                 <option value="">Select a brand…</option>
                 {catalog.data.brands.map((b) => (
@@ -312,7 +378,7 @@ export function ProductForm({
               />
             )}
             <p className="mt-1 text-xs text-ink-soft">
-              {catalog.data?.brands.length ? "From the live catalog." : "Catalog lists were unavailable — enter the brand ID directly, or leave empty."}
+              {catalog.data?.brands.length ? "Brands shoppers recognize on the storefront." : "Brands couldn't be loaded — enter the brand ID directly, or leave empty."}
             </p>
           </div>
           <div>
@@ -325,7 +391,7 @@ export function ProductForm({
             <label htmlFor="status" className={labelCls}>
               Publish status
             </label>
-            <select id="status" value={values.status} onChange={(e) => set("status", e.target.value)} className={inputCls}>
+            <select id="status" value={values.status} onChange={(e) => set("status", e.target.value)} className={selectCls}>
               {STATUS_OPTIONS.map((s) => (
                 <option key={s} value={s}>
                   {s.replace(/_/g, " ")}
@@ -337,27 +403,31 @@ export function ProductForm({
       </Card>
 
       <Card className="p-5">
-        <h2 className="text-sm font-bold tracking-wide text-ink uppercase">Photos (media by URL)</h2>
+        <h2 className="text-sm font-bold tracking-wide text-ink uppercase">Photos</h2>
         <p className="mt-1 mb-3 text-sm text-ink-soft">
-          Paste one image URL per line. The API has no binary upload endpoint in this contract, so photos are
-          attached by URL — use permanent, publicly reachable image links.
+          Paste one image link per line. Use permanent, publicly reachable image links — previews appear below.
         </p>
         <label htmlFor="images" className={labelCls}>
-          Image URLs
+          Image links
         </label>
         <textarea
           id="images"
           rows={4}
           value={imageText}
           onChange={(e) => setImageText(e.target.value)}
-          className={inputCls}
+          className={`${inputCls} autogrow`}
           placeholder={"https://…/photo-1.jpg\nhttps://…/photo-2.jpg"}
         />
         {imageUrls.length > 0 ? (
           <div className="mt-3 flex flex-wrap gap-2" aria-label="Image previews">
             {imageUrls.map((url, i) => (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img key={i} src={url} alt={`Product photo ${i + 1}`} className="h-20 w-28 rounded-lg border border-line object-cover" loading="lazy" />
+              <MediaImg
+                key={`${url}-${i}`}
+                src={url}
+                alt={`Product photo ${i + 1}`}
+                fallbackLabel={values.title_en || "Photo"}
+                className="h-20 w-28 rounded-lg border border-line object-cover text-xs"
+              />
             ))}
           </div>
         ) : null}
@@ -375,11 +445,12 @@ export function ProductForm({
           </button>
         </div>
         <p className="mb-3 text-sm text-ink-soft">
-          Attributes as <code className="rounded bg-sand px-1">Color=Red; Size=M</code>. Prices are entered in DA
-          and sent as <code className="rounded bg-sand px-1">price_minor</code>.
+          Describe each variant's options, e.g. <code className="rounded bg-sand px-1">Color=Red; Size=M</code>.
+          Prices are in dinars (DA). New variants left without a SKU are given one automatically from the product
+          SKU (e.g. <code className="rounded bg-sand px-1">…-V1</code>).
         </p>
-        <div className="thin-scroll overflow-x-auto">
-          <table className="w-full min-w-[640px] text-left text-sm">
+        <div className="thin-scroll table-scroll overflow-x-auto">
+          <table className="dtable w-full min-w-[640px] text-left text-sm">
             <thead>
               <tr className="border-b border-line text-xs tracking-wide text-ink-soft uppercase">
                 <th scope="col" className="pb-2 pr-2 font-semibold">Variant SKU</th>
@@ -396,10 +467,19 @@ export function ProductForm({
                     <input aria-label={`Variant ${i + 1} SKU`} value={v.sku} onChange={(e) => updateVariant(i, { sku: e.target.value })} className={inputCls} placeholder="SKU-RED-M" />
                   </td>
                   <td className="py-2 pr-2">
-                    <input aria-label={`Variant ${i + 1} attributes`} value={v.attributesText} onChange={(e) => updateVariant(i, { attributesText: e.target.value })} className={inputCls} placeholder="Color=Red; Size=M" />
+                    <input aria-label={`Variant ${i + 1} attributes`} title={v.attributesText} value={v.attributesText} onChange={(e) => updateVariant(i, { attributesText: e.target.value })} className={inputCls} placeholder="Color=Red; Size=M" />
                   </td>
                   <td className="py-2 pr-2">
-                    <input aria-label={`Variant ${i + 1} price in DA`} type="number" min="0" step="any" value={v.priceDa} onChange={(e) => updateVariant(i, { priceDa: e.target.value })} className={inputCls} placeholder="0.00" />
+                    <input
+                      aria-label={`Variant ${i + 1} price in DA`}
+                      type="text"
+                      inputMode="decimal"
+                      value={v.priceDa}
+                      onChange={(e) => updateVariant(i, { priceDa: e.target.value })}
+                      onBlur={(e) => updateVariant(i, { priceDa: groupDaInput(e.target.value) })}
+                      className={inputCls}
+                      placeholder="0"
+                    />
                   </td>
                   <td className="py-2 pr-2">
                     <input aria-label={`Variant ${i + 1} stock`} type="number" min="0" step="1" value={v.stock} onChange={(e) => updateVariant(i, { stock: e.target.value })} className={inputCls} />
@@ -422,13 +502,14 @@ export function ProductForm({
         </div>
       </Card>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="sticky bottom-3 z-10 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-white/95 p-3 shadow-[0_2px_10px_rgba(38,34,29,0.08)] backdrop-blur">
         <button type="submit" disabled={saving} className={btnPrimary}>
           {saving ? <Spinner label="Saving…" /> : mode === "create" ? "Create product" : "Save changes"}
         </button>
         <button type="button" disabled={saving} className={btnGhost} onClick={() => router.back()}>
           Cancel
         </button>
+        <span className="ml-auto hidden text-xs text-ink-soft sm:inline">Changes apply to this product only.</span>
       </div>
     </form>
   );

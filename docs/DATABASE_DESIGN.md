@@ -65,8 +65,8 @@ lane's actual models differ in naming/semantics. The seed follows the
 | `Product.title_i18n/description_i18n` | `title`/`description` JSON | same maps, actual column names |
 | `ProductVariant.stock` | `stock_quantity` | actual column |
 | `ProductMedia.variant_id/is_primary` | absent | one primary-by-order media per product (`sort_order=0`) |
-| `Coupon(kind=free_shipping, value…)` | `kind ∈ coupon/promotion`, `discount_type ∈ percent/fixed` | `FREESHIP` seeded as fixed 600 DZD credit promotion (see limitations) |
-| `Coupon.first_order_only` | absent | intent recorded in the coupon title only; not enforced |
+| `Coupon(kind=free_shipping, value…)` | `kind ∈ coupon/promotion/free_shipping` (migration 0003), `discount_type ∈ percent/fixed` | `FREESHIP` seeded natively as `kind='free_shipping'` (seed inspects constraints; legacy fixed-credit fallback only on pre-0003 DBs) |
+| `Coupon.first_order_only` | `first_order_only` Boolean (migration 0003), enforced by validator | `WELCOME10` seeded `first_order_only=true`; verified in DB |
 | `Banner.placement` | absent | placement encoded in `link_url` query (`?placement=home_hero`) |
 | `CollectionProduct` | `CollectionItem` | actual model |
 | `SellerProfile.is_verified/is_suspended` | `status`, no verified flag | `status="approved"` for all demo sellers; `logo_url` null |

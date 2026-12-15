@@ -5,7 +5,7 @@ import { api, firstSuccess, qs, toPage } from "@/lib/api";
 import { formatDate, formatMoneyMinor, idOf, pickNum, pickStr, type AnyRecord } from "@/lib/format";
 import { useAsync } from "@/lib/hooks";
 import { AnalyticsView } from "@/components/AnalyticsView";
-import { Card, EmptyState, ErrorBanner, PageHeader, SkeletonCard, StatusBadge, btnPrimary } from "@/components/ui";
+import { Card, EmptyState, ErrorBanner, PageHeader, SkeletonCard, StatusBadge, btnPrimary, tableCls, tableScrollCls } from "@/components/ui";
 
 export default function SellerOverviewPage() {
   const analytics = useAsync(() => api.get<unknown>("/seller/analytics/summary"), []);
@@ -26,7 +26,7 @@ export default function SellerOverviewPage() {
     <div>
       <PageHeader
         title="Store overview"
-        description="Live figures for your store only, from the seller analytics API."
+        description="Your store's orders, revenue and catalog at a glance."
         actions={
           <Link href="/seller/products/new" className={btnPrimary}>
             + New product
@@ -41,7 +41,7 @@ export default function SellerOverviewPage() {
       ) : analytics.error ? (
         <ErrorBanner error={analytics.error} onRetry={analytics.reload} title="Analytics unavailable" />
       ) : (
-        <AnalyticsView data={analytics.data} title="Your store at a glance" />
+        <AnalyticsView data={analytics.data} variant="seller" title="Your store at a glance" />
       )}
 
       <Card className="mt-6 overflow-hidden">
@@ -63,8 +63,8 @@ export default function SellerOverviewPage() {
           ) : (orders.data?.items ?? []).length === 0 ? (
             <EmptyState title="No orders yet" description="New orders for your store will appear here and under Orders." />
           ) : (
-            <div className="thin-scroll overflow-x-auto">
-              <table className="w-full min-w-[560px] text-left text-sm">
+            <div className={tableScrollCls}>
+              <table className={`${tableCls} min-w-[560px]`}>
                 <thead>
                   <tr className="border-b border-line text-xs tracking-wide text-ink-soft uppercase">
                     <th scope="col" className="pb-2 pr-3 font-semibold">Order</th>
