@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 256" role="img" aria-label="VORIO">
+  <title>VORIO logo (horizontal lockup, concept)</title>
+  <desc>Deep forest green tile with V monogram plus VORIO wordmark and tagline. Wordmark set in Inter (mobile app typeface); outline paths in production.</desc>
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="#17493B"/>
+  <path d="M52 66 L128 196 L204 66 L168 66 L128 138 L88 66 Z" fill="#FFFFFF"/>
+  <path d="M96 66 L128 120 L160 66 L140 66 L128 88 L116 66 Z" fill="#C9724A"/>
+  <text x="286" y="158" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-size="104" font-weight="800" letter-spacing="6" fill="#17493B">VORIO</text>
+  <text x="290" y="198" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-size="26" font-weight="600" letter-spacing="1" fill="#C9724A">Good finds. Better everyday.</text>
+</svg>

@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.venv-seed/
+venv/
+
+# Local toolchain / databases / caches (all kept on F: in dev, never committed)
+.pub-cache/
+.flutter-plugins
+.flutter-plugins-dependencies
+.toolchain/
+.pgdata/
+.cache/
+*.log
+pg*.log
+
+# Node / frontend build output
+node_modules/
+dist/
+build/
+.next/
+.turbo/
+
+# Env & secrets
+.env
+.env.local
+*.pem
+*.key
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Test / coverage
+.pytest_cache/
+htmlcov/
+.coverage

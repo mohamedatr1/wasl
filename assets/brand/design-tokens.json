@@ -1,0 +1,26 @@
+{
+  "name": "VORIO design tokens",
+  "version": "1.1.0",
+  "source": "Canonical palette per 'VORIO Premium Shopping App Showcase.png' (repo root) and the mobile app theme tokens.",
+  "tagline": "Good finds. Better everyday.",
+  "colors": {
+    "vorio-background": {"value": "#FAF4EA", "role": "app background — warm off-white"},
+    "vorio-primary": {"value": "#17493B", "role": "primary brand — deep forest green / header / logo tile"},
+    "vorio-accent": {"value": "#C9724A", "role": "accent — terracotta / CTA highlight / inner chevron (sparingly)"},
+    "vorio-star": {"value": "#E8A33D", "role": "star / amber — ratings, highlights"},
+    "vorio-text": {"value": "#1F2A24", "role": "primary text — charcoal"},
+    "vorio-muted": {"value": "#6B7670", "role": "secondary text — muted"},
+    "vorio-border": {"value": "#E9E2D6", "role": "borders / dividers on warm off-white"},
+    "vorio-surface-product": {"value": "#F3EFE7", "role": "product surface — cards and product imagery backgrounds"}
+  },
+  "typography": {
+    "display": {"stack": "Inter, sans-serif", "weights": [700, 800]},
+    "body": {"stack": "Inter, sans-serif", "weights": [400, 500, 600, 700]},
+    "arabic": {"stack": "'Noto Sans Arabic', Inter, sans-serif", "weights": [400, 500, 600, 700], "note": "Matches the mobile app; enabling RTL must be handled by the client app."},
+    "scale": {"caption": 12, "body": 14, "subtitle": 16, "title": 20, "headline": 28, "display": 40}
+  },
+  "radius": {"sm": 8, "md": 12, "lg": 16, "xl": 24, "pill": 999},
+  "spacing": {"xs": 4, "sm": 8, "md": 16, "lg": 24, "xl": 32},
+  "money": {"currency": "DZD", "storage": "integer centimes (minor units); format with locale separators in clients"},
+  "motion": {"product_hover_ms": 150, "page_transition_ms": 250, "note": "Keep motion short and functional; respect reduced-motion settings in clients."}
+}

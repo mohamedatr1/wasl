@@ -1,0 +1,9 @@
+analyzer:
+  language:
+    strict-casts: false
+    strict-raw-types: false
+  errors:
+    todo: ignore
+linter:
+  rules:
+    - avoid_print

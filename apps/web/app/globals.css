@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+@theme {
+  --color-cream: #faf4ea;
+  --color-sand: #f1e9da;
+  --color-linen: #efe6d4;
+  --color-forest: #17493b;
+  --color-forest-deep: #0f352a;
+  --color-forest-soft: #e3ede8;
+  --color-terra: #c9724a;
+  --color-terra-dark: #a85a36;
+  --color-terra-soft: #f8e8dd;
+  --color-ink: #26221d;
+  --color-ink-soft: #6b6459;
+  --color-line: #e6dac6;
+  --color-danger: #b3372c;
+  --color-danger-soft: #f9e7e4;
+  --color-amber-soft: #f7ecd2;
+  --font-sans: ui-sans-system, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: Georgia, "Times New Roman", serif;
+}
+
+html {
+  background-color: var(--color-cream);
+}
+
+body {
+  background-color: var(--color-cream);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--color-terra-soft);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-terra);
+  outline-offset: 2px;
+}
+
+@keyframes vorio-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+.skeleton {
+  animation: vorio-pulse 1.4s ease-in-out infinite;
+  background-color: var(--color-linen);
+  border-radius: 0.375rem;
+}
+
+.thin-scroll::-webkit-scrollbar {
+  height: 6px;
+  width: 6px;
+}
+.thin-scroll::-webkit-scrollbar-thumb {
+  background: var(--color-line);
+  border-radius: 9999px;
+}

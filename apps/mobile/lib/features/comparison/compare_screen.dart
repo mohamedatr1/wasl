@@ -1,0 +1,253 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../app/providers.dart';
+import '../../core/localization/app_localizations.dart';
+import '../../core/models/market_models.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/utils/formatters.dart';
+import '../../core/widgets/common_widgets.dart';
+
+class CompareScreen extends ConsumerStatefulWidget {
+  const CompareScreen({super.key});
+
+  @override
+  ConsumerState<CompareScreen> createState() => _CompareScreenState();
+}
+
+class _CompareScreenState extends ConsumerState<CompareScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(compareProvider.notifier).syncFromServer();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = context.l10n;
+    final CompareState state = ref.watch(compareProvider);
+    final List<Product> items = state.items;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(l10n.t('compare_title')),
+        actions: <Widget>[
+          if (items.isNotEmpty)
+            IconButton(
+              tooltip: l10n.t('clear_compare'),
+              icon: const Icon(Icons.delete_outline),
+              onPressed: () => ref.read(compareProvider.notifier).clear(),
+            ),
+        ],
+      ),
+      body: items.isEmpty
+          ? EmptyState(
+              icon: Icons.compare_arrows,
+              title: l10n.t('compare_empty_title'),
+              body: l10n.t('compare_empty_body'),
+              actionLabel: l10n.t('explore_products'),
+              onAction: () => context.go('/explore'),
+            )
+          : _buildTable(context, items, l10n),
+    );
+  }
+
+  Widget _buildTable(
+      BuildContext context, List<Product> items, AppLocalizations l10n) {
+    // Attribute rows: core fields first, then the union of category-
+    // specific attributes across all compared products.
+    final List<String> attrKeys = <String>[];
+    for (final Product p in items) {
+      for (final String k in p.attributes.keys) {
+        if (!attrKeys.contains(k)) attrKeys.add(k);
+      }
+    }
+
+    final List<List<String>> rows = <List<String>>[
+      <String>[
+        l10n.t('price'),
+        ...items.map((Product p) =>
+            formatMoneyMinor(p.priceMinor, l10n.languageCode)),
+      ],
+      <String>[
+        l10n.t('rating'),
+        ...items.map((Product p) =>
+            '${formatRating(p.rating)} (${formatCompactCount(p.ratingCount)})'),
+      ],
+      <String>[
+        l10n.t('in_stock'),
+        ...items.map((Product p) =>
+            p.inStock ? '${p.stockDeclared ? p.stock : '✓'}' : l10n.t('out_of_stock')),
+      ],
+      <String>[
+        l10n.t('seller'),
+        ...items.map((Product p) => p.seller.name),
+      ],
+      <String>[
+        l10n.t('brand'),
+        ...items.map((Product p) => p.brand.name),
+      ],
+      <String>[
+        l10n.t('category'),
+        ...items.map((Product p) => p.category.name),
+      ],
+      for (final String key in attrKeys)
+        <String>[
+          key,
+          ...items.map((Product p) => p.attributes[key] ?? '—'),
+        ],
+    ];
+
+    const double labelWidth = 110;
+    const double colWidth = 168;
+
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                // Header row with product images
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    const SizedBox(width: labelWidth),
+                    ...items.map(
+                      (Product p) => SizedBox(
+                        width: colWidth,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            InkWell(
+                              onTap: () =>
+                                  context.push('/product/${p.routeId}'),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(12),
+                                child: AppNetworkImage(
+                                  url: p.imageUrl,
+                                  width: colWidth - 8,
+                                  height: 130,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              p.name,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  fontWeight: FontWeight.w700, fontSize: 13.5),
+                            ),
+                            const SizedBox(height: 6),
+                            Row(
+                              children: <Widget>[
+                                Expanded(
+                                  child: OutlinedButton(
+                                    onPressed: () => ref
+                                        .read(compareProvider.notifier)
+                                        .remove(p.id),
+                                    style: OutlinedButton.styleFrom(
+                                      visualDensity: VisualDensity.compact,
+                                      padding: const EdgeInsets.symmetric(
+                                          vertical: 6),
+                                    ),
+                                    child: Text(l10n.t('remove'),
+                                        style: const TextStyle(fontSize: 12)),
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: FilledButton(
+                                    onPressed: p.inStock
+                                        ? () async {
+                                            final bool ok = await ref
+                                                .read(cartProvider.notifier)
+                                                .addItem(p);
+                                            if (!context.mounted) return;
+                                            showAppSnack(
+                                              context,
+                                              ok
+                                                  ? l10n.t('added_to_cart')
+                                                  : l10n.t(
+                                                      'something_went_wrong'),
+                                            );
+                                          }
+                                        : null,
+                                    style: FilledButton.styleFrom(
+                                      visualDensity: VisualDensity.compact,
+                                      padding: const EdgeInsets.symmetric(
+                                          vertical: 6),
+                                    ),
+                                    child: Icon(Icons.shopping_bag_outlined,
+                                        size: 16),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                // Attribute rows
+                ...rows.asMap().entries.map((MapEntry<int, List<String>> entry) {
+                  final int i = entry.key;
+                  final List<String> row = entry.value;
+                  final bool highlight = i.isOdd;
+                  return Container(
+                    width: labelWidth + colWidth * items.length,
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    decoration: BoxDecoration(
+                      color: highlight
+                          ? AppColors.imageBackground.withOpacity(0.6)
+                          : Colors.transparent,
+                      border: const Border(
+                          bottom: BorderSide(color: AppColors.border)),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        SizedBox(
+                          width: labelWidth,
+                          child: Text(
+                            row[0],
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
+                              color: AppColors.muted,
+                            ),
+                          ),
+                        ),
+                        ...row.skip(1).map(
+                              (String value) => SizedBox(
+                                width: colWidth,
+                                child: Text(
+                                  value.isEmpty ? '—' : value,
+                                  style: const TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w600),
+                                ),
+                              ),
+                            ),
+                      ],
+                    ),
+                  );
+                }),
+                const SizedBox(height: 24),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="VORIO icon">
+  <title>VORIO icon</title>
+  <desc>Rounded-square deep forest green tile with a terracotta/white double-chevron V monogram. Concept asset — see docs/BRAND_IDENTITY.md.</desc>
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="#17493B"/>
+  <path d="M52 66 L128 196 L204 66 L168 66 L128 138 L88 66 Z" fill="#FFFFFF"/>
+  <path d="M96 66 L128 120 L160 66 L140 66 L128 88 L116 66 Z" fill="#C9724A"/>
+</svg>

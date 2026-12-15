@@ -1,0 +1,460 @@
+from fastapi import APIRouter, Depends, Query, Request
+from sqlalchemy import select, func
+from sqlalchemy.orm import Session, selectinload
+from app.database import get_db
+from app.deps import require_seller, get_current_user, client_ip
+from app.errors import AppError
+from app.helpers import paged, paginate_params, product_out, audit, slugify, abs_url, parse_dt
+from app.models import User, Product, ProductVariant, ProductMedia, Order, Payout, InventoryMovement, SellerProfile, Coupon, Review
+from app.schemas import ProductIn, ProductPatch, OrderStatusIn, SellerStoreIn, SellerPromotionIn
+from app.services import validate_transition, restore_stock, normalize_order_status_filter
+
+router = APIRouter(tags=["seller"])
+
+
+def seller_profile(user: User):
+    p = user.seller_profile
+    if not p:
+        raise AppError(403, "seller_profile_required", "Seller profile required")
+    return p
+
+
+def load_own_product(db, pid, seller_id):
+    p = db.scalar(select(Product).options(selectinload(Product.variants), selectinload(Product.media), selectinload(Product.seller)).where(Product.id == pid))
+    if not p:
+        raise AppError(404, "product_not_found", "Product not found")
+    if p.seller_id != seller_id:
+        raise AppError(403, "forbidden", "Product belongs to another seller")
+    return p
+
+
+def unique_slug(db, base, exclude_id=None):
+    slug = slugify(base)
+    cand = slug
+    i = 2
+    while True:
+        q = select(Product.id).where(Product.slug == cand)
+        if exclude_id:
+            q = q.where(Product.id != exclude_id)
+        if not db.scalar(q):
+            return cand
+        cand = f"{slug}-{i}"; i += 1
+
+
+@router.post("/api/v1/seller/products", status_code=201)
+def create_product(body: ProductIn, request: Request, user: User = Depends(require_seller), db: Session = Depends(get_db)):
+    sp = seller_profile(user)
+    if body.status == "published" and sp.status != "approved" and user.role == "seller":
+        raise AppError(403, "seller_not_approved", "Seller must be approved to publish")
+    if db.scalar(select(Product).where(Product.sku == body.sku)):
+        raise AppError(409, "sku_taken", "SKU already exists")
+    title_en = (body.title or {}).get("en") or next(iter((body.title or {}).values()), body.sku)
+    slug = unique_slug(db, body.slug or title_en)
+    if not sp:
+        raise AppError(400, "seller_required", "Seller profile required to create product")
+    p = Product(seller_id=sp.id, category_id=body.category_id, brand_id=body.brand_id, title=body.title, description=body.description, slug=slug, sku=body.sku, status=body.status if body.status in ("draft", "published", "moderation", "suspended") else "draft", condition=body.condition if body.condition in ("new", "used", "refurbished") else "new", attributes=body.attributes, is_featured=body.is_featured)
+    db.add(p); db.flush()
+    for v in body.variants:
+        if db.scalar(select(ProductVariant).where(ProductVariant.sku == v.sku)):
+            raise AppError(409, "variant_sku_taken", f"Variant SKU {v.sku} already exists")
+        nv = ProductVariant(product_id=p.id, sku=v.sku, name=v.name, attributes=v.attributes, price_minor=v.price_minor, compare_at_minor=v.compare_at_minor, stock_quantity=v.stock_quantity, is_default=v.is_default or len(body.variants) == 1, is_active=v.is_active)
+        db.add(nv); db.flush()
+        if v.stock_quantity:
+            db.add(InventoryMovement(variant_id=nv.id, delta=v.stock_quantity, reason="initial_stock", reference_type="product", reference_id=str(p.id), balance_after=v.stock_quantity))
+    for m in body.media:
+        db.add(ProductMedia(product_id=p.id, url=m.url, alt_text=m.alt_text, media_type=m.media_type, sort_order=m.sort_order))
+    audit(db, user.id, "seller.product_created", "product", p.id, {"sku": p.sku}, client_ip(request))
+    db.commit(); db.refresh(p)
+    # reload with relations
+    p = db.scalar(select(Product).options(selectinload(Product.variants), selectinload(Product.media), selectinload(Product.seller)).where(Product.id == p.id))
+    return product_out(p, db)
+
+
+@router.get("/api/v1/seller/products")
+def list_seller_products(user: User = Depends(require_seller), db: Session = Depends(get_db), status: str = Query(default=None), page: int = Query(default=1), limit: int = Query(default=20), search: str = Query(default=None)):
+    sp = seller_profile(user) if user.role == "seller" else user.seller_profile
+    if not sp:
+        raise AppError(403, "seller_profile_required", "Seller profile required")
+    page, limit = paginate_params(page, limit)
+    q = select(Product).options(selectinload(Product.variants), selectinload(Product.media), selectinload(Product.seller)).where(Product.seller_id == sp.id)
+    if status:
+        q = q.where(Product.status == status)
+    if search:
+        q = q.where(Product.sku.ilike(f"%{search}%"))
+    total = db.scalar(select(func.count()).select_from(q.subquery())) or 0
+    rows = db.scalars(q.order_by(Product.updated_at.desc()).offset((page - 1) * limit).limit(limit)).unique().all()
+    return paged([product_out(p, db) for p in rows], total, page, limit)
+
+
+@router.patch("/api/v1/seller/products/{product_id}")
+def patch_product(product_id: int, body: ProductPatch, request: Request, user: User = Depends(require_seller), db: Session = Depends(get_db)):
+    sp = seller_profile(user) if user.role == "seller" else user.seller_profile
+    if not sp:
+        raise AppError(403, "seller_profile_required", "Seller profile required")
+    p = load_own_product(db, product_id, sp.id)
+    data = body.model_dump(exclude_none=True)
+    variants = data.pop("variants", None); media = data.pop("media", None)
+    if "status" in data and data["status"] == "published" and sp.status != "approved" and user.role == "seller":
+        raise AppError(403, "seller_not_approved", "Seller not approved")
+    if "slug" in data and data["slug"] != p.slug:
+        data["slug"] = unique_slug(db, data["slug"], exclude_id=p.id)
+    for k, v in data.items():
+        setattr(p, k, v)
+    if variants is not None:
+        for v in variants:
+            if v.get("id"):
+                ex = db.get(ProductVariant, v["id"])
+                if not ex or ex.product_id != p.id:
+                    raise AppError(400, "variant_not_found", "Variant not found on product")
+                for kk, vv in v.items():
+                    if kk != "id":
+                        setattr(ex, kk, vv)
+            else:
+                if db.scalar(select(ProductVariant).where(ProductVariant.sku == v["sku"])):
+                    raise AppError(409, "variant_sku_taken", "Variant SKU exists")
+                db.add(ProductVariant(product_id=p.id, **v))
+    if media is not None:
+        for m in db.scalars(select(ProductMedia).where(ProductMedia.product_id == p.id)).all():
+            db.delete(m)
+        db.flush()
+        for m in media:
+            db.add(ProductMedia(product_id=p.id, **m))
+    audit(db, user.id, "seller.product_updated", "product", p.id, {}, client_ip(request))
+    db.commit()
+    p = db.scalar(select(Product).options(selectinload(Product.variants), selectinload(Product.media), selectinload(Product.seller)).where(Product.id == p.id))
+    return product_out(p, db)
+
+
+@router.get("/api/v1/seller/orders")
+def list_seller_orders(user: User = Depends(require_seller), db: Session = Depends(get_db), status: str = Query(default=None), page: int = Query(default=1), limit: int = Query(default=20)):
+    from app.routers.orders import order_out
+    sp = seller_profile(user) if user.role == "seller" else user.seller_profile
+    if not sp:
+        raise AppError(403, "seller_profile_required", "Seller profile required")
+    page, limit = paginate_params(page, limit)
+    q = select(Order).where(Order.seller_id == sp.id)
+    if status:
+        q = q.where(Order.status == normalize_order_status_filter(status))
+    total = db.scalar(select(func.count()).select_from(q.subquery())) or 0
+    rows = db.scalars(q.order_by(Order.created_at.desc()).offset((page - 1) * limit).limit(limit)).all()
+    return paged([order_out(db, r) for r in rows], total, page, limit)
+
+
+@router.patch("/api/v1/seller/orders/{order_id}/status")
+def seller_order_status(order_id: int, body: OrderStatusIn, request: Request, user: User = Depends(require_seller), db: Session = Depends(get_db)):
+    sp = seller_profile(user) if user.role == "seller" else user.seller_profile
+    if not sp:
+        raise AppError(403, "seller_profile_required", "Seller profile required")
+    order = db.get(Order, order_id)
+    if not order:
+        raise AppError(404, "order_not_found", "Order not found")
+    if order.seller_id != sp.id:
+        raise AppError(403, "forbidden", "Order belongs to another seller")
+    target = body.status
+    validate_transition(order.status, target)
+    if target == "cancelled":
+        restore_stock(db, order)
+        if order.payment_status == "paid_sandbox":
+            order.payment_status = "refunded"
+    order.status = target
+    if order.shipment:
+        if body.tracking_code:
+            order.shipment.tracking_code = body.tracking_code
+        if body.carrier:
+            order.shipment.carrier = body.carrier
+        order.shipment.status = target
+        from app.models import ShipmentEvent
+        db.add(ShipmentEvent(shipment_id=order.shipment.id, status=target, note="Updated by seller"))
+    audit(db, user.id, "seller.order_status", "order", order.id, {"status": target}, client_ip(request))
+    db.commit(); db.refresh(order)
+    from app.routers.orders import order_out
+    return order_out(db, order)
+
+
+@router.get("/api/v1/seller/analytics/summary")
+def seller_analytics(user: User = Depends(require_seller), db: Session = Depends(get_db)):
+    sp = seller_profile(user) if user.role == "seller" else user.seller_profile
+    if not sp:
+        raise AppError(403, "seller_profile_required", "Seller profile required")
+    orders = db.scalars(select(Order).where(Order.seller_id == sp.id)).all()
+    revenue = sum(o.total_minor for o in orders if o.status in ("confirmed", "processing", "shipped", "delivered"))
+    gross = sum(o.subtotal_minor for o in orders if o.status not in ("cancelled",))
+    prod_count = db.scalar(select(func.count()).select_from(select(Product).where(Product.seller_id == sp.id).subquery())) or 0
+    units = sum(item.quantity for o in orders for item in o.items)
+    by_status = {}
+    for o in orders:
+        by_status[o.status] = by_status.get(o.status, 0) + 1
+    return {"seller_id": sp.id, "orders_count": len(orders), "products_count": prod_count, "units_sold": units, "revenue_minor": revenue, "gross_minor": gross, "currency": "DZD", "by_status": by_status}
+
+
+@router.get("/api/v1/seller/payouts")
+def seller_payouts(user: User = Depends(require_seller), db: Session = Depends(get_db), page: int = Query(default=1), limit: int = Query(default=20)):
+    sp = seller_profile(user) if user.role == "seller" else user.seller_profile
+    if not sp:
+        raise AppError(403, "seller_profile_required", "Seller profile required")
+    page, limit = paginate_params(page, limit)
+    q = select(Payout).where(Payout.seller_id == sp.id)
+    total = db.scalar(select(func.count()).select_from(q.subquery())) or 0
+    rows = db.scalars(q.order_by(Payout.created_at.desc()).offset((page - 1) * limit).limit(limit)).all()
+    return paged([{"id": r.id, "seller_id": r.seller_id, "amount_minor": r.amount_minor, "currency": r.currency, "status": r.status} for r in rows], total, page, limit)
+
+
+# --- Seller store profile (web dashboard: /seller/store) -------------------
+# GET returns 404 when the seller has no profile yet; PUT/PATCH upserts
+# (creates a pending profile on first save — documented behaviour).
+
+def _store_seller_role(user: User):
+    if user.role not in ("seller", "admin", "super_admin"):
+        raise AppError(403, "forbidden", "Seller role required")
+    return user
+
+
+def store_out(sp: SellerProfile, user: User = None, base_url=None):
+    names = sp.names if isinstance(sp.names, dict) and sp.names else {"en": sp.store_name}
+    desc = sp.description if isinstance(sp.description, dict) else ({"en": sp.description} if sp.description else {})
+    email = sp.contact_email or (user.email if user else None)
+    return {
+        "id": sp.id, "seller_id": sp.id, "user_id": sp.user_id,
+        "store_name": sp.store_name,
+        "name": names, "names": names,
+        "name_en": names.get("en", sp.store_name), "name_fr": names.get("fr", ""), "name_ar": names.get("ar", ""),
+        "description": desc,
+        "description_en": desc.get("en", ""), "description_fr": desc.get("fr", ""), "description_ar": desc.get("ar", ""),
+        "slug": sp.slug,
+        "logo_url": abs_url(sp.logo_url, base_url), "cover_url": abs_url(sp.cover_url, base_url), "banner_url": abs_url(sp.cover_url, base_url),
+        "status": sp.status, "wilaya": sp.wilaya, "commission_bps": sp.commission_bps,
+        "contact_email": sp.contact_email, "email": email,
+        "phone": sp.phone, "phone_number": sp.phone,
+        "address": sp.address, "address_line": sp.address,
+        "city": sp.city, "country": sp.country or "DZ",
+        "website": sp.website, "website_url": sp.website,
+    }
+
+
+def _unique_seller_slug(db, base, exclude_id=None):
+    slug = slugify(base)
+    cand = slug
+    i = 2
+    while True:
+        q = select(SellerProfile.id).where(SellerProfile.slug == cand)
+        if exclude_id:
+            q = q.where(SellerProfile.id != exclude_id)
+        if not db.scalar(q):
+            return cand
+        cand = f"{slug}-{i}"; i += 1
+
+
+@router.get("/api/v1/seller/store")
+def get_seller_store(request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    _store_seller_role(user)
+    sp = user.seller_profile
+    if not sp:
+        raise AppError(404, "seller_profile_not_found", "No store profile yet — PUT /seller/store to create one")
+    return store_out(sp, user, base_url=request.base_url)
+
+
+@router.put("/api/v1/seller/store")
+@router.patch("/api/v1/seller/store")
+def upsert_seller_store(body: SellerStoreIn, request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    _store_seller_role(user)
+    data = body.model_dump(exclude_none=True)
+    sp = user.seller_profile
+    created = False
+    # localized names: name/names dicts win, then flat name_* fields
+    names = {}
+    for src in (data.get("names"), data.get("name")):
+        if isinstance(src, dict):
+            names.update({k: v for k, v in src.items() if v not in (None, "")})
+    for lang in ("en", "fr", "ar"):
+        v = data.get(f"name_{lang}")
+        if v:
+            names[lang] = v
+    store_name = data.get("store_name") or names.get("en") or (sp.store_name if sp else "") or user.full_name or user.email.split("@")[0]
+    desc = {}
+    if isinstance(data.get("description"), dict):
+        desc.update({k: v for k, v in data["description"].items() if v not in (None, "")})
+    elif isinstance(data.get("description"), str) and data["description"]:
+        desc["en"] = data["description"]
+    for lang in ("en", "fr", "ar"):
+        v = data.get(f"description_{lang}")
+        if v:
+            desc[lang] = v
+    if not sp:
+        sp = SellerProfile(user_id=user.id, store_name=store_name, slug=_unique_seller_slug(db, data.get("slug") or store_name), status="pending")
+        db.add(sp); db.flush()
+        created = True
+    if names or not (sp.names or {}):
+        merged = dict(sp.names or {}); merged.update(names)
+        sp.names = merged or {"en": store_name}
+    sp.store_name = store_name
+    if desc:
+        merged_desc = dict(sp.description) if isinstance(sp.description, dict) else {}
+        merged_desc.update(desc); sp.description = merged_desc
+    if data.get("slug"):
+        sp.slug = _unique_seller_slug(db, data["slug"], exclude_id=sp.id)
+    sp.logo_url = data.get("logo_url", sp.logo_url)
+    cover = data.get("cover_url") or data.get("banner_url")
+    if cover:
+        sp.cover_url = cover
+    sp.contact_email = data.get("contact_email") or data.get("email") or sp.contact_email
+    sp.phone = data.get("phone") or data.get("phone_number") or sp.phone
+    sp.address = data.get("address") or data.get("address_line") or sp.address
+    sp.city = data.get("city") or sp.city
+    sp.country = data.get("country") or sp.country or "DZ"
+    sp.website = data.get("website") or data.get("website_url") or sp.website
+    if data.get("wilaya"):
+        sp.wilaya = data["wilaya"]
+    audit(db, user.id, "seller.store_created" if created else "seller.store_updated", "seller_profile", sp.id, {"slug": sp.slug}, client_ip(request))
+    db.commit(); db.refresh(sp)
+    out = store_out(sp, user, base_url=request.base_url)
+    out["created"] = created
+    return out
+
+
+# --- Seller promotions (Coupon rows restricted to this seller) -------------
+
+def _promo_type_in(raw):
+    t = (raw or "").strip().lower()
+    if t in ("fixed", "fixed_amount", "fixed-amount", "amount"):
+        return "fixed"
+    if t in ("percent", "percentage", "percent_discount"):
+        return "percent"
+    raise AppError(422, "validation_error", f"discount_type must be percent or fixed_amount, got {raw!r}")
+
+
+def _promo_type_out(c: Coupon):
+    return "fixed_amount" if c.discount_type == "fixed" else "percent"
+
+
+def seller_promo_out(c: Coupon):
+    return {
+        "id": c.id, "kind": c.kind, "code": c.code, "title": c.title,
+        "discount_type": _promo_type_out(c),
+        "discount_bps": c.discount_bps, "discount_amount_minor": c.discount_amount_minor,
+        "max_discount_minor": c.max_discount_minor,
+        "min_order_minor": c.min_order_minor, "min_subtotal_minor": c.min_order_minor,
+        "max_uses": c.max_uses, "usage_limit": c.max_uses, "used_count": c.used_count,
+        "seller_id": c.seller_id,
+        "starts_at": c.starts_at.isoformat() if c.starts_at else None,
+        "ends_at": c.ends_at.isoformat() if c.ends_at else None,
+        "expires_at": c.ends_at.isoformat() if c.ends_at else None,
+        "is_active": bool(c.is_active),
+        "created_at": c.created_at.isoformat() if c.created_at else None,
+    }
+
+
+def _apply_promo(db, coupon: Coupon, body: SellerPromotionIn, seller_id, creating=False):
+    d = body.model_dump(exclude_none=True)
+    if creating:
+        if not d.get("code"):
+            raise AppError(422, "validation_error", "code is required")
+        coupon.code = d["code"].strip().upper()
+        if db.scalar(select(Coupon).where(Coupon.code == coupon.code)):
+            raise AppError(409, "code_taken", "Coupon code already exists")
+        if not d.get("discount_type"):
+            raise AppError(422, "validation_error", "discount_type is required")
+        coupon.seller_id = seller_id
+        coupon.kind = d.get("kind") if d.get("kind") in ("coupon", "promotion") else "coupon"
+    elif d.get("code") and d["code"].strip().upper() != (coupon.code or ""):
+        code = d["code"].strip().upper()
+        if db.scalar(select(Coupon).where(Coupon.code == code, Coupon.id != coupon.id)):
+            raise AppError(409, "code_taken", "Coupon code already exists")
+        coupon.code = code
+    if d.get("discount_type"):
+        coupon.discount_type = _promo_type_in(d["discount_type"])
+    if "title" in d:
+        coupon.title = d["title"]
+    if "discount_bps" in d:
+        coupon.discount_bps = d["discount_bps"]
+    if "discount_amount_minor" in d:
+        coupon.discount_amount_minor = d["discount_amount_minor"]
+    if "max_discount_minor" in d:
+        coupon.max_discount_minor = d["max_discount_minor"]
+    min_order = d.get("min_order_minor", d.get("min_subtotal_minor"))
+    if min_order is not None:
+        coupon.min_order_minor = min_order
+    max_uses = d.get("max_uses", d.get("usage_limit"))
+    if max_uses is not None:
+        coupon.max_uses = max_uses
+    if d.get("starts_at") is not None:
+        coupon.starts_at = parse_dt(d["starts_at"])
+    ends = d.get("ends_at", d.get("expires_at"))
+    if ends is not None:
+        coupon.ends_at = parse_dt(ends)
+    if "is_active" in d:
+        coupon.is_active = bool(d["is_active"])
+    return coupon
+
+
+@router.get("/api/v1/seller/promotions")
+def list_seller_promotions(user: User = Depends(require_seller), db: Session = Depends(get_db), page: int = Query(default=1), limit: int = Query(default=20)):
+    sp = seller_profile(user) if user.role == "seller" else user.seller_profile
+    if not sp:
+        raise AppError(403, "seller_profile_required", "Seller profile required")
+    page, limit = paginate_params(page, limit)
+    q = select(Coupon).where(Coupon.seller_id == sp.id)
+    total = db.scalar(select(func.count()).select_from(q.subquery())) or 0
+    rows = db.scalars(q.order_by(Coupon.created_at.desc()).offset((page - 1) * limit).limit(limit)).all()
+    return paged([seller_promo_out(c) for c in rows], total, page, limit)
+
+
+@router.post("/api/v1/seller/promotions", status_code=201)
+def create_seller_promotion(body: SellerPromotionIn, request: Request, user: User = Depends(require_seller), db: Session = Depends(get_db)):
+    sp = seller_profile(user) if user.role == "seller" else user.seller_profile
+    if not sp:
+        raise AppError(403, "seller_profile_required", "Seller profile required")
+    c = Coupon(kind="coupon", discount_type="percent")
+    _apply_promo(db, c, body, sp.id, creating=True)
+    db.add(c); db.flush()
+    audit(db, user.id, "seller.promotion_created", "coupon", c.id, {"code": c.code}, client_ip(request))
+    db.commit(); db.refresh(c)
+    return seller_promo_out(c)
+
+
+def _own_coupon(db, cid, seller_id):
+    c = db.get(Coupon, cid)
+    if not c:
+        raise AppError(404, "promotion_not_found", "Promotion not found")
+    if c.seller_id != seller_id:
+        raise AppError(403, "forbidden", "Promotion belongs to another seller")
+    return c
+
+
+@router.patch("/api/v1/seller/promotions/{promo_id}")
+@router.put("/api/v1/seller/promotions/{promo_id}")
+def update_seller_promotion(promo_id: int, body: SellerPromotionIn, request: Request, user: User = Depends(require_seller), db: Session = Depends(get_db)):
+    sp = seller_profile(user) if user.role == "seller" else user.seller_profile
+    if not sp:
+        raise AppError(403, "seller_profile_required", "Seller profile required")
+    c = _own_coupon(db, promo_id, sp.id)
+    _apply_promo(db, c, body, sp.id)
+    audit(db, user.id, "seller.promotion_updated", "coupon", c.id, {"code": c.code}, client_ip(request))
+    db.commit(); db.refresh(c)
+    return seller_promo_out(c)
+
+
+@router.delete("/api/v1/seller/promotions/{promo_id}")
+def delete_seller_promotion(promo_id: int, request: Request, user: User = Depends(require_seller), db: Session = Depends(get_db)):
+    sp = seller_profile(user) if user.role == "seller" else user.seller_profile
+    if not sp:
+        raise AppError(403, "seller_profile_required", "Seller profile required")
+    c = _own_coupon(db, promo_id, sp.id)
+    audit(db, user.id, "seller.promotion_deleted", "coupon", c.id, {"code": c.code}, client_ip(request))
+    db.delete(c); db.commit()
+    return {"ok": True}
+
+
+# --- Seller reviews ---------------------------------------------------------
+
+@router.get("/api/v1/seller/reviews")
+def list_seller_reviews(user: User = Depends(require_seller), db: Session = Depends(get_db), page: int = Query(default=1), limit: int = Query(default=20)):
+    from app.routers.misc import review_out
+    sp = seller_profile(user) if user.role == "seller" else user.seller_profile
+    if not sp:
+        raise AppError(403, "seller_profile_required", "Seller profile required")
+    page, limit = paginate_params(page, limit)
+    q = (select(Review).join(Product, Product.id == Review.product_id)
+         .where((Review.seller_id == sp.id) | (Product.seller_id == sp.id)))
+    total = db.scalar(select(func.count()).select_from(q.subquery())) or 0
+    rows = db.scalars(q.order_by(Review.created_at.desc()).offset((page - 1) * limit).limit(limit)).all()
+    return paged([review_out(r, db) for r in rows], total, page, limit)
