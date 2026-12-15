@@ -21,6 +21,7 @@ DEFAULT_PLATFORM_SETTINGS = {
     "default_delivery_message": "Delivery across Algeria — cash on delivery available.",
     "support_email": "support@vorio.dz",
     "default_delivery_fee_minor": 50000,
+    "ranking_weights": {"content": 0.30, "collaborative": 0.30, "popularity": 0.15, "velocity": 0.15, "affinity": 0.10},
 }
 
 
@@ -202,6 +203,42 @@ def gross_orders_filter():
             and_(Order.status == "delivered", Order.payment_method == "cod"),
         ),
     )
+
+
+def analytics_series(db: Session, days: int, seller_id=None):
+    """Daily series for the last `days` days (inclusive, ascending, zero-filled).
+
+    Day bucket = cast(order.created_at, Date) in the DB session timezone.
+    orders/gross use the gross predicate (paid-like incl. delivered COD).
+    revenue(day) = gross(day) - completed refunds CREATED that day whose order
+    is gross-eligible (refund-day attribution, documented choice).
+    SQL aggregation only — no load-all.
+    """
+    from datetime import timedelta as _td
+    from sqlalchemy import cast, Date
+    from app.models import Refund
+    days = max(1, min(90, int(days)))
+    today = db.scalar(select(func.current_date()))
+    start = today - _td(days=days - 1)
+    day_col = cast(Order.created_at, Date)
+    q = (select(day_col.label("d"), func.count().label("n"), func.coalesce(func.sum(Order.total_minor), 0).label("gross"))
+         .where(gross_orders_filter(), day_col >= start, day_col <= today)
+         .group_by(day_col))
+    rq = (select(cast(Refund.created_at, Date).label("d"), func.coalesce(func.sum(Refund.amount_minor), 0).label("amt"))
+          .join(Order, Order.id == Refund.order_id)
+          .where(Refund.status == "completed", gross_orders_filter(), cast(Refund.created_at, Date) >= start, cast(Refund.created_at, Date) <= today)
+          .group_by(cast(Refund.created_at, Date)))
+    if seller_id is not None:
+        q = q.where(Order.seller_id == seller_id)
+        rq = rq.where(Order.seller_id == seller_id)
+    gross_by_day = {d: (int(n), int(g)) for d, n, g in db.execute(q).all()}
+    refunds_by_day = {d: int(a) for d, a in db.execute(rq).all()}
+    items = []
+    for i in range(days):
+        d = start + _td(days=i)
+        n, g = gross_by_day.get(d, (0, 0))
+        items.append({"date": d.isoformat(), "orders": n, "gross_minor": g, "revenue_minor": g - refunds_by_day.get(d, 0)})
+    return {"days": days, "items": items}
 
 
 def refunded_so_far(db: Session, order_id) -> int:

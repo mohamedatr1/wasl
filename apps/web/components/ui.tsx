@@ -1,8 +1,32 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import {
+  Hexagon,
+  Image as ImageIcon,
+  Layers,
+  LayoutDashboard,
+  LayoutGrid,
+  Package,
+  Plus,
+  RotateCcw,
+  ScrollText,
+  Settings,
+  ShieldCheck,
+  ShoppingCart,
+  Star,
+  Store,
+  Tag,
+  TrendingUp,
+  Truck,
+  Users,
+  Wallet,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import { ApiError } from "@/lib/api";
-import { absMediaUrl } from "@/lib/format";
+import { absMediaUrl, discountPercent, formatMoneyMinor } from "@/lib/format";
 import { cn } from "./cn";
 
 export const inputCls =
@@ -34,26 +58,64 @@ export const btnDangerSolid =
 
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <section className={cn("rounded-xl border border-line bg-white shadow-[0_1px_2px_rgba(38,34,29,0.04)]", className)}>
+    <section className={cn("rounded-[10px] border border-line bg-white shadow-[0_1px_3px_rgba(38,34,29,0.05)]", className)}>
       {children}
     </section>
   );
 }
 
+/** Route → heading icon (longest prefix wins). Pages may override via `icon`. */
+const ROUTE_ICONS: Array<[string, LucideIcon]> = [
+  ["/seller/products/new", Plus],
+  ["/admin/products", ShieldCheck],
+  ["/seller/products", Package],
+  ["/admin/refunds", RotateCcw],
+  ["/seller/orders", ShoppingCart],
+  ["/admin/orders", ShoppingCart],
+  ["/seller/analytics", TrendingUp],
+  ["/admin/analytics", TrendingUp],
+  ["/seller/promotions", Tag],
+  ["/admin/promotions", Tag],
+  ["/seller/reviews", Star],
+  ["/admin/reviews", Star],
+  ["/seller/payouts", Wallet],
+  ["/seller/store", Store],
+  ["/admin/users", Users],
+  ["/admin/sellers", Store],
+  ["/admin/categories", Layers],
+  ["/admin/brands", Hexagon],
+  ["/admin/banners", ImageIcon],
+  ["/admin/collections", LayoutGrid],
+  ["/admin/delivery", Truck],
+  ["/admin/settings", Settings],
+  ["/admin/audit", ScrollText],
+  ["/seller", LayoutDashboard],
+  ["/admin", LayoutDashboard],
+];
+
 export function PageHeader({
   title,
   description,
   actions,
+  icon,
 }: {
   title: string;
   description?: string;
   actions?: ReactNode;
+  icon?: ReactNode;
 }) {
+  const pathname = usePathname() ?? "";
+  const RouteIcon = ROUTE_ICONS.find(([prefix]) => pathname === prefix || pathname.startsWith(`${prefix}/`))?.[1];
   return (
-    <header className="mb-5 flex flex-wrap items-start justify-between gap-3">
-      <div>
-        <h1 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">{title}</h1>
-        {description ? <p className="mt-1 max-w-2xl text-sm text-ink-soft">{description}</p> : null}
+    <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="flex min-w-0 items-center gap-3">
+        <span className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-[10px] border border-line bg-white text-forest shadow-[0_1px_3px_rgba(38,34,29,0.06)] sm:flex" aria-hidden>
+          {icon ?? (RouteIcon ? <RouteIcon size={20} strokeWidth={1.9} /> : null)}
+        </span>
+        <div className="min-w-0">
+          <h1 className="truncate text-[22px] font-bold tracking-tight text-ink">{title}</h1>
+          {description ? <p className="mt-0.5 max-w-2xl text-sm text-ink-soft">{description}</p> : null}
+        </div>
       </div>
       {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
     </header>
@@ -150,6 +212,12 @@ function friendlyError(error: ApiError): { title: string; message: string } {
           message: "We couldn't find what you were looking for. It may have been moved or removed.",
         };
       }
+      if (error.status === 405) {
+        return {
+          title: "Not available",
+          message: "This item can't be loaded that way. Please go back and try again.",
+        };
+      }
       return { title: "Something went wrong", message: error.message };
   }
 }
@@ -231,13 +299,129 @@ export function SkeletonCard() {
   );
 }
 
-export function StatCard({ label, value, sub }: { label: string; value: ReactNode; sub?: string }) {
+export type StatTone = "forest" | "amber" | "terra" | "slate";
+
+const STAT_TONES: Record<StatTone, string> = {
+  forest: "bg-forest text-white",
+  amber: "bg-[#C77414] text-white",
+  terra: "bg-terra text-white",
+  slate: "bg-[#5B7183] text-white",
+};
+
+export function StatCard({
+  label,
+  value,
+  sub,
+  icon,
+  tone = "forest",
+}: {
+  label: string;
+  value: ReactNode;
+  sub?: string;
+  icon?: ReactNode;
+  tone?: StatTone;
+}) {
   return (
     <Card className="min-w-0 p-4">
-      <p className="text-xs font-semibold tracking-wide text-ink-soft uppercase">{label}</p>
-      <p className="mt-1.5 text-[clamp(1.05rem,2.2vw,1.5rem)] leading-tight font-bold tracking-tight whitespace-nowrap text-ink tabular-nums">{value}</p>
-      {sub ? <p className="mt-1 text-xs text-ink-soft">{sub}</p> : null}
+      <div className={icon ? "flex items-center gap-3.5" : undefined}>
+        {icon ? (
+          <span className={cn("flex h-11 w-11 shrink-0 items-center justify-center rounded-full", STAT_TONES[tone])} aria-hidden>
+            {icon}
+          </span>
+        ) : null}
+        <div className="min-w-0">
+          <p className="text-xs font-semibold tracking-wide text-ink-soft uppercase">{label}</p>
+          <p className="mt-0.5 text-[clamp(1.05rem,2.2vw,1.5rem)] leading-tight font-bold tracking-tight whitespace-nowrap text-ink tabular-nums">{value}</p>
+          {sub ? <p className="mt-0.5 text-xs text-ink-soft">{sub}</p> : null}
+        </div>
+      </div>
     </Card>
+  );
+}
+
+/** Right slide-over drawer for entity details (users, sellers). */
+export function Drawer({
+  open,
+  title,
+  subtitle,
+  onClose,
+  children,
+}: {
+  open: boolean;
+  title: string;
+  subtitle?: string;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-50">
+      <button type="button" aria-label="Close details" className="absolute inset-0 bg-ink/45" onClick={onClose} />
+      <div className="drawer-in absolute top-0 right-0 flex h-full w-full max-w-md flex-col bg-white shadow-xl" role="dialog" aria-modal="true" aria-label={title}>
+        <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-line bg-white px-5 py-4">
+          <div className="min-w-0">
+            <h2 className="truncate text-base font-bold text-ink">{title}</h2>
+            {subtitle ? <p className="mt-0.5 truncate text-sm text-ink-soft">{subtitle}</p> : null}
+          </div>
+          <button type="button" onClick={onClose} aria-label="Close" className="rounded-lg border border-line p-1.5 text-ink transition hover:border-terra hover:text-terra-dark">
+            <X size={16} />
+          </button>
+        </div>
+        <div className="flex-1 overflow-y-auto p-5">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+/** Centered modal shell (review details, previews). */
+export function Modal({
+  open,
+  title,
+  onClose,
+  children,
+}: {
+  open: boolean;
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/45 p-4" onClick={onClose}>
+      <div
+        className="modal-in max-h-[88vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-line bg-white shadow-xl"
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-line bg-white px-5 py-4">
+          <h2 className="min-w-0 truncate text-base font-bold text-ink">{title}</h2>
+          <button type="button" onClick={onClose} aria-label="Close" className="rounded-lg border border-line p-1.5 text-ink transition hover:border-terra hover:text-terra-dark">
+            <X size={16} />
+          </button>
+        </div>
+        <div className="p-5">{children}</div>
+      </div>
+    </div>
   );
 }
 
@@ -285,6 +469,30 @@ export function Spinner({ label = "Loading…" }: { label?: string }) {
     <span className="inline-flex items-center gap-2 text-sm text-ink-soft" role="status">
       <span className="h-4 w-4 animate-spin rounded-full border-2 border-line border-t-forest" aria-hidden />
       {label}
+    </span>
+  );
+}
+
+/** Sale price with compare-at strikethrough and −% badge (single discount math everywhere). */
+export function PriceCell({
+  price,
+  compare,
+  align = "right",
+}: {
+  price?: number | undefined;
+  compare?: number | undefined;
+  align?: "left" | "right";
+}) {
+  const pct = discountPercent(price, compare);
+  return (
+    <span className={cn("inline-flex flex-wrap items-baseline gap-x-1.5", align === "right" ? "justify-end" : "justify-start")}>
+      <span className="font-semibold whitespace-nowrap text-ink tabular-nums">{formatMoneyMinor(price)}</span>
+      {pct !== null && compare !== undefined ? (
+        <>
+          <span className="text-xs whitespace-nowrap text-ink-soft line-through tabular-nums">{formatMoneyMinor(compare)}</span>
+          <span className="rounded-full bg-terra-soft px-1.5 py-px text-[10px] font-bold whitespace-nowrap text-[#9a4e2c]">−{pct}%</span>
+        </>
+      ) : null}
     </span>
   );
 }

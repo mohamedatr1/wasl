@@ -16,6 +16,7 @@ import {
   type AnyRecord,
 } from "@/lib/format";
 import { useAsync } from "@/lib/hooks";
+import { CategoryIcon } from "./CategoryIcon";
 import {
   Badge,
   Card,
@@ -51,12 +52,20 @@ export interface FieldDef {
 export interface ColumnDef {
   key: string;
   label: string;
-  format?: "money" | "moneyOrDash" | "date" | "bool" | "status" | "image" | "percent" | "days";
+  format?: "money" | "moneyOrDash" | "date" | "bool" | "status" | "image" | "percent" | "days" | "categoryIcon";
+  /** Hide below md (secondary columns stay reachable via horizontal scroll on print/detail). */
+  hideOnMobile?: boolean;
 }
 
 function cellValue(row: AnyRecord, col: ColumnDef) {
   const v = row[col.key];
   switch (col.format) {
+    case "categoryIcon":
+      return (
+        <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-sand text-forest" title={pickStr(row, ["slug"])}>
+          <CategoryIcon slug={pickStr(row, ["slug"])} iconName={pickStr(row, ["icon"]) || undefined} size={18} />
+        </span>
+      );
     case "money":
       return formatMoneyMinor(pickNum(row, [col.key]));
     case "moneyOrDash": {
@@ -107,9 +116,13 @@ function cellValue(row: AnyRecord, col: ColumnDef) {
       if (Array.isArray(v)) return `${v.length} item${v.length === 1 ? "" : "s"}`;
       if (isRecord(v)) {
         const inner = v.en ?? v.name ?? v.title;
-        return typeof inner === "string" ? truncate(inner, 90) : "—";
+        return typeof inner === "string" ? (
+          <span title={inner}>{truncate(inner, 90)}</span>
+        ) : (
+          "—"
+        );
       }
-      return truncate(String(v), 90);
+      return <span title={String(v)}>{truncate(String(v), 90)}</span>;
     }
   }
 }
@@ -442,11 +455,11 @@ export function AdminCrud({
           />
         ) : (
           <div className={tableScrollCls}>
-            <table className={`${tableCls} min-w-[640px]`}>
+            <table className={`${tableCls} md:min-w-[640px]`}>
               <thead>
                 <tr className="border-b border-line text-xs tracking-wide text-ink-soft uppercase">
                   {columns.map((c) => (
-                    <th key={c.key} scope="col" className="px-3 py-2 font-semibold whitespace-nowrap">
+                    <th key={c.key} scope="col" className={`px-3 py-2 font-semibold whitespace-nowrap ${c.hideOnMobile ? "hidden md:table-cell" : ""}`}>
                       {c.label}
                     </th>
                   ))}
@@ -461,7 +474,7 @@ export function AdminCrud({
                 {rows.map((row, i) => (
                   <tr key={idOf(row) || i} className="border-b border-line/60 last:border-0 hover:bg-cream/50">
                     {columns.map((c) => (
-                      <td key={c.key} className="px-3 py-2.5 whitespace-nowrap text-ink">
+                      <td key={c.key} className={`px-3 py-2.5 whitespace-nowrap text-ink ${c.hideOnMobile ? "hidden md:table-cell" : ""}`}>
                         {cellValue(row, c)}
                       </td>
                     ))}

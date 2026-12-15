@@ -1,14 +1,17 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { api, firstSuccess, qs, toPage, ApiError } from "@/lib/api";
-import { formatDate, idOf, pickStr, type AnyRecord } from "@/lib/format";
+import { formatDate, formatMoneyMinor, idOf, pickNum, pickStr, type AnyRecord } from "@/lib/format";
 import { useAsync } from "@/lib/hooks";
 import { useAuth } from "@/lib/auth";
 import {
   Badge,
   Card,
   ConfirmDialog,
+  Drawer,
   EmptyState,
   ErrorBanner,
   PageHeader,
@@ -44,8 +47,10 @@ const ROLE_TONES: Record<string, string> = {
   super_admin: "solid",
 };
 
-export default function AdminUsersPage() {
+function AdminUsersInner() {
   const { user: currentUser } = useAuth();
+  const searchParams = useSearchParams();
+  const [selected, setSelected] = useState<AnyRecord | null>(null);
   const [page, setPage] = useState(1);
   const [role, setRole] = useState("");
   const [search, setSearch] = useState("");
@@ -71,6 +76,30 @@ export default function AdminUsersPage() {
     const q = search.toLowerCase();
     return all.filter((u) => `${userName(u)} ${pickStr(u, ["email"])}`.toLowerCase().includes(q));
   }, [data, search]);
+
+  // Deep link from global search: /admin/users?open={id}
+  const openId = searchParams.get("open");
+  useEffect(() => {
+    if (!openId || !data) return;
+    const found = data.items.find((u) => idOf(u) === openId);
+    if (found) setSelected(found);
+  }, [openId, data]);
+
+  const selectedId = selected ? idOf(selected) : "";
+  const userOrders = useAsync(async () => {
+    if (!selectedId) return [] as AnyRecord[];
+    const payload = await api.get<unknown>("/admin/orders?page=1&limit=100").catch(() => null);
+    if (!payload) return [] as AnyRecord[];
+    const all = toPage<AnyRecord>(payload, 1, 100).items;
+    const email = pickStr(selected ?? {}, ["email"]).toLowerCase();
+    return all
+      .filter((o) => {
+        const uid = pickStr(o, ["user_id", "customer_id"]);
+        const c = (o.user ?? o.customer ?? {}) as AnyRecord;
+        return uid === selectedId || (email !== "" && pickStr(c, ["email"]).toLowerCase() === email);
+      })
+      .slice(0, 8);
+  }, [selectedId]);
 
   async function confirmSetStatus() {
     if (!pendingSuspend) return;
@@ -142,13 +171,13 @@ export default function AdminUsersPage() {
           <EmptyState title="No users found" description="No accounts match the current filters." />
         ) : (
           <div className={tableScrollCls}>
-            <table className={`${tableCls} min-w-[760px]`}>
+            <table className={`${tableCls} md:min-w-[760px]`}>
               <thead>
                 <tr className="border-b border-line text-xs tracking-wide text-ink-soft uppercase">
                   <th scope="col" className="pb-2 pr-3 font-semibold">User</th>
-                  <th scope="col" className="pb-2 pr-3 font-semibold">Role</th>
+                  <th scope="col" className="hidden pb-2 pr-3 font-semibold md:table-cell">Role</th>
                   <th scope="col" className="pb-2 pr-3 font-semibold">Status</th>
-                  <th scope="col" className="pb-2 pr-3 font-semibold">Joined</th>
+                  <th scope="col" className="hidden pb-2 pr-3 font-semibold md:table-cell">Joined</th>
                   <th scope="col" className="pb-2 font-semibold text-right">Actions</th>
                 </tr>
               </thead>
@@ -168,18 +197,25 @@ export default function AdminUsersPage() {
                   return (
                     <tr key={id} className="border-b border-line/60 last:border-0 hover:bg-cream/50">
                       <td className="py-2.5 pr-3">
-                        <span className="font-medium text-ink">{userName(u)}</span>
-                        <span className="block text-xs text-ink-soft">{pickStr(u, ["email"]) || id}</span>
+                        <button
+                          type="button"
+                          onClick={() => setSelected(u)}
+                          className="text-left font-medium text-ink hover:text-forest hover:underline"
+                          aria-label={`View details for ${userName(u)}`}
+                        >
+                          {userName(u)}
+                        </button>
+                        <span className="block max-w-[180px] truncate text-xs text-ink-soft" title={pickStr(u, ["email"]) || id}>{pickStr(u, ["email"]) || id}</span>
                       </td>
-                      <td className="py-2.5 pr-3">
+                      <td className="hidden py-2.5 pr-3 md:table-cell">
                         <Badge tone={ROLE_TONES[userRole] ?? "gray"}>
                           <span className="capitalize">{userRole.replace(/_/g, " ") || "—"}</span>
                         </Badge>
                       </td>
                       <td className="py-2.5 pr-3"><StatusBadge status={status} /></td>
-                      <td className="py-2.5 pr-3 whitespace-nowrap text-ink-soft">{formatDate(u.created_at ?? u.date_joined)}</td>
+                      <td className="hidden py-2.5 pr-3 whitespace-nowrap text-ink-soft md:table-cell">{formatDate(u.created_at ?? u.date_joined)}</td>
                       <td className="py-2.5 whitespace-nowrap">
-                        <span className="flex items-center justify-end gap-1.5">
+                        <span className="flex flex-col items-end justify-end gap-1.5 sm:flex-row sm:items-center">
                           <label className="sr-only" htmlFor={`role-${id}`}>Role for {pickStr(u, ["email"])}</label>
                           <select
                             id={`role-${id}`}
@@ -259,6 +295,144 @@ export default function AdminUsersPage() {
         onConfirm={() => void confirmChangeRole()}
         onCancel={() => setPendingRole(null)}
       />
+
+      <Drawer
+        open={selected !== null}
+        title={selected ? userName(selected) : "User"}
+        subtitle={selected ? pickStr(selected, ["email"]) : undefined}
+        onClose={() => setSelected(null)}
+      >
+        {selected ? (
+          <div className="space-y-5">
+            <section>
+              <h3 className="text-sm font-bold text-ink">Account</h3>
+              <dl className="mt-2 space-y-1.5 text-sm">
+                <div className="flex justify-between gap-3">
+                  <dt className="text-ink-soft">Role</dt>
+                  <dd><Badge tone={ROLE_TONES[pickStr(selected, ["role"])] ?? "gray"}><span className="capitalize">{pickStr(selected, ["role"]).replace(/_/g, " ") || "—"}</span></Badge></dd>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <dt className="text-ink-soft">Status</dt>
+                  <dd><StatusBadge status={userStatus(selected)} /></dd>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <dt className="text-ink-soft">Joined</dt>
+                  <dd className="text-ink">{formatDate(selected.created_at ?? selected.date_joined)}</dd>
+                </div>
+                {pickStr(selected, ["phone"]) ? (
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-ink-soft">Phone</dt>
+                    <dd className="text-ink tabular-nums">{pickStr(selected, ["phone"])}</dd>
+                  </div>
+                ) : null}
+                {pickStr(selected, ["locale"]) ? (
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-ink-soft">Language</dt>
+                    <dd className="text-ink uppercase">{pickStr(selected, ["locale"])}</dd>
+                  </div>
+                ) : null}
+              </dl>
+              <p className="mt-3 text-xs text-ink-soft">Home addresses aren't shown in this view.</p>
+            </section>
+
+            {(() => {
+              const selUser = selected;
+              const selId = idOf(selUser);
+              const selRole = pickStr(selUser, ["role"]);
+              const isSelf = currentUser !== null && String(currentUser.id) === selId;
+              const protectedRow = isSelf || selRole === "super_admin";
+              const selStatus = userStatus(selUser);
+              const selSuspended = /suspend|inactive|banned|disabled/.test(selStatus);
+              return (
+                <section className="border-t border-line pt-4">
+                  <h3 className="text-sm font-bold text-ink">Manage account</h3>
+                  {protectedRow ? (
+                    <p className="mt-2 text-sm text-ink-soft">
+                      {isSelf ? "This is your own account." : "Super admin accounts can't be changed here."}
+                    </p>
+                  ) : (
+                    <div className="mt-3 flex flex-wrap items-end gap-2">
+                      <div>
+                        <label htmlFor="drawer-role" className={labelCls}>Role</label>
+                        <select
+                          id="drawer-role"
+                          value={selRole}
+                          disabled={busyId === selId}
+                          onChange={(e) => {
+                            const nextRole = e.target.value;
+                            if (!nextRole || nextRole === selRole) return;
+                            setPendingRole({ user: selUser, nextRole });
+                          }}
+                          className={selectSmCls}
+                        >
+                          {ROLES.map((r) => <option key={r} value={r}>{r.replace(/_/g, " ")}</option>)}
+                        </select>
+                      </div>
+                      <button
+                        type="button"
+                        className={`${btnSmall} ${selSuspended ? "" : "hover:border-danger hover:text-danger"}`}
+                        disabled={busyId === selId}
+                        onClick={() => setPendingSuspend({ user: selUser, next: selSuspended ? "active" : "suspended" })}
+                      >
+                        {busyId === selId ? <Spinner label="" /> : selSuspended ? "Reactivate" : "Suspend"}
+                      </button>
+                    </div>
+                  )}
+                </section>
+              );
+            })()}
+
+            <section className="border-t border-line pt-4">
+              <h3 className="text-sm font-bold text-ink">Recent orders</h3>
+              <p className="mt-0.5 text-xs text-ink-soft">Matched in the latest 100 marketplace orders.</p>
+              {userOrders.loading ? (
+                <div className="mt-3 space-y-2" aria-busy="true">
+                  <div className="skeleton h-9 w-full" />
+                  <div className="skeleton h-9 w-full" />
+                </div>
+              ) : (userOrders.data ?? []).length === 0 ? (
+                <p className="mt-3 text-sm text-ink-soft">No recent orders found for this account.</p>
+              ) : (
+                <ul className="mt-3 space-y-2">
+                  {(userOrders.data ?? []).map((o, i) => {
+                    const oid = idOf(o) || String(i);
+                    return (
+                      <li key={oid} className="flex items-center justify-between gap-3 text-sm">
+                        <Link
+                          href={`/admin/orders/${oid}`}
+                          onClick={() => setSelected(null)}
+                          className="font-medium text-forest hover:text-terra-dark hover:underline"
+                        >
+                          {pickStr(o, ["order_number", "number", "reference"]) || `#${oid.slice(0, 8)}`}
+                        </Link>
+                        <span className="text-ink-soft">{formatDate(o.created_at ?? o.placed_at)}</span>
+                        <span className="font-medium text-ink tabular-nums">
+                          {formatMoneyMinor(pickNum(o, ["total_minor", "grand_total_minor", "amount_minor"]))}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+          </div>
+        ) : null}
+      </Drawer>
     </div>
+  );
+}
+
+export default function AdminUsersPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="space-y-3" aria-busy="true">
+          <div className="skeleton h-10 w-64" />
+          <div className="skeleton h-64 w-full" />
+        </div>
+      }
+    >
+      <AdminUsersInner />
+    </Suspense>
   );
 }

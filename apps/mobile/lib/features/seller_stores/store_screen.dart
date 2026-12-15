@@ -126,7 +126,11 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
           if (store.bannerUrl.isNotEmpty)
             ClipRRect(
               borderRadius: BorderRadius.circular(16),
-              child: AppNetworkImage(url: store.bannerUrl, height: 130),
+              child: AppNetworkImage(
+                  url: store.bannerUrl,
+                  height: 130,
+                  cacheWidth: 1080,
+                  fallbackLabel: store.name),
             ),
           const SizedBox(height: 16),
           Row(
@@ -136,7 +140,10 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
                   width: 62,
                   height: 62,
                   child: store.logoUrl.isNotEmpty
-                      ? AppNetworkImage(url: store.logoUrl)
+                      ? AppNetworkImage(
+                          url: store.logoUrl,
+                          cacheWidth: 300,
+                          fallbackLabel: store.name)
                       : Container(
                           color: AppColors.softGreen,
                           child: Center(

@@ -157,3 +157,27 @@ export function prettifyKey(key: string): string {
 export function truncate(s: string, n = 80): string {
   return s.length > n ? `${s.slice(0, n - 1)}…` : s;
 }
+
+/** Discount percent for a price/compare-at pair (compare_at_minor), or null when no sale. */
+export function discountPercent(priceMinor: number | undefined, compareMinor: number | undefined): number | null {
+  if (priceMinor === undefined || compareMinor === undefined) return null;
+  if (!Number.isFinite(priceMinor) || !Number.isFinite(compareMinor)) return null;
+  if (compareMinor <= priceMinor || compareMinor <= 0) return null;
+  return Math.round((1 - priceMinor / compareMinor) * 100);
+}
+
+/** Lowest active variant price + that variant's compare-at (sale) price. */
+export function productPricePair(p: AnyRecord): { price?: number; compare?: number } {
+  const variants = Array.isArray(p.variants) ? (p.variants as AnyRecord[]) : [];
+  let best: { price: number; compare?: number } | null = null;
+  for (const v of variants) {
+    if (v.is_active === false) continue;
+    const price = pickNum(v, ["price_minor", "price"]);
+    if (price === undefined) continue;
+    if (!best || price < best.price) {
+      best = { price, compare: pickNum(v, ["compare_at_minor"]) };
+    }
+  }
+  if (best) return { price: best.price, compare: best.compare };
+  return { price: pickNum(p, ["price_minor", "base_price_minor", "price"]) };
+}

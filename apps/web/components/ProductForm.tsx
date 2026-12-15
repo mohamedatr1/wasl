@@ -1,6 +1,8 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { ChevronDown } from "lucide-react";
+import { CategoryIcon } from "./CategoryIcon";
 import { useRouter } from "next/navigation";
 import { api, firstSuccess, toPage, ApiError } from "@/lib/api";
 import {
@@ -23,6 +25,7 @@ interface VariantRow {
   sku: string;
   attributesText: string;
   priceDa: string;
+  compareDa: string;
   stock: string;
 }
 
@@ -64,6 +67,7 @@ function productVariants(row: AnyRecord): VariantRow[] {
         sku: pickStr(row, ["sku"]),
         attributesText: "",
         priceDa: price !== undefined ? minorToDaString(price) : "",
+        compareDa: "",
         stock: String(pickNum(row, ["stock_quantity", "stock", "inventory_quantity", "quantity"]) ?? ""),
       },
     ];
@@ -81,15 +85,23 @@ function productVariants(row: AnyRecord): VariantRow[] {
       sku: pickStr(rec, ["sku"]),
       attributesText,
       priceDa: minorToDaString(pickNum(rec, ["price_minor", "price"])),
+      compareDa: minorToDaString(pickNum(rec, ["compare_at_minor"])) ?? "",
       stock: String(pickNum(rec, ["stock_quantity", "stock", "inventory_quantity", "quantity"]) ?? 0),
     };
   });
 }
 
+interface CategoryOption {
+  id: string;
+  label: string;
+  slug: string;
+  icon?: string;
+}
+
 /** Public catalog categories arrive as a tree (roots with children); flatten
  *  so child categories (where most products sit) are selectable and preselect. */
-function flattenCategories(items: AnyRecord[]): { id: string; label: string }[] {
-  const out: { id: string; label: string }[] = [];
+function flattenCategories(items: AnyRecord[]): CategoryOption[] {
+  const out: CategoryOption[] = [];
   const walk = (list: AnyRecord[], parents: string[]) => {
     for (const c of list) {
       const id = idOf(c);
@@ -98,13 +110,100 @@ function flattenCategories(items: AnyRecord[]): { id: string; label: string }[] 
         (typeof names.en === "string" && names.en) ||
         pickStr(c, ["name_en", "name", "title_en", "title"]) ||
         id;
-      if (id) out.push({ id, label: [...parents, own].join(" / ") });
+      if (id) {
+        out.push({
+          id,
+          label: [...parents, own].join(" / "),
+          slug: pickStr(c, ["slug"]),
+          icon: pickStr(c, ["icon"]) || undefined,
+        });
+      }
       const kids = Array.isArray(c.children) ? (c.children as AnyRecord[]) : [];
       if (kids.length) walk(kids, [...parents, own]);
     }
   };
   walk(items, []);
   return out;
+}
+
+/** Category picker with per-category icons (native selects can't render icons). */
+function CategoryDropdown({
+  options,
+  value,
+  onChange,
+}: {
+  options: CategoryOption[];
+  value: string;
+  onChange: (id: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const selected = options.find((o) => o.id === value);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  return (
+    <div ref={wrapRef} className="relative">
+      <button
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        className="flex w-full items-center gap-2 rounded-lg border border-line bg-white px-3 py-2 text-left text-sm text-ink transition focus:border-forest focus:ring-2 focus:ring-forest/20 focus:outline-none"
+      >
+        {selected ? (
+          <>
+            <CategoryIcon slug={selected.slug} iconName={selected.icon} size={17} className="text-forest" />
+            <span className="min-w-0 flex-1 truncate">{selected.label}</span>
+          </>
+        ) : (
+          <span className="flex-1 text-ink-soft">Select a category…</span>
+        )}
+        <ChevronDown size={15} className="shrink-0 text-ink-soft" aria-hidden />
+      </button>
+      {open ? (
+        <ul
+          role="listbox"
+          aria-label="Categories"
+          className="absolute top-full right-0 left-0 z-30 mt-1 max-h-64 overflow-y-auto rounded-xl border border-line bg-white py-1 shadow-xl"
+        >
+          {options.map((o) => (
+            <li key={o.id}>
+              <button
+                type="button"
+                role="option"
+                aria-selected={o.id === value}
+                onClick={() => {
+                  onChange(o.id);
+                  setOpen(false);
+                }}
+                className={`flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm transition hover:bg-cream ${
+                  o.id === value ? "bg-sand font-semibold text-ink" : "text-ink"
+                }`}
+              >
+                <CategoryIcon slug={o.slug} iconName={o.icon} size={16} className="text-forest" />
+                <span className="truncate">{o.label}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
 }
 
 function parseAttributes(text: string): AnyRecord {
@@ -142,7 +241,7 @@ export function ProductForm({
   });
   const [imageText, setImageText] = useState(productImages(row).join("\n"));
   const [variants, setVariants] = useState<VariantRow[]>(() =>
-    initial ? productVariants(row) : [{ sku: "", attributesText: "", priceDa: "", stock: "0" }],
+    initial ? productVariants(row) : [{ sku: "", attributesText: "", priceDa: "", compareDa: "", stock: "0" }],
   );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
@@ -172,7 +271,7 @@ export function ProductForm({
         (typeof catNames.en === "string" && (catNames.en as string)) ||
         pickStr(cat, ["name_en", "name", "title_en", "title", "slug"]) ||
         `Category ${currentCatId}`;
-      flatCats.unshift({ id: currentCatId, label });
+      flatCats.unshift({ id: currentCatId, label, slug: pickStr(cat, ["slug"]), icon: pickStr(cat, ["icon"]) || undefined });
     }
     return {
       categories: flatCats,
@@ -236,6 +335,7 @@ export function ProductForm({
           sku: v.sku.trim() || `${productSku}-V${i + 1}`,
           attributes: parseAttributes(v.attributesText),
           price_minor: daToMinor(v.priceDa || "0"),
+          ...(v.compareDa.trim() !== "" ? { compare_at_minor: daToMinor(v.compareDa) } : {}),
           stock: Number(v.stock || 0),
           stock_quantity: Number(v.stock || 0),
           inventory_quantity: Number(v.stock || 0),
@@ -320,19 +420,11 @@ export function ProductForm({
               Category
             </label>
             {catalog.data && catalog.data.categories.length > 0 ? (
-              <select
-                id="category_id"
+              <CategoryDropdown
+                options={catalog.data.categories}
                 value={values.category_id}
-                onChange={(e) => set("category_id", e.target.value)}
-                className={selectCls}
-              >
-                <option value="">Select a category…</option>
-                {catalog.data.categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.label}
-                  </option>
-                ))}
-              </select>
+                onChange={(id) => set("category_id", id)}
+              />
             ) : (
               <input
                 id="category_id"
@@ -439,23 +531,25 @@ export function ProductForm({
           <button
             type="button"
             className={btnSmall}
-            onClick={() => setVariants((v) => [...v, { sku: "", attributesText: "", priceDa: "", stock: "0" }])}
+            onClick={() => setVariants((v) => [...v, { sku: "", attributesText: "", priceDa: "", compareDa: "", stock: "0" }])}
           >
             + Add variant
           </button>
         </div>
         <p className="mb-3 text-sm text-ink-soft">
           Describe each variant's options, e.g. <code className="rounded bg-sand px-1">Color=Red; Size=M</code>.
-          Prices are in dinars (DA). New variants left without a SKU are given one automatically from the product
-          SKU (e.g. <code className="rounded bg-sand px-1">…-V1</code>).
+          Prices are in dinars (DA). An optional compare-at price shows as a struck-through sale price. New variants
+          left without a SKU are given one automatically from the product SKU (e.g.{" "}
+          <code className="rounded bg-sand px-1">…-V1</code>).
         </p>
         <div className="thin-scroll table-scroll overflow-x-auto">
-          <table className="dtable w-full min-w-[640px] text-left text-sm">
+          <table className="dtable w-full min-w-[780px] text-left text-sm">
             <thead>
               <tr className="border-b border-line text-xs tracking-wide text-ink-soft uppercase">
                 <th scope="col" className="pb-2 pr-2 font-semibold">Variant SKU</th>
                 <th scope="col" className="pb-2 pr-2 font-semibold">Attributes</th>
                 <th scope="col" className="pb-2 pr-2 font-semibold">Price (DA)</th>
+                <th scope="col" className="pb-2 pr-2 font-semibold">Compare-at (DA)</th>
                 <th scope="col" className="pb-2 pr-2 font-semibold">Stock</th>
                 <th scope="col" className="pb-2 font-semibold"><span className="sr-only">Remove</span></th>
               </tr>
@@ -479,6 +573,18 @@ export function ProductForm({
                       onBlur={(e) => updateVariant(i, { priceDa: groupDaInput(e.target.value) })}
                       className={inputCls}
                       placeholder="0"
+                    />
+                  </td>
+                  <td className="py-2 pr-2">
+                    <input
+                      aria-label={`Variant ${i + 1} compare-at price in DA`}
+                      type="text"
+                      inputMode="decimal"
+                      value={v.compareDa}
+                      onChange={(e) => updateVariant(i, { compareDa: e.target.value })}
+                      onBlur={(e) => updateVariant(i, { compareDa: groupDaInput(e.target.value) })}
+                      className={inputCls}
+                      placeholder="Optional"
                     />
                   </td>
                   <td className="py-2 pr-2">

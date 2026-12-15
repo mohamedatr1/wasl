@@ -71,6 +71,8 @@ def add_wishlist(body: WishlistIn, user: User = Depends(get_current_user), db: S
     if not ex:
         ex = WishlistItem(user_id=user.id, product_id=body.product_id)
         db.add(ex); db.commit(); db.refresh(ex)
+        from app.ranking import bump_history_version
+        bump_history_version()
     return {"id": ex.id, "product_id": ex.product_id}
 
 
@@ -79,6 +81,8 @@ def remove_wishlist(product_id: int, user: User = Depends(get_current_user), db:
     ex = db.scalar(select(WishlistItem).where(WishlistItem.user_id == user.id, WishlistItem.product_id == product_id))
     if ex:
         db.delete(ex); db.commit()
+        from app.ranking import bump_history_version
+        bump_history_version()
     return {"ok": True}
 
 

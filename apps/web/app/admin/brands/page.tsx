@@ -13,7 +13,7 @@ const fields: FieldDef[] = [
 const columns: ColumnDef[] = [
   { key: "logo_url", label: "Logo", format: "image" },
   { key: "name", label: "Brand" },
-  { key: "slug", label: "Slug" },
+  { key: "slug", label: "Slug", hideOnMobile: true },
   { key: "is_active", label: "Active", format: "bool" },
 ];
 

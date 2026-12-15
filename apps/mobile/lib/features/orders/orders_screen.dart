@@ -87,7 +87,13 @@ class OrdersScreen extends ConsumerWidget {
                     ClipRRect(
                       borderRadius: BorderRadius.circular(10),
                       child: AppNetworkImage(
-                          url: firstImage, width: 56, height: 56),
+                          url: firstImage,
+                          width: 56,
+                          height: 56,
+                          cacheWidth: 300,
+                          fallbackLabel: order.items.isNotEmpty
+                              ? order.items.first.name
+                              : ''),
                     ),
                     const SizedBox(width: 12),
                   ],
@@ -263,7 +269,11 @@ class OrderDetailScreen extends ConsumerWidget {
                             ClipRRect(
                               borderRadius: BorderRadius.circular(8),
                               child: AppNetworkImage(
-                                  url: item.imageUrl, width: 44, height: 44),
+                                  url: item.imageUrl,
+                                  width: 44,
+                                  height: 44,
+                                  cacheWidth: 300,
+                                  fallbackLabel: item.name),
                             ),
                             const SizedBox(width: 12),
                             Expanded(

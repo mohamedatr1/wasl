@@ -42,7 +42,9 @@ class AccountScreen extends ConsumerWidget {
                                   child: AppNetworkImage(
                                       url: user.avatarUrl,
                                       width: 56,
-                                      height: 56),
+                                      height: 56,
+                                      cacheWidth: 300,
+                                      fallbackLabel: user.name),
                                 )
                               : Text(
                                   _initials(user?.name ?? ''),
@@ -385,7 +387,7 @@ class AddressesScreen extends ConsumerWidget {
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                   subtitle: Text(
-                      '${a.fullName} · ${a.phone}\n${a.summary}${a.line2.isNotEmpty ? '\n${a.line2}' : ''}'),
+                      '${a.fullName} · ${a.phone}\n${a.summary}${a.line2.isNotEmpty ? '\n${a.line2}' : ''}${a.lat != null && a.lng != null ? '\n${a.lat!.toStringAsFixed(4)}, ${a.lng!.toStringAsFixed(4)}' : ''}'),
                   isThreeLine: true,
                   trailing: Wrap(
                     spacing: 4,
@@ -558,7 +560,11 @@ class AlertsScreen extends ConsumerWidget {
                       ? ClipRRect(
                           borderRadius: BorderRadius.circular(8),
                           child: AppNetworkImage(
-                              url: p.imageUrl, width: 48, height: 48),
+                              url: p.imageUrl,
+                              width: 48,
+                              height: 48,
+                              cacheWidth: 300,
+                              fallbackLabel: p.name),
                         )
                       : Container(
                           width: 48,

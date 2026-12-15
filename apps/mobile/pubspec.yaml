@@ -20,10 +20,17 @@ dependencies:
   shared_preferences: ^2.3.2
   cached_network_image: ^3.4.1
   share_plus: ^7.2.2
+  geolocator: ^11.1.0
+  geocoding: ^2.2.0
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
+
+# geolocator_android 4.6.2's build script is incompatible with the
+# Flutter 3.24 / AGP 8.5 combination used here; pin the compatible line.
+dependency_overrides:
+  geolocator_android: 4.5.1
 
 flutter:
   uses-material-design: true

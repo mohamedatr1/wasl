@@ -17,8 +17,10 @@ const fields: FieldDef[] = [
 const columns: ColumnDef[] = [
   { key: "image_url", label: "Image", format: "image" },
   { key: "title", label: "Title" },
-  { key: "link_url", label: "Link" },
-  { key: "sort_order", label: "Order" },
+  { key: "link_url", label: "Link", hideOnMobile: true },
+  { key: "starts_at", label: "Starts", format: "date" },
+  { key: "ends_at", label: "Ends", format: "date" },
+  { key: "sort_order", label: "Order", hideOnMobile: true },
   { key: "is_active", label: "Active", format: "bool" },
 ];
 

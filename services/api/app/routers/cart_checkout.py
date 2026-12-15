@@ -147,7 +147,7 @@ def resolve_address(db, user, payload: CheckoutPreviewIn):
             raise AppError(404, "address_not_found", "Address not found")
         if a.user_id != user.id:
             raise AppError(403, "forbidden", "Address belongs to another user")
-        return {"address_id": a.id, "full_name": a.full_name, "phone": a.phone, "wilaya": a.wilaya, "wilaya_code": a.wilaya_code, "commune": a.commune, "address_line": a.address_line, "label": a.label}
+        return {"address_id": a.id, "full_name": a.full_name, "phone": a.phone, "wilaya": a.wilaya, "wilaya_code": a.wilaya_code, "commune": a.commune, "address_line": a.address_line, "label": a.label, "lat": a.lat, "lng": a.lng}
     if payload.address:
         return payload.address.model_dump()
     a = db.scalar(select(Address).where(Address.user_id == user.id, Address.is_default == True))
@@ -155,7 +155,7 @@ def resolve_address(db, user, payload: CheckoutPreviewIn):
         a = db.scalar(select(Address).where(Address.user_id == user.id).order_by(Address.id))
     if not a:
         raise AppError(400, "address_required", "Delivery address is required")
-    return {"address_id": a.id, "full_name": a.full_name, "phone": a.phone, "wilaya": a.wilaya, "wilaya_code": a.wilaya_code, "commune": a.commune, "address_line": a.address_line, "label": a.label}
+    return {"address_id": a.id, "full_name": a.full_name, "phone": a.phone, "wilaya": a.wilaya, "wilaya_code": a.wilaya_code, "commune": a.commune, "address_line": a.address_line, "label": a.label, "lat": a.lat, "lng": a.lng}
 
 
 def compute_groups(db, user, payload: CheckoutPreviewIn, lock=False):
@@ -378,6 +378,8 @@ def checkout(body: CheckoutIn, request: Request, user: User = Depends(get_curren
         from app.lifecycle import notify_order_parties
         for o in orders:
             notify_order_parties(db, o, "Order placed", f"Order {o.order_number} was placed.", ntype="order")
+        from app.ranking import bump_history_version
+        bump_history_version()
         db.flush()
         # reload items/shipments for serialization
         for o in orders:

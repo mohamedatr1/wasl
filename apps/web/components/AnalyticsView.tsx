@@ -9,10 +9,12 @@ import {
   localized,
   pickNum,
   pickStr,
+  productPricePair,
   type AnyRecord,
 } from "@/lib/format";
 import { useAsync } from "@/lib/hooks";
-import { Card, EmptyState, MediaImg, Stars, StatCard, StatusBadge, TableSkeleton, tableCls, tableScrollCls } from "./ui";
+import { Banknote, Boxes, Package, RotateCcw, ShoppingCart, Store, Users, type LucideIcon } from "lucide-react";
+import { Card, EmptyState, MediaImg, PriceCell, Stars, StatCard as StatCardBase, StatusBadge, TableSkeleton, tableCls, tableScrollCls, type StatTone } from "./ui";
 
 const EXCLUDED_KEYS = new Set(["seller_id", "currency", "gross_minor"]);
 
@@ -20,6 +22,8 @@ interface Kpi {
   label: string;
   value: string;
   sub?: string;
+  icon?: LucideIcon;
+  tone?: StatTone;
 }
 
 function money(v: number | undefined): string {
@@ -44,20 +48,30 @@ function kpisFor(summary: AnyRecord, variant: "seller" | "admin", detailed: bool
     label: "Net revenue",
     value: money(revenue),
     sub: "Paid orders, minus completed refunds",
+    icon: Banknote,
+    tone: "amber",
   };
+  const refundsCard: Kpi = {
+    label: "Refunds",
+    value: money(refunds),
+    sub: "Completed refunds already deducted above",
+    icon: RotateCcw,
+    tone: "terra",
+  };
+  const ordersCard: Kpi = { label: "Orders", value: count(orders), icon: ShoppingCart, tone: "forest", sub: "All time" };
   if (variant === "seller") {
     return detailed
       ? [
           revenueCard,
-          { label: "Refunds", value: money(refunds), sub: "Completed refunds already deducted above" },
-          { label: "Orders", value: count(orders) },
-          { label: "Units sold", value: count(units) },
+          refundsCard,
+          ordersCard,
+          { label: "Units sold", value: count(units), icon: Package, tone: "terra" },
         ]
       : [
-          { label: "Orders", value: count(orders) },
+          ordersCard,
           revenueCard,
-          { label: "Units sold", value: count(units) },
-          { label: "Products listed", value: count(products) },
+          { label: "Units sold", value: count(units), icon: Package, tone: "terra" },
+          { label: "Products listed", value: count(products), icon: Boxes, tone: "slate", sub: "In your catalog" },
         ];
   }
   const users = pickNum(summary, ["users_count"]);
@@ -65,15 +79,15 @@ function kpisFor(summary: AnyRecord, variant: "seller" | "admin", detailed: bool
   return detailed
     ? [
         revenueCard,
-        { label: "Refunds", value: money(refunds), sub: "Completed refunds already deducted above" },
-        { label: "Orders", value: count(orders) },
-        { label: "Products", value: count(products) },
+        refundsCard,
+        ordersCard,
+        { label: "Products", value: count(products), icon: Boxes, tone: "slate" },
       ]
     : [
-        { label: "Users", value: count(users) },
-        { label: "Sellers", value: count(sellers) },
-        { label: "Products", value: count(products) },
-        { label: "Orders", value: count(orders) },
+        { label: "Users", value: count(users), icon: Users, tone: "forest", sub: "All accounts" },
+        { label: "Sellers", value: count(sellers), icon: Store, tone: "amber", sub: "Registered stores" },
+        { label: "Products", value: count(products), icon: Boxes, tone: "terra" },
+        ordersCard,
       ];
 }
 
@@ -114,11 +128,13 @@ export function AnalyticsView({
   variant,
   detailed = false,
   title,
+  breakdown = true,
 }: {
   data: unknown;
   variant: "seller" | "admin";
   detailed?: boolean;
   title?: string;
+  breakdown?: boolean;
 }) {
   const root = asRecord(data);
   const summary: AnyRecord = isRecord(root.summary) ? root.summary : root;
@@ -154,17 +170,27 @@ export function AnalyticsView({
     <div className="space-y-5">
       {title ? <h2 className="text-sm font-bold tracking-wide text-ink uppercase">{title}</h2> : null}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {shown.map((k) => (
-          <StatCard key={k.label} label={k.label} value={k.value} sub={k.sub} />
-        ))}
+        {shown.map((k) => {
+          const Icon = k.icon;
+          return (
+            <StatCardBase
+              key={k.label}
+              label={k.label}
+              value={k.value}
+              sub={k.sub}
+              tone={k.tone}
+              icon={Icon ? <Icon size={19} strokeWidth={2} aria-hidden /> : undefined}
+            />
+          );
+        })}
       </div>
-      <StatusBreakdown byStatus={byStatus} />
+      {breakdown ? <StatusBreakdown byStatus={byStatus} /> : null}
     </div>
   );
 }
 
 /** Best sellers from the live catalog (units-sold field provided by the API). */
-export function BestSellersCard({ endpoint, showSeller = false }: { endpoint: string; showSeller?: boolean }) {
+export function BestSellersCard({ endpoint, showSeller = false, compact = false }: { endpoint: string; showSeller?: boolean; compact?: boolean }) {
   const { data, loading, error } = useAsync(async () => {
     const payload = await api.get<unknown>(`${endpoint}${qs({ page: 1, limit: 100 })}`);
     return toPage<AnyRecord>(payload, 1, 100).items;
@@ -177,7 +203,7 @@ export function BestSellersCard({ endpoint, showSeller = false }: { endpoint: st
   const hasSales = rows.some((r) => r.sold > 0);
 
   return (
-    <Card className="mt-5 overflow-hidden">
+    <Card className={compact ? "overflow-hidden" : "mt-5 overflow-hidden"}>
       <div className="border-b border-line px-4 py-3">
         <h3 className="text-sm font-bold text-ink">Best sellers by units sold</h3>
         <p className="mt-0.5 text-xs text-ink-soft">
@@ -192,14 +218,45 @@ export function BestSellersCard({ endpoint, showSeller = false }: { endpoint: st
         <p className="px-4 py-4 text-sm text-ink-soft">
           No units sold recorded yet. Best sellers will appear here once orders are delivered.
         </p>
+      ) : compact ? (
+        <ul className="divide-y divide-line/60">
+          {rows.map(({ p, sold }) => {
+            const seller = isRecord(p.seller) ? p.seller : {};
+            const media = Array.isArray(p.media) ? (p.media as AnyRecord[]) : [];
+            const thumb = media.length ? pickStr(media[0], ["url", "image_url", "src"]) : pickStr(p, ["image_url", "thumbnail_url"]);
+            const t =
+              localized(p, "title") || localized(p, "name") || pickStr(p, ["title_en", "name_en"]) || "Untitled product";
+            return (
+              <li key={idOf(p)} className="flex items-center gap-3 px-4 py-2.5">
+                <MediaImg src={thumb} alt={t} fallbackLabel={t} className="h-10 w-10 shrink-0 rounded-lg border border-line object-cover text-xs" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium text-ink">{t}</span>
+                  <span className="block truncate text-xs text-ink-soft">
+                    {showSeller
+                      ? pickStr(seller, ["store_name", "name"]) || pickStr(p, ["seller_name", "store_name"]) || pickStr(p, ["sku"]) || "—"
+                      : pickStr(p, ["sku"]) || "—"}
+                    {productPricePair(p).price !== undefined
+                      ? ` · ${formatMoneyMinor(productPricePair(p).price)}`
+                      : ""}
+                  </span>
+                </span>
+                <span className="text-right">
+                  <span className="block font-bold text-ink tabular-nums">{count(sold)}</span>
+                  <span className="block text-[11px] text-ink-soft">sold</span>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
       ) : (
         <div className={tableScrollCls}>
           <table className={tableCls}>
             <thead>
               <tr className="border-b border-line text-xs tracking-wide text-ink-soft uppercase">
                 <th scope="col" className="px-4 py-2 font-semibold">Product</th>
-                {showSeller ? <th scope="col" className="px-4 py-2 font-semibold">Seller</th> : null}
-                <th scope="col" className="px-4 py-2 font-semibold">Rating</th>
+                {showSeller ? <th scope="col" className="hidden px-4 py-2 font-semibold md:table-cell">Seller</th> : null}
+                <th scope="col" className="hidden px-4 py-2 font-semibold md:table-cell">Rating</th>
+                <th scope="col" className="px-4 py-2 text-right font-semibold">Price from</th>
                 <th scope="col" className="px-4 py-2 text-right font-semibold">Units sold</th>
               </tr>
             </thead>
@@ -222,16 +279,19 @@ export function BestSellersCard({ endpoint, showSeller = false }: { endpoint: st
                       </span>
                     </td>
                     {showSeller ? (
-                      <td className="px-4 py-2.5 text-ink">
+                      <td className="hidden px-4 py-2.5 text-ink md:table-cell">
                         {pickStr(seller, ["store_name", "name"]) || pickStr(p, ["seller_name", "store_name"]) || "—"}
                       </td>
                     ) : null}
-                    <td className="px-4 py-2.5">
+                    <td className="hidden px-4 py-2.5 md:table-cell">
                       {(pickNum(p, ["rating_count"]) ?? 0) > 0 ? (
                         <Stars rating={pickNum(p, ["rating"])} />
                       ) : (
                         <span className="text-xs text-ink-soft">No ratings yet</span>
                       )}
+                    </td>
+                    <td className="px-4 py-2.5 text-right whitespace-nowrap">
+                      <PriceCell {...productPricePair(p)} />
                     </td>
                     <td className="px-4 py-2.5 text-right font-semibold text-ink tabular-nums">{count(sold)}</td>
                   </tr>

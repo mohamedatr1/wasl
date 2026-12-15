@@ -19,12 +19,12 @@ const fields: FieldDef[] = [
 const columns: ColumnDef[] = [
   { key: "code", label: "Code" },
   { key: "title", label: "Campaign" },
-  { key: "discount_type", label: "Type" },
+  { key: "discount_type", label: "Type", hideOnMobile: true },
   { key: "discount_bps", label: "Discount", format: "percent" },
   { key: "discount_amount_minor", label: "Fixed (DA)", format: "money" },
-  { key: "used_count", label: "Used" },
-  { key: "starts_at", label: "Starts", format: "date" },
-  { key: "ends_at", label: "Ends", format: "date" },
+  { key: "used_count", label: "Used", hideOnMobile: true },
+  { key: "starts_at", label: "Starts", format: "date", hideOnMobile: true },
+  { key: "ends_at", label: "Ends", format: "date", hideOnMobile: true },
   { key: "is_active", label: "Active", format: "bool" },
 ];
 

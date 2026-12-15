@@ -1,6 +1,7 @@
 import uuid
 from datetime import datetime, timezone
-from sqlalchemy import Boolean, CheckConstraint, Column, DateTime, ForeignKey, Integer, JSON, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, CheckConstraint, Column, DateTime, Float, ForeignKey, Integer, JSON, String, Text, UniqueConstraint, Index
+from sqlalchemy.dialects.postgresql import TSVECTOR
 from sqlalchemy.orm import relationship
 from app.database import Base
 
@@ -59,6 +60,8 @@ class Address(Base):
     wilaya_code = Column(String(16), nullable=True)
     commune = Column(String(120), nullable=False)
     address_line = Column(String(255), nullable=False)
+    lat = Column(Float, nullable=True)
+    lng = Column(Float, nullable=True)
     is_default = Column(Boolean, nullable=False, default=False)
     created_at = Column(DateTime(timezone=True), nullable=False, default=now)
     updated_at = Column(DateTime(timezone=True), nullable=False, default=now, onupdate=now)
@@ -132,6 +135,9 @@ class Product(Base):
     rating_sum = Column(Integer, nullable=False, default=0)
     rating_count = Column(Integer, nullable=False, default=0)
     sales_count = Column(Integer, nullable=False, default=0)
+    # Hybrid search maintenance (see app/ranking.py refresh_search_tsv; GIN indexes in migration 0006)
+    search_tsv = Column(TSVECTOR, nullable=True)
+    search_text = Column(Text, nullable=True)
     created_at = Column(DateTime(timezone=True), nullable=False, default=now)
     updated_at = Column(DateTime(timezone=True), nullable=False, default=now, onupdate=now)
     seller = relationship("SellerProfile")
@@ -529,6 +535,36 @@ class PlatformSetting(Base):
     updated_by = Column(Integer, ForeignKey("users.id"), nullable=True)
     created_at = Column(DateTime(timezone=True), nullable=False, default=now)
     updated_at = Column(DateTime(timezone=True), nullable=False, default=now, onupdate=now)
+
+
+class ProductView(Base):
+    __tablename__ = "product_views"
+    __table_args__ = (
+        Index("ix_product_views_product_created", "product_id", "created_at"),
+        Index("ix_product_views_user_product_created", "user_id", "product_id", "created_at"),
+        Index("ix_product_views_guest_product_created", "guest_token", "product_id", "created_at"),
+    )
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True)
+    guest_token = Column(String(128), nullable=True, index=True)
+    product_id = Column(Integer, ForeignKey("products.id", ondelete="CASCADE"), nullable=False, index=True)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=now)
+
+
+class SearchEvent(Base):
+    __tablename__ = "search_events"
+    __table_args__ = (
+        Index("ix_search_events_query_created", "query_normalized", "created_at"),
+        Index("ix_search_events_user_created", "user_id", "created_at"),
+        Index("ix_search_events_guest_created", "guest_token", "created_at"),
+    )
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True)
+    guest_token = Column(String(128), nullable=True, index=True)
+    query_normalized = Column(String(255), nullable=False, default="")
+    results_count = Column(Integer, nullable=False, default=0)
+    clicked_product_id = Column(Integer, ForeignKey("products.id"), nullable=True)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=now)
 
 
 class IdempotencyKey(Base):

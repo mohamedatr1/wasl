@@ -346,7 +346,7 @@ def main(argv=None) -> int:
                 if created:
                     db.add(models.InventoryMovement(variant_id=var.id, delta=v["stock"], reason="demo_initial_stock",
                                                     reference_type="seed", reference_id=v["sku"], balance_after=v["stock"]))
-            media_url = f"{IMAGE_BASE}/detail/{p['slug']}.jpg"
+            media_url = f"{IMAGE_BASE}/detail/{p['slug']}.webp"
             existing_media = db.scalar(select(models.ProductMedia).where(
                 models.ProductMedia.product_id == prod.id, models.ProductMedia.url == media_url))
             if existing_media is None:
@@ -408,7 +408,7 @@ def main(argv=None) -> int:
         # --- banners -----------------------------------------------------------
         prod_by_slug = product_objs
         for b in catalog["banners"]:
-            img_url = f"{IMAGE_BASE}/detail/{b['image_product_slug']}.jpg"
+            img_url = f"{IMAGE_BASE}/detail/{b['image_product_slug']}.webp"
             existing_b = db.scalar(select(models.Banner).where(models.Banner.link_url == b["link_url"],
                                                                models.Banner.sort_order == b["sort_order"]))
             if existing_b is None:
@@ -427,7 +427,7 @@ def main(argv=None) -> int:
             first = col["product_slugs"][0] if col["product_slugs"] else None
             cobj, _ = upsert(db, models.Collection, {"slug": col["slug"]},
                              {"title": col["title"], "description": col["description"],
-                              "image_url": f"{IMAGE_BASE}/detail/{first}.jpg" if first else None,
+                              "image_url": f"{IMAGE_BASE}/detail/{first}.webp" if first else None,
                               "sort_order": col["sort_order"], "is_active": col["is_active"]})
             for pos, pslug in enumerate(col["product_slugs"]):
                 upsert(db, models.CollectionItem, {"collection_id": cobj.id, "product_id": product_objs[pslug].id},

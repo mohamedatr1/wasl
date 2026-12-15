@@ -55,6 +55,11 @@ body {
   height: 6px;
   width: 6px;
 }
+.thin-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line) transparent;
+}
+
 .thin-scroll::-webkit-scrollbar-thumb {
   background: var(--color-line);
   border-radius: 9999px;
@@ -108,4 +113,43 @@ body {
 .chip-fade {
   mask-image: linear-gradient(to right, black calc(100% - 28px), transparent 100%);
   -webkit-mask-image: linear-gradient(to right, black calc(100% - 28px), transparent 100%);
+}
+
+/* Zebra rows for data tables (hover + sticky first column stay readable). */
+.dtable tbody tr:nth-child(even) {
+  background-color: rgba(250, 244, 234, 0.55);
+}
+.dtable tbody tr:nth-child(even) td:first-child {
+  background-color: #fbf6ec;
+}
+.dtable tbody tr:hover {
+  background-color: rgba(241, 233, 218, 0.7);
+}
+
+/* Slide-over drawer + centered modal entry animations. */
+@keyframes vorio-slide-in {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+@keyframes vorio-pop-in {
+  from {
+    transform: translateY(8px) scale(0.99);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+.drawer-in {
+  animation: vorio-slide-in 0.18s ease-out;
+}
+.modal-in {
+  animation: vorio-pop-in 0.16s ease-out;
 }

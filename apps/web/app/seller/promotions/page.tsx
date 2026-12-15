@@ -21,8 +21,8 @@ const columns: ColumnDef[] = [
   { key: "title", label: "Title" },
   { key: "discount_type", label: "Type" },
   { key: "discount_bps", label: "Discount", format: "percent" },
-  { key: "starts_at", label: "Starts", format: "date" },
-  { key: "ends_at", label: "Ends", format: "date" },
+  { key: "starts_at", label: "Starts", format: "date", hideOnMobile: true },
+  { key: "ends_at", label: "Ends", format: "date", hideOnMobile: true },
   { key: "is_active", label: "Active", format: "bool" },
 ];
 

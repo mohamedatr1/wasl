@@ -22,6 +22,12 @@ double _double(dynamic v, [double fallback = 0]) {
   return fallback;
 }
 
+double? _doubleOrNull(dynamic v) {
+  if (v is num) return v.toDouble();
+  if (v is String) return double.tryParse(v);
+  return null;
+}
+
 String _str(dynamic v, [String fallback = '']) =>
     v == null ? fallback : v.toString();
 
@@ -198,6 +204,7 @@ class Category {
     this.name = '',
     this.slug = '',
     this.imageUrl = '',
+    this.icon = '',
     this.productCount = 0,
     this.children = const <Category>[],
   });
@@ -206,6 +213,10 @@ class Category {
   final String name;
   final String slug;
   final String imageUrl;
+
+  /// Optional icon slug from the API (e.g. "smartphone"); mapped to a
+  /// Material icon by CategoryIcon when no image is present.
+  final String icon;
   final int productCount;
   final List<Category> children;
 
@@ -215,6 +226,7 @@ class Category {
             ? localizedString(json['names'])
             : _firstStr(json, <String>['name', 'title']),
         slug: _str(json['slug']),
+        icon: _str(json['icon']),
         imageUrl: _firstStr(
             json, <String>['image_url', 'image', 'thumbnail_url', 'icon_url']),
         productCount: _firstInt(
@@ -363,7 +375,7 @@ class Product {
 
   int get discountPercent {
     if (oldPriceMinor <= priceMinor || oldPriceMinor <= 0) return 0;
-    return ((oldPriceMinor - priceMinor) * 100 / oldPriceMinor).round();
+    return ((1 - priceMinor / oldPriceMinor) * 100).round();
   }
 
   bool get hasDiscount => discountPercent > 0;
@@ -429,11 +441,6 @@ class Product {
       for (final ProductVariant v in activeVariants) {
         if (v.priceMinor < derivedPrice) derivedPrice = v.priceMinor;
       }
-      final ProductVariant reference = activeVariants.firstWhere(
-        (ProductVariant v) => v.isDefault,
-        orElse: () => activeVariants.first,
-      );
-      derivedOldPrice = reference.oldPriceMinor;
     }
     final int topPrice = _firstInt(json, <String>[
       'price_minor',
@@ -450,6 +457,31 @@ class Product {
       'mrp_minor',
       'regular_price_minor',
     ]);
+    if (activeVariants.isNotEmpty) {
+      // Pair compare-at with the variant matching the displayed price
+      // (backend top price_minor is the min active variant price), so
+      // the strikethrough/-%% badge always belongs to that same variant.
+      final int displayedPrice = topPrice > 0 ? topPrice : derivedPrice;
+      ProductVariant? match;
+      for (final ProductVariant v in activeVariants) {
+        if (v.priceMinor == displayedPrice &&
+            v.oldPriceMinor > v.priceMinor) {
+          if (v.isDefault) {
+            match = v;
+            break;
+          }
+          match ??= v;
+        }
+      }
+      match ??= activeVariants.firstWhere(
+        (ProductVariant v) =>
+            v.isDefault && v.oldPriceMinor > v.priceMinor,
+        orElse: () => activeVariants.first,
+      );
+      if (match.oldPriceMinor > match.priceMinor) {
+        derivedOldPrice = match.oldPriceMinor;
+      }
+    }
 
     return Product(
       id: _id(json['id']),
@@ -1145,12 +1177,16 @@ class Address {
     this.line2 = '',
     this.postalCode = '',
     this.isDefault = false,
+    this.lat,
+    this.lng,
   });
 
   final String id;
   final String label;
   final String fullName;
   final String phone;
+  final double? lat;
+  final double? lng;
 
   /// Stored wilaya label as received ('Alger' or '16 – Alger').
   final String wilaya;
@@ -1184,6 +1220,8 @@ class Address {
         line2: _str(json['line2'] ?? json['address_line2']),
         postalCode: _str(json['postal_code']),
         isDefault: _bool(json['is_default']),
+        lat: _doubleOrNull(json['lat'] ?? json['latitude']),
+        lng: _doubleOrNull(json['lng'] ?? json['longitude']),
       );
 
   /// Backend AddressIn contract: `address_line` (required), clean `wilaya`
@@ -1202,6 +1240,8 @@ class Address {
     };
     final String code = effectiveWilayaCode;
     if (code.isNotEmpty) out['wilaya_code'] = code;
+    if (lat != null) out['lat'] = lat;
+    if (lng != null) out['lng'] = lng;
     return out;
   }
 }

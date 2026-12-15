@@ -64,6 +64,7 @@ class Settings(BaseSettings):
     default_delivery_fee_minor: int = 50000
     currency: str = "DZD"
     cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173,http://127.0.0.1:5173,http://localhost:3100,http://127.0.0.1:3100,http://localhost:3200,http://127.0.0.1:3200"
+    home_cache_ttl_seconds: int = 60
     # Sandbox payments: env kill-switch AND app_env != production AND platform setting (see services.sandbox_allowed).
     sandbox_payments_enabled_env: bool = True
     # Expose password-reset tokens in API responses (local dev/tests ONLY; default off).

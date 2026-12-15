@@ -19,7 +19,15 @@
       "thumb_height": 600,
       "thumb_bytes": 20751,
       "width": 1600,
-      "height": 1600
+      "height": 1600,
+      "webp_filename": "detail/atlas-lite-a12-smartphone.webp",
+      "webp_width": 1200,
+      "webp_height": 1200,
+      "webp_bytes": 20522,
+      "thumb_webp_filename": "thumbs/atlas-lite-a12-smartphone.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 600,
+      "thumb_webp_bytes": 8532
     },
     "nova-zoom-14-camera-phone": {
       "product_slug": "nova-zoom-14-camera-phone",
@@ -38,7 +46,15 @@
       "thumb_height": 337,
       "thumb_bytes": 16466,
       "width": 1600,
-      "height": 898
+      "height": 898,
+      "webp_filename": "detail/nova-zoom-14-camera-phone.webp",
+      "webp_width": 1200,
+      "webp_height": 674,
+      "webp_bytes": 17224,
+      "thumb_webp_filename": "thumbs/nova-zoom-14-camera-phone.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 337,
+      "thumb_webp_bytes": 8448
     },
     "sonaris-headphones-plus": {
       "product_slug": "sonaris-headphones-plus",
@@ -57,7 +73,15 @@
       "thumb_height": 907,
       "thumb_bytes": 25876,
       "width": 1600,
-      "height": 2419
+      "height": 2419,
+      "webp_filename": "detail/sonaris-headphones-plus.webp",
+      "webp_width": 1200,
+      "webp_height": 1814,
+      "webp_bytes": 31780,
+      "thumb_webp_filename": "thumbs/sonaris-headphones-plus.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 907,
+      "thumb_webp_bytes": 13316
     },
     "sonaris-buds-air": {
       "product_slug": "sonaris-buds-air",
@@ -76,7 +100,15 @@
       "thumb_height": 338,
       "thumb_bytes": 18642,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "webp_filename": "detail/sonaris-buds-air.webp",
+      "webp_width": 1200,
+      "webp_height": 675,
+      "webp_bytes": 27252,
+      "thumb_webp_filename": "thumbs/sonaris-buds-air.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 338,
+      "thumb_webp_bytes": 11704
     },
     "optix-mirrorless-m50": {
       "product_slug": "optix-mirrorless-m50",
@@ -95,7 +127,15 @@
       "thumb_height": 400,
       "thumb_bytes": 15283,
       "width": 1600,
-      "height": 1067
+      "height": 1067,
+      "webp_filename": "detail/optix-mirrorless-m50.webp",
+      "webp_width": 1200,
+      "webp_height": 800,
+      "webp_bytes": 18902,
+      "thumb_webp_filename": "thumbs/optix-mirrorless-m50.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 400,
+      "thumb_webp_bytes": 7658
     },
     "playbox-controller-pro": {
       "product_slug": "playbox-controller-pro",
@@ -114,7 +154,15 @@
       "thumb_height": 399,
       "thumb_bytes": 12308,
       "width": 1600,
-      "height": 1065
+      "height": 1065,
+      "webp_filename": "detail/playbox-controller-pro.webp",
+      "webp_width": 1200,
+      "webp_height": 799,
+      "webp_bytes": 12606,
+      "thumb_webp_filename": "thumbs/playbox-controller-pro.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 399,
+      "thumb_webp_bytes": 5772
     },
     "nova-tab-11-tablet": {
       "product_slug": "nova-tab-11-tablet",
@@ -133,7 +181,15 @@
       "thumb_height": 427,
       "thumb_bytes": 41156,
       "width": 1600,
-      "height": 1139
+      "height": 1139,
+      "webp_filename": "detail/nova-tab-11-tablet.webp",
+      "webp_width": 1200,
+      "webp_height": 854,
+      "webp_bytes": 90712,
+      "thumb_webp_filename": "thumbs/nova-tab-11-tablet.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 427,
+      "thumb_webp_bytes": 25680
     },
     "nova-x5-pro-smartphone": {
       "product_slug": "nova-x5-pro-smartphone",
@@ -152,7 +208,15 @@
       "thumb_height": 600,
       "thumb_bytes": 57093,
       "width": 1600,
-      "height": 1600
+      "height": 1600,
+      "webp_filename": "detail/nova-x5-pro-smartphone.webp",
+      "webp_width": 1200,
+      "webp_height": 1200,
+      "webp_bytes": 129836,
+      "thumb_webp_filename": "thumbs/nova-x5-pro-smartphone.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 600,
+      "thumb_webp_bytes": 39628
     },
     "atlasbook-air-14": {
       "product_slug": "atlasbook-air-14",
@@ -171,7 +235,15 @@
       "thumb_height": 400,
       "thumb_bytes": 22456,
       "width": 1600,
-      "height": 1067
+      "height": 1067,
+      "webp_filename": "detail/atlasbook-air-14.webp",
+      "webp_width": 1200,
+      "webp_height": 800,
+      "webp_bytes": 26206,
+      "thumb_webp_filename": "thumbs/atlasbook-air-14.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 400,
+      "thumb_webp_bytes": 11442
     },
     "visiontv-43-4k": {
       "product_slug": "visiontv-43-4k",
@@ -190,7 +262,15 @@
       "thumb_height": 400,
       "thumb_bytes": 25538,
       "width": 1600,
-      "height": 1067
+      "height": 1067,
+      "webp_filename": "detail/visiontv-43-4k.webp",
+      "webp_width": 1200,
+      "webp_height": 800,
+      "webp_bytes": 30856,
+      "thumb_webp_filename": "thumbs/visiontv-43-4k.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 400,
+      "thumb_webp_bytes": 13672
     },
     "atlasbook-pro-16": {
       "product_slug": "atlasbook-pro-16",
@@ -209,7 +289,15 @@
       "thumb_height": 480,
       "thumb_bytes": 28411,
       "width": 1600,
-      "height": 1280
+      "height": 1280,
+      "webp_filename": "detail/atlasbook-pro-16.webp",
+      "webp_width": 1200,
+      "webp_height": 960,
+      "webp_bytes": 33304,
+      "thumb_webp_filename": "thumbs/atlasbook-pro-16.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 480,
+      "thumb_webp_bytes": 14884
     },
     "atlas-one-smartphone": {
       "product_slug": "atlas-one-smartphone",
@@ -228,7 +316,15 @@
       "thumb_height": 749,
       "thumb_bytes": 32977,
       "width": 1600,
-      "height": 1998
+      "height": 1998,
+      "webp_filename": "detail/atlas-one-smartphone.webp",
+      "webp_width": 1200,
+      "webp_height": 1498,
+      "webp_bytes": 33426,
+      "thumb_webp_filename": "thumbs/atlas-one-smartphone.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 749,
+      "thumb_webp_bytes": 12682
     },
     "novabook-gaming-15": {
       "product_slug": "novabook-gaming-15",
@@ -247,7 +343,15 @@
       "thumb_height": 401,
       "thumb_bytes": 28772,
       "width": 1600,
-      "height": 1070
+      "height": 1070,
+      "webp_filename": "detail/novabook-gaming-15.webp",
+      "webp_width": 1200,
+      "webp_height": 802,
+      "webp_bytes": 42260,
+      "thumb_webp_filename": "thumbs/novabook-gaming-15.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 401,
+      "thumb_webp_bytes": 16338
     },
     "pulse-watch-s-smartwatch": {
       "product_slug": "pulse-watch-s-smartwatch",
@@ -266,7 +370,15 @@
       "thumb_height": 750,
       "thumb_bytes": 28247,
       "width": 1600,
-      "height": 2000
+      "height": 2000,
+      "webp_filename": "detail/pulse-watch-s-smartwatch.webp",
+      "webp_width": 1200,
+      "webp_height": 1500,
+      "webp_bytes": 33134,
+      "thumb_webp_filename": "thumbs/pulse-watch-s-smartwatch.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 750,
+      "thumb_webp_bytes": 15382
     },
     "ultraview-monitor-27-qhd": {
       "product_slug": "ultraview-monitor-27-qhd",
@@ -285,7 +397,15 @@
       "thumb_height": 400,
       "thumb_bytes": 8045,
       "width": 1600,
-      "height": 1067
+      "height": 1067,
+      "webp_filename": "detail/ultraview-monitor-27-qhd.webp",
+      "webp_width": 1200,
+      "webp_height": 800,
+      "webp_bytes": 6156,
+      "thumb_webp_filename": "thumbs/ultraview-monitor-27-qhd.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 400,
+      "thumb_webp_bytes": 2732
     },
     "atlas-surface-slim-13": {
       "product_slug": "atlas-surface-slim-13",
@@ -304,7 +424,15 @@
       "thumb_height": 338,
       "thumb_bytes": 38809,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "webp_filename": "detail/atlas-surface-slim-13.webp",
+      "webp_width": 1200,
+      "webp_height": 675,
+      "webp_bytes": 65910,
+      "thumb_webp_filename": "thumbs/atlas-surface-slim-13.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 338,
+      "thumb_webp_bytes": 25514
     },
     "atlasbook-work-15": {
       "product_slug": "atlasbook-work-15",
@@ -323,7 +451,15 @@
       "thumb_height": 425,
       "thumb_bytes": 11624,
       "width": 1600,
-      "height": 1133
+      "height": 1133,
+      "webp_filename": "detail/atlasbook-work-15.webp",
+      "webp_width": 1200,
+      "webp_height": 850,
+      "webp_bytes": 13506,
+      "thumb_webp_filename": "thumbs/atlasbook-work-15.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 425,
+      "thumb_webp_bytes": 5404
     },
     "ultraview-monitor-24-fhd": {
       "product_slug": "ultraview-monitor-24-fhd",
@@ -342,7 +478,15 @@
       "thumb_height": 400,
       "thumb_bytes": 46871,
       "width": 1600,
-      "height": 1067
+      "height": 1067,
+      "webp_filename": "detail/ultraview-monitor-24-fhd.webp",
+      "webp_width": 1200,
+      "webp_height": 800,
+      "webp_bytes": 110146,
+      "thumb_webp_filename": "thumbs/ultraview-monitor-24-fhd.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 400,
+      "thumb_webp_bytes": 33540
     },
     "powerdesk-mini-pc": {
       "product_slug": "powerdesk-mini-pc",
@@ -361,7 +505,15 @@
       "thumb_height": 338,
       "thumb_bytes": 31560,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "webp_filename": "detail/powerdesk-mini-pc.webp",
+      "webp_width": 1200,
+      "webp_height": 675,
+      "webp_bytes": 44176,
+      "thumb_webp_filename": "thumbs/powerdesk-mini-pc.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 338,
+      "thumb_webp_bytes": 19386
     },
     "mechtype-keyboard-rgb": {
       "product_slug": "mechtype-keyboard-rgb",
@@ -380,7 +532,15 @@
       "thumb_height": 402,
       "thumb_bytes": 38653,
       "width": 1600,
-      "height": 1073
+      "height": 1073,
+      "webp_filename": "detail/mechtype-keyboard-rgb.webp",
+      "webp_width": 1200,
+      "webp_height": 805,
+      "webp_bytes": 67406,
+      "thumb_webp_filename": "thumbs/mechtype-keyboard-rgb.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 402,
+      "thumb_webp_bytes": 21304
     },
     "precision-mouse-pro": {
       "product_slug": "precision-mouse-pro",
@@ -399,7 +559,15 @@
       "thumb_height": 402,
       "thumb_bytes": 16719,
       "width": 1600,
-      "height": 1071
+      "height": 1071,
+      "webp_filename": "detail/precision-mouse-pro.webp",
+      "webp_width": 1200,
+      "webp_height": 803,
+      "webp_bytes": 18030,
+      "thumb_webp_filename": "thumbs/precision-mouse-pro.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 402,
+      "thumb_webp_bytes": 7192
     },
     "essential-cotton-tshirt": {
       "product_slug": "essential-cotton-tshirt",
@@ -418,7 +586,15 @@
       "thumb_height": 600,
       "thumb_bytes": 31125,
       "width": 1600,
-      "height": 1600
+      "height": 1600,
+      "webp_filename": "detail/essential-cotton-tshirt.webp",
+      "webp_width": 1200,
+      "webp_height": 1200,
+      "webp_bytes": 33430,
+      "thumb_webp_filename": "thumbs/essential-cotton-tshirt.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 600,
+      "thumb_webp_bytes": 14418
     },
     "urban-graphic-tee": {
       "product_slug": "urban-graphic-tee",
@@ -437,7 +613,15 @@
       "thumb_height": 750,
       "thumb_bytes": 48406,
       "width": 1600,
-      "height": 2000
+      "height": 2000,
+      "webp_filename": "detail/urban-graphic-tee.webp",
+      "webp_width": 1200,
+      "webp_height": 1500,
+      "webp_bytes": 75392,
+      "thumb_webp_filename": "thumbs/urban-graphic-tee.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 750,
+      "thumb_webp_bytes": 26898
     },
     "summer-linen-dress": {
       "product_slug": "summer-linen-dress",
@@ -456,7 +640,15 @@
       "thumb_height": 399,
       "thumb_bytes": 39785,
       "width": 1600,
-      "height": 1064
+      "height": 1064,
+      "webp_filename": "detail/summer-linen-dress.webp",
+      "webp_width": 1200,
+      "webp_height": 798,
+      "webp_bytes": 70434,
+      "thumb_webp_filename": "thumbs/summer-linen-dress.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 399,
+      "thumb_webp_bytes": 27670
     },
     "urban-wool-coat": {
       "product_slug": "urban-wool-coat",
@@ -475,7 +667,15 @@
       "thumb_height": 800,
       "thumb_bytes": 50093,
       "width": 1600,
-      "height": 2133
+      "height": 2133,
+      "webp_filename": "detail/urban-wool-coat.webp",
+      "webp_width": 1200,
+      "webp_height": 1600,
+      "webp_bytes": 148542,
+      "thumb_webp_filename": "thumbs/urban-wool-coat.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 800,
+      "thumb_webp_bytes": 23628
     },
     "street-trench-coat": {
       "product_slug": "street-trench-coat",
@@ -494,7 +694,15 @@
       "thumb_height": 900,
       "thumb_bytes": 55856,
       "width": 1600,
-      "height": 2400
+      "height": 2400,
+      "webp_filename": "detail/street-trench-coat.webp",
+      "webp_width": 1200,
+      "webp_height": 1800,
+      "webp_bytes": 102394,
+      "thumb_webp_filename": "thumbs/street-trench-coat.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 900,
+      "thumb_webp_bytes": 32432
     },
     "dz-leather-jacket": {
       "product_slug": "dz-leather-jacket",
@@ -513,7 +721,15 @@
       "thumb_height": 800,
       "thumb_bytes": 84727,
       "width": 1600,
-      "height": 2133
+      "height": 2133,
+      "webp_filename": "detail/dz-leather-jacket.webp",
+      "webp_width": 1200,
+      "webp_height": 1600,
+      "webp_bytes": 211852,
+      "thumb_webp_filename": "thumbs/dz-leather-jacket.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 800,
+      "thumb_webp_bytes": 57242
     },
     "slim-fit-jeans": {
       "product_slug": "slim-fit-jeans",
@@ -532,7 +748,15 @@
       "thumb_height": 480,
       "thumb_bytes": 25505,
       "width": 1600,
-      "height": 1280
+      "height": 1280,
+      "webp_filename": "detail/slim-fit-jeans.webp",
+      "webp_width": 1200,
+      "webp_height": 960,
+      "webp_bytes": 52830,
+      "thumb_webp_filename": "thumbs/slim-fit-jeans.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 480,
+      "thumb_webp_bytes": 14552
     },
     "floral-midi-dress": {
       "product_slug": "floral-midi-dress",
@@ -551,7 +775,15 @@
       "thumb_height": 898,
       "thumb_bytes": 66139,
       "width": 1600,
-      "height": 2395
+      "height": 2395,
+      "webp_filename": "detail/floral-midi-dress.webp",
+      "webp_width": 1200,
+      "webp_height": 1796,
+      "webp_bytes": 90162,
+      "thumb_webp_filename": "thumbs/floral-midi-dress.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 898,
+      "thumb_webp_bytes": 36544
     },
     "evening-elegance-dress": {
       "product_slug": "evening-elegance-dress",
@@ -570,7 +802,15 @@
       "thumb_height": 720,
       "thumb_bytes": 96612,
       "width": 1600,
-      "height": 1921
+      "height": 1921,
+      "webp_filename": "detail/evening-elegance-dress.webp",
+      "webp_width": 1200,
+      "webp_height": 1441,
+      "webp_bytes": 220484,
+      "thumb_webp_filename": "thumbs/evening-elegance-dress.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 720,
+      "thumb_webp_bytes": 75540
     },
     "ergodesk-docking-station": {
       "product_slug": "ergodesk-docking-station",
@@ -589,7 +829,15 @@
       "thumb_height": 400,
       "thumb_bytes": 35826,
       "width": 1600,
-      "height": 1067
+      "height": 1067,
+      "webp_filename": "detail/ergodesk-docking-station.webp",
+      "webp_width": 1200,
+      "webp_height": 800,
+      "webp_bytes": 55818,
+      "thumb_webp_filename": "thumbs/ergodesk-docking-station.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 400,
+      "thumb_webp_bytes": 22382
     },
     "night-runner-sneakers": {
       "product_slug": "night-runner-sneakers",
@@ -608,7 +856,15 @@
       "thumb_height": 750,
       "thumb_bytes": 20334,
       "width": 1600,
-      "height": 2000
+      "height": 2000,
+      "webp_filename": "detail/night-runner-sneakers.webp",
+      "webp_width": 1200,
+      "webp_height": 1500,
+      "webp_bytes": 35638,
+      "thumb_webp_filename": "thumbs/night-runner-sneakers.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 750,
+      "thumb_webp_bytes": 11310
     },
     "street-runner-sneakers": {
       "product_slug": "street-runner-sneakers",
@@ -627,7 +883,15 @@
       "thumb_height": 400,
       "thumb_bytes": 24817,
       "width": 1600,
-      "height": 1067
+      "height": 1067,
+      "webp_filename": "detail/street-runner-sneakers.webp",
+      "webp_width": 1200,
+      "webp_height": 800,
+      "webp_bytes": 59034,
+      "thumb_webp_filename": "thumbs/street-runner-sneakers.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 400,
+      "thumb_webp_bytes": 16278
     },
     "solar-yellow-sneakers": {
       "product_slug": "solar-yellow-sneakers",
@@ -646,7 +910,15 @@
       "thumb_height": 750,
       "thumb_bytes": 29862,
       "width": 1600,
-      "height": 2001
+      "height": 2001,
+      "webp_filename": "detail/solar-yellow-sneakers.webp",
+      "webp_width": 1200,
+      "webp_height": 1501,
+      "webp_bytes": 49764,
+      "thumb_webp_filename": "thumbs/solar-yellow-sneakers.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 750,
+      "thumb_webp_bytes": 17808
     },
     "court-classic-sneakers": {
       "product_slug": "court-classic-sneakers",
@@ -665,7 +937,15 @@
       "thumb_height": 429,
       "thumb_bytes": 54307,
       "width": 1600,
-      "height": 1143
+      "height": 1143,
+      "webp_filename": "detail/court-classic-sneakers.webp",
+      "webp_width": 1200,
+      "webp_height": 857,
+      "webp_bytes": 144894,
+      "thumb_webp_filename": "thumbs/court-classic-sneakers.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 429,
+      "thumb_webp_bytes": 38168
     },
     "minimal-canvas-sneakers": {
       "product_slug": "minimal-canvas-sneakers",
@@ -684,7 +964,15 @@
       "thumb_height": 840,
       "thumb_bytes": 46666,
       "width": 1600,
-      "height": 2240
+      "height": 2240,
+      "webp_filename": "detail/minimal-canvas-sneakers.webp",
+      "webp_width": 1200,
+      "webp_height": 1680,
+      "webp_bytes": 69714,
+      "thumb_webp_filename": "thumbs/minimal-canvas-sneakers.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 840,
+      "thumb_webp_bytes": 22792
     },
     "classic-oxford-shirt": {
       "product_slug": "classic-oxford-shirt",
@@ -703,7 +991,15 @@
       "thumb_height": 900,
       "thumb_bytes": 73621,
       "width": 1600,
-      "height": 2400
+      "height": 2400,
+      "webp_filename": "detail/classic-oxford-shirt.webp",
+      "webp_width": 1200,
+      "webp_height": 1800,
+      "webp_bytes": 138262,
+      "thumb_webp_filename": "thumbs/classic-oxford-shirt.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 900,
+      "thumb_webp_bytes": 44900
     },
     "airflex-knit-sneakers": {
       "product_slug": "airflex-knit-sneakers",
@@ -722,7 +1018,15 @@
       "thumb_height": 480,
       "thumb_bytes": 19592,
       "width": 1600,
-      "height": 1280
+      "height": 1280,
+      "webp_filename": "detail/airflex-knit-sneakers.webp",
+      "webp_width": 1200,
+      "webp_height": 960,
+      "webp_bytes": 43172,
+      "thumb_webp_filename": "thumbs/airflex-knit-sneakers.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 480,
+      "thumb_webp_bytes": 9656
     },
     "classic-leather-handbag": {
       "product_slug": "classic-leather-handbag",
@@ -741,7 +1045,15 @@
       "thumb_height": 401,
       "thumb_bytes": 29776,
       "width": 1600,
-      "height": 1069
+      "height": 1069,
+      "webp_filename": "detail/classic-leather-handbag.webp",
+      "webp_width": 1200,
+      "webp_height": 802,
+      "webp_bytes": 41690,
+      "thumb_webp_filename": "thumbs/classic-leather-handbag.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 401,
+      "thumb_webp_bytes": 17796
     },
     "elegant-block-heels": {
       "product_slug": "elegant-block-heels",
@@ -760,7 +1072,15 @@
       "thumb_height": 600,
       "thumb_bytes": 24509,
       "width": 1600,
-      "height": 1600
+      "height": 1600,
+      "webp_filename": "detail/elegant-block-heels.webp",
+      "webp_width": 1200,
+      "webp_height": 1200,
+      "webp_bytes": 36086,
+      "thumb_webp_filename": "thumbs/elegant-block-heels.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 600,
+      "thumb_webp_bytes": 14822
     },
     "comfort-3seat-sofa": {
       "product_slug": "comfort-3seat-sofa",
@@ -779,7 +1099,15 @@
       "thumb_height": 400,
       "thumb_bytes": 21034,
       "width": 1600,
-      "height": 1067
+      "height": 1067,
+      "webp_filename": "detail/comfort-3seat-sofa.webp",
+      "webp_width": 1200,
+      "webp_height": 800,
+      "webp_bytes": 27376,
+      "thumb_webp_filename": "thumbs/comfort-3seat-sofa.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 400,
+      "thumb_webp_bytes": 10390
     },
     "leather-tote-bag": {
       "product_slug": "leather-tote-bag",
@@ -798,7 +1126,15 @@
       "thumb_height": 800,
       "thumb_bytes": 53603,
       "width": 1600,
-      "height": 2133
+      "height": 2133,
+      "webp_filename": "detail/leather-tote-bag.webp",
+      "webp_width": 1200,
+      "webp_height": 1600,
+      "webp_bytes": 70222,
+      "thumb_webp_filename": "thumbs/leather-tote-bag.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 800,
+      "thumb_webp_bytes": 28230
     },
     "comfort-hoodie": {
       "product_slug": "comfort-hoodie",
@@ -817,7 +1153,15 @@
       "thumb_height": 900,
       "thumb_bytes": 85487,
       "width": 1600,
-      "height": 2400
+      "height": 2400,
+      "webp_filename": "detail/comfort-hoodie.webp",
+      "webp_width": 1200,
+      "webp_height": 1800,
+      "webp_bytes": 213204,
+      "thumb_webp_filename": "thumbs/comfort-hoodie.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 900,
+      "thumb_webp_bytes": 56320
     },
     "heritage-leather-backpack": {
       "product_slug": "heritage-leather-backpack",
@@ -836,7 +1180,15 @@
       "thumb_height": 900,
       "thumb_bytes": 32792,
       "width": 1600,
-      "height": 2400
+      "height": 2400,
+      "webp_filename": "detail/heritage-leather-backpack.webp",
+      "webp_width": 1200,
+      "webp_height": 1800,
+      "webp_bytes": 55710,
+      "thumb_webp_filename": "thumbs/heritage-leather-backpack.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 900,
+      "thumb_webp_bytes": 15888
     },
     "compact-2seat-sofa": {
       "product_slug": "compact-2seat-sofa",
@@ -855,7 +1207,15 @@
       "thumb_height": 400,
       "thumb_bytes": 37651,
       "width": 1600,
-      "height": 1067
+      "height": 1067,
+      "webp_filename": "detail/compact-2seat-sofa.webp",
+      "webp_width": 1200,
+      "webp_height": 800,
+      "webp_bytes": 64028,
+      "thumb_webp_filename": "thumbs/compact-2seat-sofa.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 400,
+      "thumb_webp_bytes": 24708
     },
     "cosy-reading-armchair": {
       "product_slug": "cosy-reading-armchair",
@@ -874,7 +1234,15 @@
       "thumb_height": 400,
       "thumb_bytes": 36240,
       "width": 1600,
-      "height": 1067
+      "height": 1067,
+      "webp_filename": "detail/cosy-reading-armchair.webp",
+      "webp_width": 1200,
+      "webp_height": 800,
+      "webp_bytes": 63862,
+      "thumb_webp_filename": "thumbs/cosy-reading-armchair.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 400,
+      "thumb_webp_bytes": 22526
     },
     "explorer-travel-backpack": {
       "product_slug": "explorer-travel-backpack",
@@ -893,7 +1261,15 @@
       "thumb_height": 814,
       "thumb_bytes": 56923,
       "width": 1600,
-      "height": 2170
+      "height": 2170,
+      "webp_filename": "detail/explorer-travel-backpack.webp",
+      "webp_width": 1200,
+      "webp_height": 1628,
+      "webp_bytes": 167048,
+      "thumb_webp_filename": "thumbs/explorer-travel-backpack.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 814,
+      "thumb_webp_bytes": 29828
     },
     "accent-armchair-lounge": {
       "product_slug": "accent-armchair-lounge",
@@ -912,7 +1288,15 @@
       "thumb_height": 530,
       "thumb_bytes": 35650,
       "width": 1600,
-      "height": 1412
+      "height": 1412,
+      "webp_filename": "detail/accent-armchair-lounge.webp",
+      "webp_width": 1200,
+      "webp_height": 1059,
+      "webp_bytes": 53624,
+      "thumb_webp_filename": "thumbs/accent-armchair-lounge.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 530,
+      "thumb_webp_bytes": 18316
     },
     "side-table-shelf": {
       "product_slug": "side-table-shelf",
@@ -931,7 +1315,15 @@
       "thumb_height": 750,
       "thumb_bytes": 19609,
       "width": 1600,
-      "height": 2000
+      "height": 2000,
+      "webp_filename": "detail/side-table-shelf.webp",
+      "webp_width": 1200,
+      "webp_height": 1500,
+      "webp_bytes": 22558,
+      "thumb_webp_filename": "thumbs/side-table-shelf.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 750,
+      "thumb_webp_bytes": 9692
     },
     "velvet-accent-chair": {
       "product_slug": "velvet-accent-chair",
@@ -950,7 +1342,15 @@
       "thumb_height": 750,
       "thumb_bytes": 14567,
       "width": 1600,
-      "height": 2000
+      "height": 2000,
+      "webp_filename": "detail/velvet-accent-chair.webp",
+      "webp_width": 1200,
+      "webp_height": 1500,
+      "webp_bytes": 14526,
+      "thumb_webp_filename": "thumbs/velvet-accent-chair.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 750,
+      "thumb_webp_bytes": 5828
     },
     "cotton-bedding-set": {
       "product_slug": "cotton-bedding-set",
@@ -969,7 +1369,15 @@
       "thumb_height": 400,
       "thumb_bytes": 63358,
       "width": 1600,
-      "height": 1067
+      "height": 1067,
+      "webp_filename": "detail/cotton-bedding-set.webp",
+      "webp_width": 1200,
+      "webp_height": 800,
+      "webp_bytes": 207486,
+      "thumb_webp_filename": "thumbs/cotton-bedding-set.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 400,
+      "thumb_webp_bytes": 53746
     },
     "wooden-work-desk": {
       "product_slug": "wooden-work-desk",
@@ -988,7 +1396,15 @@
       "thumb_height": 400,
       "thumb_bytes": 40345,
       "width": 1600,
-      "height": 1067
+      "height": 1067,
+      "webp_filename": "detail/wooden-work-desk.webp",
+      "webp_width": 1200,
+      "webp_height": 800,
+      "webp_bytes": 57158,
+      "thumb_webp_filename": "thumbs/wooden-work-desk.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 400,
+      "thumb_webp_bytes": 23608
     },
     "hotel-bed-frame": {
       "product_slug": "hotel-bed-frame",
@@ -1007,7 +1423,15 @@
       "thumb_height": 406,
       "thumb_bytes": 51415,
       "width": 1600,
-      "height": 1083
+      "height": 1083,
+      "webp_filename": "detail/hotel-bed-frame.webp",
+      "webp_width": 1200,
+      "webp_height": 812,
+      "webp_bytes": 114826,
+      "thumb_webp_filename": "thumbs/hotel-bed-frame.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 406,
+      "thumb_webp_bytes": 37098
     },
     "pro-stand-mixer": {
       "product_slug": "pro-stand-mixer",
@@ -1026,7 +1450,15 @@
       "thumb_height": 800,
       "thumb_bytes": 73248,
       "width": 1600,
-      "height": 2133
+      "height": 2133,
+      "webp_filename": "detail/pro-stand-mixer.webp",
+      "webp_width": 1200,
+      "webp_height": 1600,
+      "webp_bytes": 183704,
+      "thumb_webp_filename": "thumbs/pro-stand-mixer.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 800,
+      "thumb_webp_bytes": 39846
     },
     "chef-induction-pan-set": {
       "product_slug": "chef-induction-pan-set",
@@ -1045,7 +1477,15 @@
       "thumb_height": 400,
       "thumb_bytes": 31276,
       "width": 1600,
-      "height": 1067
+      "height": 1067,
+      "webp_filename": "detail/chef-induction-pan-set.webp",
+      "webp_width": 1200,
+      "webp_height": 800,
+      "webp_bytes": 40552,
+      "thumb_webp_filename": "thumbs/chef-induction-pan-set.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 400,
+      "thumb_webp_bytes": 18514
     },
     "warm-table-lamp": {
       "product_slug": "warm-table-lamp",
@@ -1064,7 +1504,15 @@
       "thumb_height": 900,
       "thumb_bytes": 19865,
       "width": 1600,
-      "height": 2400
+      "height": 2400,
+      "webp_filename": "detail/warm-table-lamp.webp",
+      "webp_width": 1200,
+      "webp_height": 1800,
+      "webp_bytes": 20034,
+      "thumb_webp_filename": "thumbs/warm-table-lamp.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 900,
+      "thumb_webp_bytes": 7212
     },
     "stone-grill-pan": {
       "product_slug": "stone-grill-pan",
@@ -1083,7 +1531,15 @@
       "thumb_height": 600,
       "thumb_bytes": 33381,
       "width": 1600,
-      "height": 1600
+      "height": 1600,
+      "webp_filename": "detail/stone-grill-pan.webp",
+      "webp_width": 1200,
+      "webp_height": 1200,
+      "webp_bytes": 39924,
+      "thumb_webp_filename": "thumbs/stone-grill-pan.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 600,
+      "thumb_webp_bytes": 15814
     },
     "nonstick-cookware-set-10": {
       "product_slug": "nonstick-cookware-set-10",
@@ -1102,7 +1558,15 @@
       "thumb_height": 360,
       "thumb_bytes": 33408,
       "width": 1600,
-      "height": 959
+      "height": 959,
+      "webp_filename": "detail/nonstick-cookware-set-10.webp",
+      "webp_width": 1200,
+      "webp_height": 719,
+      "webp_bytes": 50710,
+      "thumb_webp_filename": "thumbs/nonstick-cookware-set-10.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 360,
+      "thumb_webp_bytes": 20984
     },
     "dining-chair-set-2": {
       "product_slug": "dining-chair-set-2",
@@ -1121,7 +1585,15 @@
       "thumb_height": 900,
       "thumb_bytes": 64368,
       "width": 1600,
-      "height": 2400
+      "height": 2400,
+      "webp_filename": "detail/dining-chair-set-2.webp",
+      "webp_width": 1200,
+      "webp_height": 1800,
+      "webp_bytes": 81706,
+      "thumb_webp_filename": "thumbs/dining-chair-set-2.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 900,
+      "thumb_webp_bytes": 38828
     },
     "home-espresso-maker": {
       "product_slug": "home-espresso-maker",
@@ -1140,7 +1612,15 @@
       "thumb_height": 385,
       "thumb_bytes": 52146,
       "width": 1600,
-      "height": 1026
+      "height": 1026,
+      "webp_filename": "detail/home-espresso-maker.webp",
+      "webp_width": 1200,
+      "webp_height": 770,
+      "webp_bytes": 95216,
+      "thumb_webp_filename": "thumbs/home-espresso-maker.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 385,
+      "thumb_webp_bytes": 37908
     },
     "smoothie-blender-pro": {
       "product_slug": "smoothie-blender-pro",
@@ -1159,7 +1639,15 @@
       "thumb_height": 400,
       "thumb_bytes": 44960,
       "width": 1600,
-      "height": 1067
+      "height": 1067,
+      "webp_filename": "detail/smoothie-blender-pro.webp",
+      "webp_width": 1200,
+      "webp_height": 800,
+      "webp_bytes": 67524,
+      "thumb_webp_filename": "thumbs/smoothie-blender-pro.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 400,
+      "thumb_webp_bytes": 30240
     },
     "artisan-baking-set": {
       "product_slug": "artisan-baking-set",
@@ -1178,7 +1666,15 @@
       "thumb_height": 900,
       "thumb_bytes": 106281,
       "width": 1600,
-      "height": 2400
+      "height": 2400,
+      "webp_filename": "detail/artisan-baking-set.webp",
+      "webp_width": 1200,
+      "webp_height": 1800,
+      "webp_bytes": 191118,
+      "thumb_webp_filename": "thumbs/artisan-baking-set.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 900,
+      "thumb_webp_bytes": 74940
     },
     "chef-knife-board-set": {
       "product_slug": "chef-knife-board-set",
@@ -1197,7 +1693,15 @@
       "thumb_height": 600,
       "thumb_bytes": 62353,
       "width": 1600,
-      "height": 1600
+      "height": 1600,
+      "webp_filename": "detail/chef-knife-board-set.webp",
+      "webp_width": 1200,
+      "webp_height": 1200,
+      "webp_bytes": 115032,
+      "thumb_webp_filename": "thumbs/chef-knife-board-set.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 600,
+      "thumb_webp_bytes": 39622
     },
     "stoneware-dinner-set-16": {
       "product_slug": "stoneware-dinner-set-16",
@@ -1216,7 +1720,15 @@
       "thumb_height": 900,
       "thumb_bytes": 30285,
       "width": 1600,
-      "height": 2400
+      "height": 2400,
+      "webp_filename": "detail/stoneware-dinner-set-16.webp",
+      "webp_width": 1200,
+      "webp_height": 1800,
+      "webp_bytes": 39608,
+      "thumb_webp_filename": "thumbs/stoneware-dinner-set-16.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 900,
+      "thumb_webp_bytes": 15526
     },
     "pro-makeup-brush-palette-kit": {
       "product_slug": "pro-makeup-brush-palette-kit",
@@ -1235,7 +1747,15 @@
       "thumb_height": 600,
       "thumb_bytes": 36336,
       "width": 1600,
-      "height": 1600
+      "height": 1600,
+      "webp_filename": "detail/pro-makeup-brush-palette-kit.webp",
+      "webp_width": 1200,
+      "webp_height": 1200,
+      "webp_bytes": 63120,
+      "thumb_webp_filename": "thumbs/pro-makeup-brush-palette-kit.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 600,
+      "thumb_webp_bytes": 21220
     },
     "ceramic-mug-set-4": {
       "product_slug": "ceramic-mug-set-4",
@@ -1254,7 +1774,15 @@
       "thumb_height": 400,
       "thumb_bytes": 32986,
       "width": 1600,
-      "height": 1067
+      "height": 1067,
+      "webp_filename": "detail/ceramic-mug-set-4.webp",
+      "webp_width": 1200,
+      "webp_height": 800,
+      "webp_bytes": 48112,
+      "thumb_webp_filename": "thumbs/ceramic-mug-set-4.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 400,
+      "thumb_webp_bytes": 19414
     },
     "family-cookware-pack": {
       "product_slug": "family-cookware-pack",
@@ -1273,7 +1801,15 @@
       "thumb_height": 400,
       "thumb_bytes": 50954,
       "width": 1600,
-      "height": 1067
+      "height": 1067,
+      "webp_filename": "detail/family-cookware-pack.webp",
+      "webp_width": 1200,
+      "webp_height": 800,
+      "webp_bytes": 91396,
+      "thumb_webp_filename": "thumbs/family-cookware-pack.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 400,
+      "thumb_webp_bytes": 35608
     },
     "matte-lipstick-collection": {
       "product_slug": "matte-lipstick-collection",
@@ -1292,7 +1828,15 @@
       "thumb_height": 400,
       "thumb_bytes": 28807,
       "width": 1600,
-      "height": 1067
+      "height": 1067,
+      "webp_filename": "detail/matte-lipstick-collection.webp",
+      "webp_width": 1200,
+      "webp_height": 800,
+      "webp_bytes": 45614,
+      "thumb_webp_filename": "thumbs/matte-lipstick-collection.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 400,
+      "thumb_webp_bytes": 16254
     },
     "vitamin-c-serum": {
       "product_slug": "vitamin-c-serum",
@@ -1311,7 +1855,15 @@
       "thumb_height": 900,
       "thumb_bytes": 30717,
       "width": 1600,
-      "height": 2400
+      "height": 2400,
+      "webp_filename": "detail/vitamin-c-serum.webp",
+      "webp_width": 1200,
+      "webp_height": 1800,
+      "webp_bytes": 64056,
+      "thumb_webp_filename": "thumbs/vitamin-c-serum.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 900,
+      "thumb_webp_bytes": 12268
     },
     "pink-glow-skincare-set": {
       "product_slug": "pink-glow-skincare-set",
@@ -1330,7 +1882,15 @@
       "thumb_height": 898,
       "thumb_bytes": 42150,
       "width": 1600,
-      "height": 2396
+      "height": 2396,
+      "webp_filename": "detail/pink-glow-skincare-set.webp",
+      "webp_width": 1200,
+      "webp_height": 1797,
+      "webp_bytes": 64838,
+      "thumb_webp_filename": "thumbs/pink-glow-skincare-set.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 898,
+      "thumb_webp_bytes": 19940
     },
     "hydrating-cleanser-pump": {
       "product_slug": "hydrating-cleanser-pump",
@@ -1349,7 +1909,15 @@
       "thumb_height": 900,
       "thumb_bytes": 25275,
       "width": 1600,
-      "height": 2400
+      "height": 2400,
+      "webp_filename": "detail/hydrating-cleanser-pump.webp",
+      "webp_width": 1200,
+      "webp_height": 1800,
+      "webp_bytes": 39040,
+      "thumb_webp_filename": "thumbs/hydrating-cleanser-pump.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 900,
+      "thumb_webp_bytes": 12182
     },
     "complete-makeup-starter-kit": {
       "product_slug": "complete-makeup-starter-kit",
@@ -1368,7 +1936,15 @@
       "thumb_height": 392,
       "thumb_bytes": 31232,
       "width": 1600,
-      "height": 1046
+      "height": 1046,
+      "webp_filename": "detail/complete-makeup-starter-kit.webp",
+      "webp_width": 1200,
+      "webp_height": 784,
+      "webp_bytes": 40148,
+      "thumb_webp_filename": "thumbs/complete-makeup-starter-kit.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 392,
+      "thumb_webp_bytes": 17802
     },
     "everyday-cosmetics-kit": {
       "product_slug": "everyday-cosmetics-kit",
@@ -1387,7 +1963,15 @@
       "thumb_height": 800,
       "thumb_bytes": 103230,
       "width": 1600,
-      "height": 2133
+      "height": 2133,
+      "webp_filename": "detail/everyday-cosmetics-kit.webp",
+      "webp_width": 1200,
+      "webp_height": 1600,
+      "webp_bytes": 310286,
+      "thumb_webp_filename": "thumbs/everyday-cosmetics-kit.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 800,
+      "thumb_webp_bytes": 69920
     },
     "floral-bloom-perfume": {
       "product_slug": "floral-bloom-perfume",
@@ -1406,7 +1990,15 @@
       "thumb_height": 900,
       "thumb_bytes": 34945,
       "width": 1600,
-      "height": 2400
+      "height": 2400,
+      "webp_filename": "detail/floral-bloom-perfume.webp",
+      "webp_width": 1200,
+      "webp_height": 1800,
+      "webp_bytes": 37258,
+      "thumb_webp_filename": "thumbs/floral-bloom-perfume.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 900,
+      "thumb_webp_bytes": 17110
     },
     "oud-royal-perfume-100ml": {
       "product_slug": "oud-royal-perfume-100ml",
@@ -1425,7 +2017,15 @@
       "thumb_height": 630,
       "thumb_bytes": 41556,
       "width": 1600,
-      "height": 1680
+      "height": 1680,
+      "webp_filename": "detail/oud-royal-perfume-100ml.webp",
+      "webp_width": 1200,
+      "webp_height": 1260,
+      "webp_bytes": 59620,
+      "thumb_webp_filename": "thumbs/oud-royal-perfume-100ml.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 630,
+      "thumb_webp_bytes": 25130
     },
     "argan-hair-care-kit": {
       "product_slug": "argan-hair-care-kit",
@@ -1444,7 +2044,15 @@
       "thumb_height": 400,
       "thumb_bytes": 42597,
       "width": 1600,
-      "height": 1068
+      "height": 1068,
+      "webp_filename": "detail/argan-hair-care-kit.webp",
+      "webp_width": 1200,
+      "webp_height": 801,
+      "webp_bytes": 82380,
+      "thumb_webp_filename": "thumbs/argan-hair-care-kit.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 400,
+      "thumb_webp_bytes": 29792
     },
     "yoga-starter-kit": {
       "product_slug": "yoga-starter-kit",
@@ -1463,7 +2071,15 @@
       "thumb_height": 378,
       "thumb_bytes": 21478,
       "width": 1600,
-      "height": 1009
+      "height": 1009,
+      "webp_filename": "detail/yoga-starter-kit.webp",
+      "webp_width": 1200,
+      "webp_height": 757,
+      "webp_bytes": 26756,
+      "thumb_webp_filename": "thumbs/yoga-starter-kit.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 378,
+      "thumb_webp_bytes": 11172
     },
     "adjustable-dumbbell-set": {
       "product_slug": "adjustable-dumbbell-set",
@@ -1482,7 +2098,15 @@
       "thumb_height": 400,
       "thumb_bytes": 52180,
       "width": 1600,
-      "height": 1067
+      "height": 1067,
+      "webp_filename": "detail/adjustable-dumbbell-set.webp",
+      "webp_width": 1200,
+      "webp_height": 800,
+      "webp_bytes": 75588,
+      "thumb_webp_filename": "thumbs/adjustable-dumbbell-set.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 400,
+      "thumb_webp_bytes": 34688
     },
     "daily-skincare-essentials": {
       "product_slug": "daily-skincare-essentials",
@@ -1501,7 +2125,15 @@
       "thumb_height": 750,
       "thumb_bytes": 34497,
       "width": 1600,
-      "height": 2000
+      "height": 2000,
+      "webp_filename": "detail/daily-skincare-essentials.webp",
+      "webp_width": 1200,
+      "webp_height": 1500,
+      "webp_bytes": 42690,
+      "thumb_webp_filename": "thumbs/daily-skincare-essentials.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 750,
+      "thumb_webp_bytes": 14336
     },
     "home-gym-training-set": {
       "product_slug": "home-gym-training-set",
@@ -1520,7 +2152,15 @@
       "thumb_height": 400,
       "thumb_bytes": 53498,
       "width": 1600,
-      "height": 1067
+      "height": 1067,
+      "webp_filename": "detail/home-gym-training-set.webp",
+      "webp_width": 1200,
+      "webp_height": 800,
+      "webp_bytes": 151838,
+      "thumb_webp_filename": "thumbs/home-gym-training-set.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 400,
+      "thumb_webp_bytes": 42292
     },
     "classic-city-bike": {
       "product_slug": "classic-city-bike",
@@ -1539,7 +2179,15 @@
       "thumb_height": 400,
       "thumb_bytes": 38049,
       "width": 1600,
-      "height": 1067
+      "height": 1067,
+      "webp_filename": "detail/classic-city-bike.webp",
+      "webp_width": 1200,
+      "webp_height": 800,
+      "webp_bytes": 77246,
+      "thumb_webp_filename": "thumbs/classic-city-bike.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 400,
+      "thumb_webp_bytes": 23814
     },
     "trail-mountain-bike": {
       "product_slug": "trail-mountain-bike",
@@ -1558,7 +2206,15 @@
       "thumb_height": 400,
       "thumb_bytes": 39428,
       "width": 1600,
-      "height": 1067
+      "height": 1067,
+      "webp_filename": "detail/trail-mountain-bike.webp",
+      "webp_width": 1200,
+      "webp_height": 800,
+      "webp_bytes": 92330,
+      "thumb_webp_filename": "thumbs/trail-mountain-bike.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 400,
+      "thumb_webp_bytes": 25154
     },
     "nonslip-yoga-mat": {
       "product_slug": "nonslip-yoga-mat",
@@ -1577,7 +2233,15 @@
       "thumb_height": 600,
       "thumb_bytes": 56121,
       "width": 1600,
-      "height": 1600
+      "height": 1600,
+      "webp_filename": "detail/nonslip-yoga-mat.webp",
+      "webp_width": 1200,
+      "webp_height": 1200,
+      "webp_bytes": 89618,
+      "thumb_webp_filename": "thumbs/nonslip-yoga-mat.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 600,
+      "thumb_webp_bytes": 35530
     },
     "carbon-road-bike": {
       "product_slug": "carbon-road-bike",
@@ -1596,7 +2260,15 @@
       "thumb_height": 400,
       "thumb_bytes": 66644,
       "width": 1600,
-      "height": 1067
+      "height": 1067,
+      "webp_filename": "detail/carbon-road-bike.webp",
+      "webp_width": 1200,
+      "webp_height": 800,
+      "webp_bytes": 119406,
+      "thumb_webp_filename": "thumbs/carbon-road-bike.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 400,
+      "thumb_webp_bytes": 52590
     },
     "pro-football-size5": {
       "product_slug": "pro-football-size5",
@@ -1615,7 +2287,15 @@
       "thumb_height": 800,
       "thumb_bytes": 77842,
       "width": 1600,
-      "height": 2133
+      "height": 2133,
+      "webp_filename": "detail/pro-football-size5.webp",
+      "webp_width": 1200,
+      "webp_height": 1600,
+      "webp_bytes": 137684,
+      "thumb_webp_filename": "thumbs/pro-football-size5.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 800,
+      "thumb_webp_bytes": 51560
     },
     "modern-arabic-novel": {
       "product_slug": "modern-arabic-novel",
@@ -1634,7 +2314,15 @@
       "thumb_height": 388,
       "thumb_bytes": 37538,
       "width": 1600,
-      "height": 1034
+      "height": 1034,
+      "webp_filename": "detail/modern-arabic-novel.webp",
+      "webp_width": 1200,
+      "webp_height": 776,
+      "webp_bytes": 53246,
+      "thumb_webp_filename": "thumbs/modern-arabic-novel.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 388,
+      "thumb_webp_bytes": 25132
     },
     "basketball-indoor-outdoor": {
       "product_slug": "basketball-indoor-outdoor",
@@ -1653,7 +2341,15 @@
       "thumb_height": 392,
       "thumb_bytes": 27076,
       "width": 1600,
-      "height": 1044
+      "height": 1044,
+      "webp_filename": "detail/basketball-indoor-outdoor.webp",
+      "webp_width": 1200,
+      "webp_height": 783,
+      "webp_bytes": 39730,
+      "thumb_webp_filename": "thumbs/basketball-indoor-outdoor.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 392,
+      "thumb_webp_bytes": 17304
     },
     "four-person-camping-tent": {
       "product_slug": "four-person-camping-tent",
@@ -1672,7 +2368,15 @@
       "thumb_height": 400,
       "thumb_bytes": 52643,
       "width": 1600,
-      "height": 1067
+      "height": 1067,
+      "webp_filename": "detail/four-person-camping-tent.webp",
+      "webp_width": 1200,
+      "webp_height": 800,
+      "webp_bytes": 112626,
+      "thumb_webp_filename": "thumbs/four-person-camping-tent.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 400,
+      "thumb_webp_bytes": 39062
     },
     "cast-iron-kettlebell": {
       "product_slug": "cast-iron-kettlebell",
@@ -1691,7 +2395,15 @@
       "thumb_height": 401,
       "thumb_bytes": 46016,
       "width": 1600,
-      "height": 1069
+      "height": 1069,
+      "webp_filename": "detail/cast-iron-kettlebell.webp",
+      "webp_width": 1200,
+      "webp_height": 802,
+      "webp_bytes": 79546,
+      "thumb_webp_filename": "thumbs/cast-iron-kettlebell.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 401,
+      "thumb_webp_bytes": 29798
     },
     "bestseller-paperback-novel": {
       "product_slug": "bestseller-paperback-novel",
@@ -1710,7 +2422,15 @@
       "thumb_height": 450,
       "thumb_bytes": 22472,
       "width": 1600,
-      "height": 1200
+      "height": 1200,
+      "webp_filename": "detail/bestseller-paperback-novel.webp",
+      "webp_width": 1200,
+      "webp_height": 900,
+      "webp_bytes": 36420,
+      "thumb_webp_filename": "thumbs/bestseller-paperback-novel.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 450,
+      "thumb_webp_bytes": 12690
     },
     "grand-classics-hardcover-set": {
       "product_slug": "grand-classics-hardcover-set",
@@ -1729,7 +2449,15 @@
       "thumb_height": 352,
       "thumb_bytes": 67764,
       "width": 1600,
-      "height": 938
+      "height": 938,
+      "webp_filename": "detail/grand-classics-hardcover-set.webp",
+      "webp_width": 1200,
+      "webp_height": 704,
+      "webp_bytes": 171210,
+      "thumb_webp_filename": "thumbs/grand-classics-hardcover-set.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 352,
+      "thumb_webp_bytes": 56082
     },
     "classics-literature-box-set": {
       "product_slug": "classics-literature-box-set",
@@ -1748,7 +2476,15 @@
       "thumb_height": 555,
       "thumb_bytes": 46609,
       "width": 1600,
-      "height": 1479
+      "height": 1479,
+      "webp_filename": "detail/classics-literature-box-set.webp",
+      "webp_width": 1200,
+      "webp_height": 1109,
+      "webp_bytes": 55814,
+      "thumb_webp_filename": "thumbs/classics-literature-box-set.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 555,
+      "thumb_webp_bytes": 26684
     },
     "vintage-book-collection": {
       "product_slug": "vintage-book-collection",
@@ -1767,7 +2503,15 @@
       "thumb_height": 400,
       "thumb_bytes": 64171,
       "width": 1600,
-      "height": 1067
+      "height": 1067,
+      "webp_filename": "detail/vintage-book-collection.webp",
+      "webp_width": 1200,
+      "webp_height": 800,
+      "webp_bytes": 183770,
+      "thumb_webp_filename": "thumbs/vintage-book-collection.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 400,
+      "thumb_webp_bytes": 53520
     },
     "world-literature-collection": {
       "product_slug": "world-literature-collection",
@@ -1786,7 +2530,15 @@
       "thumb_height": 399,
       "thumb_bytes": 22260,
       "width": 1600,
-      "height": 1064
+      "height": 1064,
+      "webp_filename": "detail/world-literature-collection.webp",
+      "webp_width": 1200,
+      "webp_height": 798,
+      "webp_bytes": 25998,
+      "thumb_webp_filename": "thumbs/world-literature-collection.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 399,
+      "thumb_webp_bytes": 10290
     },
     "kids-story-books-pack": {
       "product_slug": "kids-story-books-pack",
@@ -1805,7 +2557,15 @@
       "thumb_height": 400,
       "thumb_bytes": 53653,
       "width": 1600,
-      "height": 1067
+      "height": 1067,
+      "webp_filename": "detail/kids-story-books-pack.webp",
+      "webp_width": 1200,
+      "webp_height": 800,
+      "webp_bytes": 97894,
+      "thumb_webp_filename": "thumbs/kids-story-books-pack.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 400,
+      "thumb_webp_bytes": 36944
     },
     "premium-notebook-pen-set": {
       "product_slug": "premium-notebook-pen-set",
@@ -1824,7 +2584,15 @@
       "thumb_height": 400,
       "thumb_bytes": 30624,
       "width": 1600,
-      "height": 1067
+      "height": 1067,
+      "webp_filename": "detail/premium-notebook-pen-set.webp",
+      "webp_width": 1200,
+      "webp_height": 800,
+      "webp_bytes": 43874,
+      "thumb_webp_filename": "thumbs/premium-notebook-pen-set.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 400,
+      "thumb_webp_bytes": 18096
     },
     "student-study-book-set": {
       "product_slug": "student-study-book-set",
@@ -1843,7 +2611,15 @@
       "thumb_height": 400,
       "thumb_bytes": 29002,
       "width": 1600,
-      "height": 1067
+      "height": 1067,
+      "webp_filename": "detail/student-study-book-set.webp",
+      "webp_width": 1200,
+      "webp_height": 800,
+      "webp_bytes": 35158,
+      "thumb_webp_filename": "thumbs/student-study-book-set.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 400,
+      "thumb_webp_bytes": 16760
     },
     "wooden-rainbow-stacker": {
       "product_slug": "wooden-rainbow-stacker",
@@ -1862,7 +2638,15 @@
       "thumb_height": 600,
       "thumb_bytes": 42431,
       "width": 1600,
-      "height": 1600
+      "height": 1600,
+      "webp_filename": "detail/wooden-rainbow-stacker.webp",
+      "webp_width": 1200,
+      "webp_height": 1200,
+      "webp_bytes": 73300,
+      "thumb_webp_filename": "thumbs/wooden-rainbow-stacker.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 600,
+      "thumb_webp_bytes": 27032
     },
     "contemporary-fiction-novel": {
       "product_slug": "contemporary-fiction-novel",
@@ -1881,7 +2665,15 @@
       "thumb_height": 900,
       "thumb_bytes": 48689,
       "width": 1600,
-      "height": 2401
+      "height": 2401,
+      "webp_filename": "detail/contemporary-fiction-novel.webp",
+      "webp_width": 1200,
+      "webp_height": 1801,
+      "webp_bytes": 70130,
+      "thumb_webp_filename": "thumbs/contemporary-fiction-novel.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 900,
+      "thumb_webp_bytes": 29246
     },
     "kids-wooden-toy-set": {
       "product_slug": "kids-wooden-toy-set",
@@ -1900,7 +2692,15 @@
       "thumb_height": 398,
       "thumb_bytes": 55483,
       "width": 1600,
-      "height": 1062
+      "height": 1062,
+      "webp_filename": "detail/kids-wooden-toy-set.webp",
+      "webp_width": 1200,
+      "webp_height": 796,
+      "webp_bytes": 107990,
+      "thumb_webp_filename": "thumbs/kids-wooden-toy-set.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 398,
+      "thumb_webp_bytes": 42306
     },
     "colourful-activity-play-set": {
       "product_slug": "colourful-activity-play-set",
@@ -1919,7 +2719,15 @@
       "thumb_height": 400,
       "thumb_bytes": 39981,
       "width": 1600,
-      "height": 1067
+      "height": 1067,
+      "webp_filename": "detail/colourful-activity-play-set.webp",
+      "webp_width": 1200,
+      "webp_height": 800,
+      "webp_bytes": 51860,
+      "thumb_webp_filename": "thumbs/colourful-activity-play-set.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 400,
+      "thumb_webp_bytes": 24910
     },
     "4k-camera-drone": {
       "product_slug": "4k-camera-drone",
@@ -1938,7 +2746,15 @@
       "thumb_height": 400,
       "thumb_bytes": 32590,
       "width": 1600,
-      "height": 1067
+      "height": 1067,
+      "webp_filename": "detail/4k-camera-drone.webp",
+      "webp_width": 1200,
+      "webp_height": 800,
+      "webp_bytes": 45452,
+      "thumb_webp_filename": "thumbs/4k-camera-drone.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 400,
+      "thumb_webp_bytes": 19102
     },
     "creative-building-blocks-500": {
       "product_slug": "creative-building-blocks-500",
@@ -1957,7 +2773,15 @@
       "thumb_height": 375,
       "thumb_bytes": 85827,
       "width": 1600,
-      "height": 1000
+      "height": 1000,
+      "webp_filename": "detail/creative-building-blocks-500.webp",
+      "webp_width": 1200,
+      "webp_height": 750,
+      "webp_bytes": 176234,
+      "thumb_webp_filename": "thumbs/creative-building-blocks-500.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 375,
+      "thumb_webp_bytes": 72266
     },
     "exam-success-study-guide": {
       "product_slug": "exam-success-study-guide",
@@ -1976,7 +2800,15 @@
       "thumb_height": 450,
       "thumb_bytes": 31362,
       "width": 1600,
-      "height": 1201
+      "height": 1201,
+      "webp_filename": "detail/exam-success-study-guide.webp",
+      "webp_width": 1200,
+      "webp_height": 901,
+      "webp_bytes": 41204,
+      "thumb_webp_filename": "thumbs/exam-success-study-guide.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 450,
+      "thumb_webp_bytes": 16714
     },
     "family-board-game-night": {
       "product_slug": "family-board-game-night",
@@ -1995,7 +2827,15 @@
       "thumb_height": 338,
       "thumb_bytes": 27490,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "webp_filename": "detail/family-board-game-night.webp",
+      "webp_width": 1200,
+      "webp_height": 675,
+      "webp_bytes": 33730,
+      "thumb_webp_filename": "thumbs/family-board-game-night.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 338,
+      "thumb_webp_bytes": 16300
     },
     "mini-folding-drone": {
       "product_slug": "mini-folding-drone",
@@ -2014,7 +2854,15 @@
       "thumb_height": 429,
       "thumb_bytes": 25825,
       "width": 1600,
-      "height": 1143
+      "height": 1143,
+      "webp_filename": "detail/mini-folding-drone.webp",
+      "webp_width": 1200,
+      "webp_height": 857,
+      "webp_bytes": 28286,
+      "thumb_webp_filename": "thumbs/mini-folding-drone.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 429,
+      "thumb_webp_bytes": 13514
     },
     "pocket-drone-pro": {
       "product_slug": "pocket-drone-pro",
@@ -2033,7 +2881,15 @@
       "thumb_height": 600,
       "thumb_bytes": 23832,
       "width": 1600,
-      "height": 1600
+      "height": 1600,
+      "webp_filename": "detail/pocket-drone-pro.webp",
+      "webp_width": 1200,
+      "webp_height": 1200,
+      "webp_bytes": 28298,
+      "thumb_webp_filename": "thumbs/pocket-drone-pro.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 600,
+      "thumb_webp_bytes": 11304
     },
     "building-minifigures-pack": {
       "product_slug": "building-minifigures-pack",
@@ -2052,7 +2908,15 @@
       "thumb_height": 400,
       "thumb_bytes": 49697,
       "width": 1600,
-      "height": 1067
+      "height": 1067,
+      "webp_filename": "detail/building-minifigures-pack.webp",
+      "webp_width": 1200,
+      "webp_height": 800,
+      "webp_bytes": 73238,
+      "thumb_webp_filename": "thumbs/building-minifigures-pack.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 400,
+      "thumb_webp_bytes": 33222
     },
     "sport-steering-wheel-cover": {
       "product_slug": "sport-steering-wheel-cover",
@@ -2071,7 +2935,15 @@
       "thumb_height": 400,
       "thumb_bytes": 30318,
       "width": 1600,
-      "height": 1067
+      "height": 1067,
+      "webp_filename": "detail/sport-steering-wheel-cover.webp",
+      "webp_width": 1200,
+      "webp_height": 800,
+      "webp_bytes": 37568,
+      "thumb_webp_filename": "thumbs/sport-steering-wheel-cover.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 400,
+      "thumb_webp_bytes": 17622
     },
     "car-seat-cover-set": {
       "product_slug": "car-seat-cover-set",
@@ -2090,7 +2962,15 @@
       "thumb_height": 338,
       "thumb_bytes": 38956,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "webp_filename": "detail/car-seat-cover-set.webp",
+      "webp_width": 1200,
+      "webp_height": 675,
+      "webp_bytes": 57172,
+      "thumb_webp_filename": "thumbs/car-seat-cover-set.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 338,
+      "thumb_webp_bytes": 24980
     },
     "jigsaw-puzzle-1000": {
       "product_slug": "jigsaw-puzzle-1000",
@@ -2109,7 +2989,15 @@
       "thumb_height": 400,
       "thumb_bytes": 34791,
       "width": 1600,
-      "height": 1067
+      "height": 1067,
+      "webp_filename": "detail/jigsaw-puzzle-1000.webp",
+      "webp_width": 1200,
+      "webp_height": 800,
+      "webp_bytes": 45966,
+      "thumb_webp_filename": "thumbs/jigsaw-puzzle-1000.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 400,
+      "thumb_webp_bytes": 21782
     },
     "retro-toy-car-collector": {
       "product_slug": "retro-toy-car-collector",
@@ -2128,7 +3016,15 @@
       "thumb_height": 400,
       "thumb_bytes": 20961,
       "width": 1600,
-      "height": 1067
+      "height": 1067,
+      "webp_filename": "detail/retro-toy-car-collector.webp",
+      "webp_width": 1200,
+      "webp_height": 800,
+      "webp_bytes": 28780,
+      "thumb_webp_filename": "thumbs/retro-toy-car-collector.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 400,
+      "thumb_webp_bytes": 12030
     },
     "premium-car-care-detailing-kit": {
       "product_slug": "premium-car-care-detailing-kit",
@@ -2147,7 +3043,15 @@
       "thumb_height": 400,
       "thumb_bytes": 29312,
       "width": 1600,
-      "height": 1067
+      "height": 1067,
+      "webp_filename": "detail/premium-car-care-detailing-kit.webp",
+      "webp_width": 1200,
+      "webp_height": 800,
+      "webp_bytes": 41528,
+      "thumb_webp_filename": "thumbs/premium-car-care-detailing-kit.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 400,
+      "thumb_webp_bytes": 17676
     },
     "led-headlight-upgrade-kit": {
       "product_slug": "led-headlight-upgrade-kit",
@@ -2166,7 +3070,15 @@
       "thumb_height": 400,
       "thumb_bytes": 30810,
       "width": 1600,
-      "height": 1067
+      "height": 1067,
+      "webp_filename": "detail/led-headlight-upgrade-kit.webp",
+      "webp_width": 1200,
+      "webp_height": 800,
+      "webp_bytes": 55236,
+      "thumb_webp_filename": "thumbs/led-headlight-upgrade-kit.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 400,
+      "thumb_webp_bytes": 19016
     },
     "dashboard-phone-mount-pro": {
       "product_slug": "dashboard-phone-mount-pro",
@@ -2185,7 +3097,15 @@
       "thumb_height": 750,
       "thumb_bytes": 70216,
       "width": 1600,
-      "height": 2000
+      "height": 2000,
+      "webp_filename": "detail/dashboard-phone-mount-pro.webp",
+      "webp_width": 1200,
+      "webp_height": 1500,
+      "webp_bytes": 105690,
+      "thumb_webp_filename": "thumbs/dashboard-phone-mount-pro.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 750,
+      "thumb_webp_bytes": 44212
     },
     "engine-care-filter-pack": {
       "product_slug": "engine-care-filter-pack",
@@ -2204,7 +3124,15 @@
       "thumb_height": 338,
       "thumb_bytes": 40179,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "webp_filename": "detail/engine-care-filter-pack.webp",
+      "webp_width": 1200,
+      "webp_height": 675,
+      "webp_bytes": 60616,
+      "thumb_webp_filename": "thumbs/engine-care-filter-pack.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 338,
+      "thumb_webp_bytes": 27274
     },
     "motorcycle-cover-lock-set": {
       "product_slug": "motorcycle-cover-lock-set",
@@ -2223,7 +3151,15 @@
       "thumb_height": 400,
       "thumb_bytes": 35384,
       "width": 1600,
-      "height": 1067
+      "height": 1067,
+      "webp_filename": "detail/motorcycle-cover-lock-set.webp",
+      "webp_width": 1200,
+      "webp_height": 800,
+      "webp_bytes": 50078,
+      "thumb_webp_filename": "thumbs/motorcycle-cover-lock-set.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 400,
+      "thumb_webp_bytes": 21842
     },
     "alloy-wheel-set": {
       "product_slug": "alloy-wheel-set",
@@ -2242,7 +3178,15 @@
       "thumb_height": 400,
       "thumb_bytes": 40880,
       "width": 1600,
-      "height": 1067
+      "height": 1067,
+      "webp_filename": "detail/alloy-wheel-set.webp",
+      "webp_width": 1200,
+      "webp_height": 800,
+      "webp_bytes": 65344,
+      "thumb_webp_filename": "thumbs/alloy-wheel-set.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 400,
+      "thumb_webp_bytes": 27624
     },
     "exterior-styling-trim-kit": {
       "product_slug": "exterior-styling-trim-kit",
@@ -2261,7 +3205,15 @@
       "thumb_height": 400,
       "thumb_bytes": 44064,
       "width": 1600,
-      "height": 1067
+      "height": 1067,
+      "webp_filename": "detail/exterior-styling-trim-kit.webp",
+      "webp_width": 1200,
+      "webp_height": 800,
+      "webp_bytes": 78688,
+      "thumb_webp_filename": "thumbs/exterior-styling-trim-kit.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 400,
+      "thumb_webp_bytes": 30280
     },
     "heritage-analog-watch": {
       "product_slug": "heritage-analog-watch",
@@ -2280,7 +3232,15 @@
       "thumb_height": 436,
       "thumb_bytes": 12007,
       "width": 1600,
-      "height": 1162
+      "height": 1162,
+      "webp_filename": "detail/heritage-analog-watch.webp",
+      "webp_width": 1200,
+      "webp_height": 872,
+      "webp_bytes": 12842,
+      "thumb_webp_filename": "thumbs/heritage-analog-watch.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 436,
+      "thumb_webp_bytes": 5842
     },
     "classic-sunglasses": {
       "product_slug": "classic-sunglasses",
@@ -2299,7 +3259,15 @@
       "thumb_height": 600,
       "thumb_bytes": 13502,
       "width": 1600,
-      "height": 1600
+      "height": 1600,
+      "webp_filename": "detail/classic-sunglasses.webp",
+      "webp_width": 1200,
+      "webp_height": 1200,
+      "webp_bytes": 14310,
+      "thumb_webp_filename": "thumbs/classic-sunglasses.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 600,
+      "thumb_webp_bytes": 6150
     },
     "aviator-sunglasses": {
       "product_slug": "aviator-sunglasses",
@@ -2318,7 +3286,15 @@
       "thumb_height": 600,
       "thumb_bytes": 19748,
       "width": 1600,
-      "height": 1600
+      "height": 1600,
+      "webp_filename": "detail/aviator-sunglasses.webp",
+      "webp_width": 1200,
+      "webp_height": 1200,
+      "webp_bytes": 19358,
+      "thumb_webp_filename": "thumbs/aviator-sunglasses.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 600,
+      "thumb_webp_bytes": 8290
     },
     "smart-car-key-cover": {
       "product_slug": "smart-car-key-cover",
@@ -2337,7 +3313,15 @@
       "thumb_height": 450,
       "thumb_bytes": 77996,
       "width": 1600,
-      "height": 1200
+      "height": 1200,
+      "webp_filename": "detail/smart-car-key-cover.webp",
+      "webp_width": 1200,
+      "webp_height": 900,
+      "webp_bytes": 160680,
+      "thumb_webp_filename": "thumbs/smart-car-key-cover.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 450,
+      "thumb_webp_bytes": 63182
     },
     "minimal-steel-watch": {
       "product_slug": "minimal-steel-watch",
@@ -2356,7 +3340,15 @@
       "thumb_height": 436,
       "thumb_bytes": 25781,
       "width": 1600,
-      "height": 1162
+      "height": 1162,
+      "webp_filename": "detail/minimal-steel-watch.webp",
+      "webp_width": 1200,
+      "webp_height": 872,
+      "webp_bytes": 36640,
+      "thumb_webp_filename": "thumbs/minimal-steel-watch.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 436,
+      "thumb_webp_bytes": 14526
     },
     "motorcycle-riding-helmet": {
       "product_slug": "motorcycle-riding-helmet",
@@ -2375,7 +3367,15 @@
       "thumb_height": 400,
       "thumb_bytes": 55847,
       "width": 1600,
-      "height": 1067
+      "height": 1067,
+      "webp_filename": "detail/motorcycle-riding-helmet.webp",
+      "webp_width": 1200,
+      "webp_height": 800,
+      "webp_bytes": 98562,
+      "thumb_webp_filename": "thumbs/motorcycle-riding-helmet.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 400,
+      "thumb_webp_bytes": 37962
     },
     "indoor-herb-garden-kit": {
       "product_slug": "indoor-herb-garden-kit",
@@ -2394,7 +3394,15 @@
       "thumb_height": 400,
       "thumb_bytes": 59662,
       "width": 1600,
-      "height": 1067
+      "height": 1067,
+      "webp_filename": "detail/indoor-herb-garden-kit.webp",
+      "webp_width": 1200,
+      "webp_height": 800,
+      "webp_bytes": 122856,
+      "thumb_webp_filename": "thumbs/indoor-herb-garden-kit.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 400,
+      "thumb_webp_bytes": 45456
     },
     "succulent-plant-trio": {
       "product_slug": "succulent-plant-trio",
@@ -2413,7 +3421,15 @@
       "thumb_height": 861,
       "thumb_bytes": 66592,
       "width": 1600,
-      "height": 2297
+      "height": 2297,
+      "webp_filename": "detail/succulent-plant-trio.webp",
+      "webp_width": 1200,
+      "webp_height": 1723,
+      "webp_bytes": 121850,
+      "thumb_webp_filename": "thumbs/succulent-plant-trio.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 861,
+      "thumb_webp_bytes": 46604
     },
     "leather-bifold-wallet": {
       "product_slug": "leather-bifold-wallet",
@@ -2432,7 +3448,15 @@
       "thumb_height": 900,
       "thumb_bytes": 31069,
       "width": 1600,
-      "height": 2400
+      "height": 2400,
+      "webp_filename": "detail/leather-bifold-wallet.webp",
+      "webp_width": 1200,
+      "webp_height": 1800,
+      "webp_bytes": 42468,
+      "thumb_webp_filename": "thumbs/leather-bifold-wallet.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 900,
+      "thumb_webp_bytes": 15054
     },
     "acoustic-guitar-starter-pack": {
       "product_slug": "acoustic-guitar-starter-pack",
@@ -2451,7 +3475,15 @@
       "thumb_height": 400,
       "thumb_bytes": 18731,
       "width": 1600,
-      "height": 1067
+      "height": 1067,
+      "webp_filename": "detail/acoustic-guitar-starter-pack.webp",
+      "webp_width": 1200,
+      "webp_height": 800,
+      "webp_bytes": 19896,
+      "thumb_webp_filename": "thumbs/acoustic-guitar-starter-pack.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 400,
+      "thumb_webp_bytes": 9558
     },
     "vinyl-record-player": {
       "product_slug": "vinyl-record-player",
@@ -2470,7 +3502,15 @@
       "thumb_height": 399,
       "thumb_bytes": 62457,
       "width": 1600,
-      "height": 1063
+      "height": 1063,
+      "webp_filename": "detail/vinyl-record-player.webp",
+      "webp_width": 1200,
+      "webp_height": 797,
+      "webp_bytes": 126862,
+      "thumb_webp_filename": "thumbs/vinyl-record-player.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 399,
+      "thumb_webp_bytes": 48964
     },
     "traveler-daypack-camera-kit": {
       "product_slug": "traveler-daypack-camera-kit",
@@ -2489,7 +3529,15 @@
       "thumb_height": 474,
       "thumb_bytes": 80551,
       "width": 1600,
-      "height": 1264
+      "height": 1264,
+      "webp_filename": "detail/traveler-daypack-camera-kit.webp",
+      "webp_width": 1200,
+      "webp_height": 948,
+      "webp_bytes": 200512,
+      "thumb_webp_filename": "thumbs/traveler-daypack-camera-kit.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 474,
+      "thumb_webp_bytes": 66624
     },
     "scented-candle-duo": {
       "product_slug": "scented-candle-duo",
@@ -2508,11 +3556,29 @@
       "thumb_height": 900,
       "thumb_bytes": 50210,
       "width": 1600,
-      "height": 2399
+      "height": 2399,
+      "webp_filename": "detail/scented-candle-duo.webp",
+      "webp_width": 1200,
+      "webp_height": 1799,
+      "webp_bytes": 63218,
+      "thumb_webp_filename": "thumbs/scented-candle-duo.webp",
+      "thumb_webp_width": 600,
+      "thumb_webp_height": 900,
+      "thumb_webp_bytes": 26252
     }
   },
   "generated_from": "scripts/data/catalog.json",
   "entry_count": 132,
   "downloaded_count": 132,
-  "failed_count": 0
+  "failed_count": 0,
+  "webp_totals": {
+    "detail_jpg_bytes": 22246282,
+    "detail_webp_bytes": 9700450,
+    "thumbs_jpg_bytes": 5417641,
+    "thumbs_webp_bytes": 3415514,
+    "detail_savings_pct": 56.4,
+    "thumbs_savings_pct": 37.0,
+    "detail_quality": 78,
+    "thumb_quality": 80
+  }
 }

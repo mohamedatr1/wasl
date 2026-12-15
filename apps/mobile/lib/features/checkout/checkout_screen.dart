@@ -11,6 +11,7 @@ import '../../core/localization/app_localizations.dart';
 import '../../core/models/market_models.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/utils/location_service.dart';
 import '../../core/widgets/common_widgets.dart';
 
 /// Reusable address editor (checkout inline creation + account CRUD).
@@ -40,6 +41,9 @@ class _AddressEditorFormState extends ConsumerState<AddressEditorForm> {
   late final TextEditingController _postal;
   late final TextEditingController _label;
   late String _wilaya;
+  double? _lat;
+  double? _lng;
+  bool _locating = false;
 
   @override
   void initState() {
@@ -55,6 +59,8 @@ class _AddressEditorFormState extends ConsumerState<AddressEditorForm> {
     _wilaya = a != null && a.wilaya.isNotEmpty
         ? a.wilaya
         : ref.read(wilayaProvider);
+    _lat = a?.lat;
+    _lng = a?.lng;
   }
 
   @override
@@ -80,7 +86,44 @@ class _AddressEditorFormState extends ConsumerState<AddressEditorForm> {
         line2: _line2.text.trim(),
         postalCode: _postal.text.trim(),
         isDefault: widget.initial?.isDefault ?? false,
+        lat: _lat,
+        lng: _lng,
       );
+
+  Future<void> _useMyLocation() async {
+    final AppLocalizations l10n = context.l10n;
+    setState(() => _locating = true);
+    try {
+      final CurrentLocation loc = await fetchCurrentLocation();
+      if (!mounted) return;
+      setState(() {
+        _lat = loc.lat;
+        _lng = loc.lng;
+        if (loc.wilayaEntry != null) _wilaya = loc.wilayaEntry!;
+        if (_commune.text.trim().isEmpty &&
+            loc.commune != null &&
+            loc.commune!.isNotEmpty) {
+          _commune.text = loc.commune!;
+        }
+        _locating = false;
+      });
+      showAppSnack(context, l10n.t('location_filled'));
+    } on LocationServiceException catch (e) {
+      if (!mounted) return;
+      setState(() => _locating = false);
+      final String key = switch (e.code) {
+        'service_disabled' => 'location_service_disabled',
+        'permission_denied' => 'location_permission_denied',
+        'permission_denied_forever' => 'location_permission_denied_forever',
+        _ => 'location_failed',
+      };
+      showAppSnack(context, l10n.t(key));
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _locating = false);
+      showAppSnack(context, l10n.t('location_failed'));
+    }
+  }
 
   bool validate() => _formKey.currentState?.validate() ?? false;
 
@@ -95,6 +138,33 @@ class _AddressEditorFormState extends ConsumerState<AddressEditorForm> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
+          OutlinedButton.icon(
+            onPressed: _locating ? null : _useMyLocation,
+            icon: _locating
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.my_location, size: 18),
+            label: Text(l10n.t('use_my_location')),
+          ),
+          if (_lat != null && _lng != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Row(
+                children: <Widget>[
+                  const Icon(Icons.location_on,
+                      size: 14, color: AppColors.primary),
+                  const SizedBox(width: 4),
+                  Text(
+                    '${_lat!.toStringAsFixed(4)}, ${_lng!.toStringAsFixed(4)}',
+                    style: const TextStyle(
+                        fontSize: 12, color: AppColors.muted),
+                  ),
+                ],
+              ),
+            ),
+          const SizedBox(height: 12),
           TextFormField(
             controller: _label,
             decoration: InputDecoration(
@@ -393,7 +463,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                       subtitle: Text(
-                          '${a.fullName} · ${a.phone}\n${a.summary}'),
+                          '${a.fullName} · ${a.phone}\n${a.summary}${a.lat != null && a.lng != null ? '\n${a.lat!.toStringAsFixed(4)}, ${a.lng!.toStringAsFixed(4)}' : ''}'),
                       secondary: const Icon(Icons.location_on_outlined),
                       onChanged: (String? v) {
                         setState(() {

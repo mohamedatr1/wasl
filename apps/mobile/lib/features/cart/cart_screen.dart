@@ -365,6 +365,8 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                   url: item.imageUrl,
                   width: 68,
                   height: 68,
+                  cacheWidth: 300,
+                  fallbackLabel: item.name,
                 ),
               ),
             ),

@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { api, firstSuccess, qs, toPage, ApiError } from "@/lib/api";
-import { formatMoneyMinor, idOf, localized, pickNum, pickStr, type AnyRecord } from "@/lib/format";
+import { idOf, localized, pickStr, productPricePair, type AnyRecord } from "@/lib/format";
 import { useAsync } from "@/lib/hooks";
 import {
   Card,
@@ -12,11 +13,10 @@ import {
   MediaImg,
   PageHeader,
   Pagination,
+  PriceCell,
   Spinner,
-  Stars,
   StatusBadge,
   TableSkeleton,
-  btnGhost,
   btnSmall,
   labelCls,
   selectCls,
@@ -25,16 +25,6 @@ import {
 } from "@/components/ui";
 
 type ModAction = "approve" | "reject" | "suspend";
-
-function minPrice(p: AnyRecord): number | undefined {
-  if (Array.isArray(p.variants) && p.variants.length) {
-    const prices = (p.variants as AnyRecord[])
-      .map((v) => pickNum(v, ["price_minor", "price"]))
-      .filter((n): n is number => n !== undefined);
-    if (prices.length) return Math.min(...prices);
-  }
-  return pickNum(p, ["price_minor", "base_price_minor", "price"]);
-}
 
 function sellerLabel(p: AnyRecord): string {
   const s = p.seller ?? p.store;
@@ -67,7 +57,6 @@ export default function AdminProductsPage() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<ApiError | null>(null);
   const [pending, setPending] = useState<{ product: AnyRecord; action: ModAction } | null>(null);
-  const [preview, setPreview] = useState<AnyRecord | null>(null);
   const limit = 20;
 
   const { data, loading, error, reload } = useAsync(
@@ -137,11 +126,11 @@ export default function AdminProductsPage() {
           <EmptyState title="No products found" description="Products awaiting review or matching this status will appear here." />
         ) : (
           <div className={tableScrollCls}>
-            <table className={`${tableCls} min-w-[820px]`}>
+            <table className={`${tableCls} md:min-w-[820px]`}>
               <thead>
                 <tr className="border-b border-line text-xs tracking-wide text-ink-soft uppercase">
                   <th scope="col" className="pb-2 pr-3 font-semibold">Product</th>
-                  <th scope="col" className="pb-2 pr-3 font-semibold">Seller</th>
+                  <th scope="col" className="hidden pb-2 pr-3 font-semibold md:table-cell">Seller</th>
                   <th scope="col" className="pb-2 pr-3 font-semibold">Status</th>
                   <th scope="col" className="pb-2 pr-3 font-semibold text-right">Price from</th>
                   <th scope="col" className="pb-2 font-semibold text-right">Moderation</th>
@@ -156,28 +145,27 @@ export default function AdminProductsPage() {
                   return (
                     <tr key={id} className="border-b border-line/60 last:border-0 hover:bg-cream/50">
                       <td className="py-2.5 pr-3">
-                        <button
-                          type="button"
-                          className="flex items-center gap-3 text-left hover:text-forest"
-                          onClick={() => setPreview(p)}
-                          aria-label={`Preview ${title}`}
+                        <Link
+                          href={`/admin/products/${id}`}
+                          className="flex items-center gap-3 hover:text-forest"
+                          aria-label={`Open ${title}`}
                         >
                           <MediaImg src={thumbOf(p)} alt={title} fallbackLabel={title} className="h-10 w-10 shrink-0 rounded-lg border border-line object-cover text-xs" />
                           <span className="min-w-0">
                             <span className="block font-medium text-ink">{title}</span>
                             <span className="block text-xs text-ink-soft">{pickStr(p, ["sku"]) || id.slice(0, 8)}</span>
                           </span>
-                        </button>
+                        </Link>
                       </td>
-                      <td className="py-2.5 pr-3 text-ink">{sellerLabel(p)}</td>
+                      <td className="hidden py-2.5 pr-3 text-ink md:table-cell">{sellerLabel(p)}</td>
                       <td className="py-2.5 pr-3">
                         <StatusBadge status={pStatus} />
                       </td>
-                      <td className="py-2.5 pr-3 text-right font-semibold whitespace-nowrap text-ink tabular-nums">
-                        {formatMoneyMinor(minPrice(p))}
+                      <td className="py-2.5 pr-3 text-right whitespace-nowrap">
+                        <PriceCell {...productPricePair(p)} />
                       </td>
                       <td className="py-2.5 whitespace-nowrap">
-                        <span className="flex justify-end gap-1.5">
+                        <span className="flex flex-col items-end justify-end gap-1.5 sm:flex-row sm:items-center">
                           {pStatus !== "published" ? (
                             <button type="button" className={btnSmall} disabled={busy} onClick={() => setPending({ product: p, action: "approve" })}>
                               {busy ? <Spinner label="" /> : "Approve"}
@@ -243,78 +231,7 @@ export default function AdminProductsPage() {
         onCancel={() => setPending(null)}
       />
 
-      {preview ? <ProductPreview product={preview} onClose={() => setPreview(null)} /> : null}
     </div>
   );
 }
 
-function ProductPreview({ product, onClose }: { product: AnyRecord; onClose: () => void }) {
-  const title = productTitle(product);
-  const desc = localized(product, "description") || localized(product, "desc");
-  const category = (product.category ?? {}) as AnyRecord;
-  const brand = (product.brand ?? {}) as AnyRecord;
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/45 p-4" onClick={onClose}>
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={`Preview ${title}`}
-        className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-line bg-white p-5 shadow-xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-start justify-between gap-3">
-          <h2 className="text-base font-bold text-ink">{title}</h2>
-          <StatusBadge status={pickStr(product, ["status", "publish_status", "moderation_status"])} />
-        </div>
-        <MediaImg
-          src={thumbOf(product)}
-          alt={title}
-          fallbackLabel={title}
-          className="mt-3 h-44 w-full rounded-xl border border-line bg-sand object-cover text-sm"
-        />
-        <dl className="mt-4 space-y-1.5 text-sm">
-          <div className="flex justify-between gap-3">
-            <dt className="text-ink-soft">Seller</dt>
-            <dd className="font-medium text-ink">{sellerLabel(product)}</dd>
-          </div>
-          <div className="flex justify-between gap-3">
-            <dt className="text-ink-soft">SKU</dt>
-            <dd className="font-medium text-ink">{pickStr(product, ["sku"]) || "—"}</dd>
-          </div>
-          <div className="flex justify-between gap-3">
-            <dt className="text-ink-soft">Category</dt>
-            <dd className="font-medium text-ink">
-              {pickStr(category, ["slug"]) || localized(category, "names") || "—"}
-            </dd>
-          </div>
-          <div className="flex justify-between gap-3">
-            <dt className="text-ink-soft">Brand</dt>
-            <dd className="font-medium text-ink">
-              {pickStr(brand, ["name", "slug"]) || pickStr(product, ["brand_name"]) || "—"}
-            </dd>
-          </div>
-          <div className="flex justify-between gap-3">
-            <dt className="text-ink-soft">Price from</dt>
-            <dd className="font-medium text-ink tabular-nums">{formatMoneyMinor(minPrice(product))}</dd>
-          </div>
-          <div className="flex justify-between gap-3">
-            <dt className="text-ink-soft">Rating</dt>
-            <dd>
-              <Stars rating={pickNum(product, ["rating"])} />
-            </dd>
-          </div>
-          <div className="flex justify-between gap-3">
-            <dt className="text-ink-soft">Units sold</dt>
-            <dd className="font-medium text-ink tabular-nums">{pickNum(product, ["sales_count"]) ?? 0}</dd>
-          </div>
-        </dl>
-        {desc ? <p className="mt-3 text-sm text-ink-soft">{desc}</p> : null}
-        <div className="mt-5 flex justify-end">
-          <button type="button" className={btnGhost} onClick={onClose}>
-            Close preview
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}

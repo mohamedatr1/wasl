@@ -37,12 +37,24 @@ serializers, and multi-worker uvicorn behind the production proxy.
 
 | Set | Files | Total | Mean per image |
 |---|---|---|---|
-| `assets/demo-images/originals/` (~1600w) | 132 | 36.1 MB | ~273 KB |
-| `assets/demo-images/detail/` (≤1200w) | 132 | 21.2 MB | ~161 KB |
-| `assets/demo-images/thumbs/` (≤600w) | 132 | 5.2 MB | ~40 KB |
+| `assets/demo-images/originals/` (~1600w, JPG archive) | 132 | 36.1 MB | ~273 KB |
+| `assets/demo-images/detail/` (≤1200w, JPG) | 132 | 21.2 MB | ~161 KB |
+| `assets/demo-images/detail/` (≤1200w, **WebP q78 — delivery**) | 132 | **9.25 MB** | **~70 KB** |
+| `assets/demo-images/thumbs/` (≤600w, JPG) | 132 | 5.2 MB | ~40 KB |
+| `assets/demo-images/thumbs/` (≤600w, **WebP q80 — delivery**) | 132 | **3.26 MB** | **~25 KB** |
 
-Budgets for clients: list/grid screens should load **thumbs** (~40 KB
-each); product pages load one **detail** image (~160 KB) plus thumbs for
+WebP conversion measured 2026-12-15 (`scripts/convert_webp.py`): detail
+−56.4%, thumbs −37.0% vs the JPG siblings; `originals/` JPGs remain the
+untouched archive. DB media/banner/collection URLs now point at the
+`.webp` files (143 rows updated via `scripts/update_media_urls_webp.py`;
+fresh seeds emit `.webp` directly). Verified: every WebP decodes, the
+API serves them at `/assets/demo-images/detail/*.webp` (HTTP 200;
+note the Windows dev server currently labels them
+`application/octet-stream` rather than `image/webp` — a backend
+mimetype nit, browsers still render them).
+
+Budgets for clients: list/grid screens should load **WebP thumbs**
+(~25 KB each); product pages load one **WebP detail** image (~70 KB) plus thumbs for
 related items. Originals are archival/source files and should not be
 served to clients.
 

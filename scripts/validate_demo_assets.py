@@ -6,7 +6,8 @@ title/feature on every product, variants with positive DZD prices,
 >=8 sellers, the 7 required collections, required coupons; wilayas
 dataset = 58 codes 01-58 with en/fr/ar names; image manifest coverage
 >=100 unique downloads, every manifest file exists with size > 0 and
-opens in Pillow, thumbs <=600w, detail <=1200w, no duplicate detail
+opens in Pillow, thumbs <=600w, detail <=1200w, WebP delivery siblings
+(detail/*.webp + thumbs/*.webp) exist and decode, no duplicate detail
 image hashes (no repeated photos), providers restricted to
 Unsplash/Pexels/Openverse with license+attribution fields present.
 
@@ -119,15 +120,17 @@ def main(argv=None) -> int:
             failures.append(f"{slug}: provider not allowed ({e.get('provider')})")
         if not e.get("license") or not e.get("attribution"):
             failures.append(f"{slug}: missing license/attribution in manifest")
-        for key in ("original_filename", "filename", "thumb_filename"):
+        for key in ("original_filename", "filename", "thumb_filename", "webp_filename", "thumb_webp_filename"):
             fp = assets / e.get(key, "")
             if not fp.exists() or fp.stat().st_size == 0:
                 failures.append(f"{slug}: missing/empty file {key}={e.get(key)}")
         if not args.skip_image_content:
             try:
                 from PIL import Image
-                detail = assets / e["filename"]
-                thumb = assets / e["thumb_filename"]
+                # Content-check the WebP delivery files when present (required
+                # for downloaded entries); fall back to JPG only for reporting.
+                detail = assets / (e.get("webp_filename") or e["filename"])
+                thumb = assets / (e.get("thumb_webp_filename") or e["thumb_filename"])
                 with Image.open(detail) as im:
                     im.verify()
                 with Image.open(detail) as im:

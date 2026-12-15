@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { api, qs, toPage } from "@/lib/api";
-import { formatMoneyMinor, idOf, localized, pickNum, pickStr, type AnyRecord } from "@/lib/format";
+import { idOf, localized, pickNum, pickStr, productPricePair, type AnyRecord } from "@/lib/format";
 import { useAsync } from "@/lib/hooks";
 import {
   Card,
@@ -11,6 +11,7 @@ import {
   ErrorBanner,
   MediaImg,
   PageHeader,
+  PriceCell,
   Pagination,
   StatusBadge,
   TableSkeleton,
@@ -31,16 +32,6 @@ function variantStock(p: AnyRecord): number | undefined {
     }, 0);
   }
   return pickNum(p, ["stock_quantity", "stock", "inventory_quantity", "total_stock"]);
-}
-
-function minPrice(p: AnyRecord): number | undefined {
-  if (Array.isArray(p.variants) && p.variants.length) {
-    const prices = (p.variants as AnyRecord[])
-      .map((v) => pickNum(v, ["price_minor", "price"]))
-      .filter((n): n is number => n !== undefined);
-    if (prices.length) return Math.min(...prices);
-  }
-  return pickNum(p, ["price_minor", "base_price_minor", "price"]);
 }
 
 export default function SellerProductsPage() {
@@ -128,14 +119,14 @@ export default function SellerProductsPage() {
           />
         ) : (
           <div className={tableScrollCls}>
-            <table className={`${tableCls} min-w-[720px]`}>
+            <table className={`${tableCls} md:min-w-[720px]`}>
               <thead>
                 <tr className="border-b border-line text-xs tracking-wide text-ink-soft uppercase">
                   <th scope="col" className="pb-2 pr-3 font-semibold">Product</th>
-                  <th scope="col" className="pb-2 pr-3 font-semibold">SKU</th>
+                  <th scope="col" className="hidden pb-2 pr-3 font-semibold md:table-cell">SKU</th>
                   <th scope="col" className="pb-2 pr-3 font-semibold">Status</th>
                   <th scope="col" className="pb-2 pr-3 font-semibold text-right">Price from</th>
-                  <th scope="col" className="pb-2 pr-3 font-semibold text-right">Stock</th>
+                  <th scope="col" className="hidden pb-2 pr-3 font-semibold text-right md:table-cell">Stock</th>
                   <th scope="col" className="pb-2 font-semibold text-right">Actions</th>
                 </tr>
               </thead>
@@ -153,14 +144,14 @@ export default function SellerProductsPage() {
                           <span className="min-w-0">{title}</span>
                         </Link>
                       </td>
-                      <td className="py-2.5 pr-3 text-ink-soft">{pickStr(p, ["sku"]) || "—"}</td>
+                      <td className="hidden py-2.5 pr-3 text-ink-soft md:table-cell">{pickStr(p, ["sku"]) || "—"}</td>
                       <td className="py-2.5 pr-3">
                         <StatusBadge status={pickStr(p, ["status", "publish_status"])} />
                       </td>
-                      <td className="py-2.5 pr-3 text-right font-semibold text-ink tabular-nums">
-                        {formatMoneyMinor(minPrice(p))}
+                      <td className="py-2.5 pr-3 text-right whitespace-nowrap">
+                        <PriceCell {...productPricePair(p)} />
                       </td>
-                      <td className="py-2.5 pr-3 text-right text-ink tabular-nums">
+                      <td className="hidden py-2.5 pr-3 text-right text-ink tabular-nums md:table-cell">
                         {stock === undefined ? "—" : stock}
                         {stock !== undefined && stock <= 5 ? (
                           <span className="ml-1.5 text-xs font-semibold text-terra-dark">low</span>

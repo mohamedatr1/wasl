@@ -28,6 +28,8 @@ def order_out(db, order, for_seller=False):
     seller = {"id": sp.id, "store_name": sp.store_name, "name": sp.store_name, "slug": sp.slug} if sp else None
     addr = order.address_snapshot or {}
     delivery_address = ", ".join(str(x) for x in (addr.get("address_line"), addr.get("commune"), addr.get("wilaya")) if x) or None
+    if shipment is not None:
+        shipment = {**shipment, "lat": addr.get("lat"), "lng": addr.get("lng")}
     return {
         "id": order.id, "order_number": order.order_number, "checkout_group_id": order.checkout_group_id,
         "user_id": order.user_id, "seller_id": order.seller_id, "status": order.status, "fulfillment_status": order.status,
@@ -39,7 +41,7 @@ def order_out(db, order, for_seller=False):
         "tracking_number": shipment["tracking_code"] if shipment else None,
         "tracking_code": shipment["tracking_code"] if shipment else None,
         "shipment_status": shipment["status"] if shipment else None,
-        "delivery_address": delivery_address,
+        "delivery_address": delivery_address, "lat": addr.get("lat"), "lng": addr.get("lng"),
         "payment_status": order.payment_status, "payment_method": order.payment_method,
         "is_sandbox_payment": order.payment_method == "sandbox", "sandbox": order.payment_method == "sandbox",
         "delivery_method": order.delivery_method, "subtotal_minor": order.subtotal_minor,

@@ -10,6 +10,7 @@ from app.helpers import paged, paginate_params, user_out, product_out, audit, sl
 from app.models import User, SellerProfile, Product, Category, Brand, Banner, Collection, CollectionItem, Coupon, AuditLog, Order, Review, DeliveryZone, PlatformSetting, Refund, Payment, ShipmentEvent
 from app.schemas import CategoryIn, BrandIn, BrandPatchIn, BannerIn, CollectionIn, PromotionIn, SellerStatusIn, ProductModerateIn, UserPatchIn, ReviewModerateIn
 from app.services import get_effective_settings, apply_review_status, normalize_order_status_filter, validate_transition
+from app.home_cache import invalidate_home_cache
 
 router = APIRouter(tags=["admin"])
 admin_dep = require_roles("admin", "super_admin")
@@ -158,6 +159,9 @@ def moderate_product(pid: int, body: ProductModerateIn, request: Request, user: 
     if body.is_featured is not None:
         p.is_featured = body.is_featured
     audit(db, user.id, "admin.product_moderated", "product", p.id, {"status": body.status, "is_featured": p.is_featured}, client_ip(request))
+    invalidate_home_cache()
+    from app.ranking import invalidate_tfidf
+    invalidate_tfidf()
     db.commit()
     p2 = db.scalar(select(Product).options(selectinload(Product.variants), selectinload(Product.media), selectinload(Product.seller)).where(Product.id == p.id))
     return product_out(p2, db)
@@ -282,7 +286,7 @@ def create_banner(body: BannerIn, user: User = Depends(admin_dep), db: Session =
     if not body.image_url:
         raise AppError(422, "validation_error", "image_url is required")
     d = body.model_dump(); d["starts_at"] = parse_dt(d.get("starts_at")); d["ends_at"] = parse_dt(d.get("ends_at"))
-    b = Banner(**d); db.add(b); db.commit(); db.refresh(b); return banner_out(b)
+    b = Banner(**d); db.add(b); invalidate_home_cache(); db.commit(); db.refresh(b); return banner_out(b)
 
 
 @router.put("/api/v1/admin/banners/{bid}")
@@ -299,6 +303,7 @@ def update_banner(bid: int, body: BannerIn, request: Request, user: User = Depen
         if k in ("starts_at", "ends_at"):
             v = parse_dt(v)
         setattr(b, k, v)
+    invalidate_home_cache()
     db.commit(); db.refresh(b); return banner_out(b)
 
 
@@ -307,7 +312,7 @@ def delete_banner(bid: int, user: User = Depends(admin_dep), db: Session = Depen
     b = db.get(Banner, bid)
     if not b:
         raise AppError(404, "banner_not_found", "Banner not found")
-    db.delete(b); db.commit(); return {"ok": True}
+    db.delete(b); invalidate_home_cache(); db.commit(); return {"ok": True}
 
 
 # Collections
@@ -331,6 +336,7 @@ def create_collection(body: CollectionIn, user: User = Depends(admin_dep), db: S
     c = Collection(**d); db.add(c); db.flush()
     for idx, pid in enumerate(pids):
         db.add(CollectionItem(collection_id=c.id, product_id=pid, sort_order=idx))
+    invalidate_home_cache()
     db.commit(); db.refresh(c); return coll_out(c)
 
 
@@ -355,6 +361,7 @@ def update_collection(cid: int, body: CollectionIn, request: Request, user: User
         db.flush()
         for idx, pid in enumerate(pids):
             db.add(CollectionItem(collection_id=c.id, product_id=pid, sort_order=idx))
+    invalidate_home_cache()
     db.commit(); db.refresh(c); return coll_out(c)
 
 
@@ -363,7 +370,7 @@ def delete_collection(cid: int, user: User = Depends(admin_dep), db: Session = D
     c = db.get(Collection, cid)
     if not c:
         raise AppError(404, "collection_not_found", "Collection not found")
-    db.delete(c); db.commit(); return {"ok": True}
+    db.delete(c); invalidate_home_cache(); db.commit(); return {"ok": True}
 
 
 # Promotions / coupons
@@ -619,6 +626,12 @@ def reject_return(return_id: int, request: Request, user: User = Depends(admin_d
     return return_out(db, rr)
 
 
+@router.get("/api/v1/admin/analytics/series")
+def admin_analytics_series(user: User = Depends(admin_dep), db: Session = Depends(get_db), days: int = Query(default=30)):
+    from app.services import analytics_series
+    return analytics_series(db, days)
+
+
 @router.get("/api/v1/admin/analytics/summary")
 def admin_analytics(user: User = Depends(admin_dep), db: Session = Depends(get_db)):
     from app.services import gross_orders_filter
@@ -868,6 +881,12 @@ def get_admin_settings(user: User = Depends(admin_dep), db: Session = Depends(ge
 def put_admin_settings(body: dict, request: Request, user: User = Depends(admin_dep), db: Session = Depends(get_db)):
     if not isinstance(body, dict) or not body:
         raise AppError(422, "validation_error", "settings object is required")
+    if "ranking_weights" in body:
+        from app.ranking import validate_ranking_weights
+        try:
+            body["ranking_weights"] = validate_ranking_weights(body["ranking_weights"])
+        except ValueError as exc:
+            raise AppError(422, "validation_error", f"invalid ranking_weights: {exc}")
     for key, value in body.items():
         k = str(key).strip()
         if not k or len(k) > 120:

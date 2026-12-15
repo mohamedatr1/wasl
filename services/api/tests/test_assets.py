@@ -29,6 +29,16 @@ def test_assets_mount_serves_demo_images(client):
     assert r.headers.get("content-type", "").startswith("image/")
 
 
+def test_assets_webp_content_type(client):
+    d = get_demo_assets_dir() / "demo-images" / "detail"
+    webps = sorted(d.glob("*.webp")) if d.is_dir() else []
+    if not webps:
+        pytest.skip("no .webp demo images in resolved assets dir")
+    r = client.get(f"/assets/demo-images/detail/{webps[0].name}")
+    assert r.status_code == 200
+    assert r.headers.get("content-type", "").startswith("image/webp"), r.headers.get("content-type")
+
+
 def test_assets_unknown_path_404(client):
     r = client.get("/assets/demo-images/detail/__definitely_missing__.jpg")
     assert r.status_code == 404

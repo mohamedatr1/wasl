@@ -65,12 +65,12 @@ export default function SellerPayoutsPage() {
       ) : (
         <Card className="p-4">
           <div className={tableScrollCls}>
-            <table className={`${tableCls} min-w-[720px]`}>
+            <table className={`${tableCls} md:min-w-[720px]`}>
               <thead>
                 <tr className="border-b border-line text-xs tracking-wide text-ink-soft uppercase">
                   <th scope="col" className="pb-2 pr-3 font-semibold">Payout</th>
-                  <th scope="col" className="pb-2 pr-3 font-semibold">Period</th>
-                  <th scope="col" className="pb-2 pr-3 font-semibold">Method</th>
+                  <th scope="col" className="hidden pb-2 pr-3 font-semibold md:table-cell">Period</th>
+                  <th scope="col" className="hidden pb-2 pr-3 font-semibold md:table-cell">Method</th>
                   <th scope="col" className="pb-2 pr-3 font-semibold">Status</th>
                   <th scope="col" className="pb-2 font-semibold text-right">Amount</th>
                 </tr>
@@ -82,11 +82,11 @@ export default function SellerPayoutsPage() {
                       {pickStr(p, ["reference", "code", "payout_number"]) || `#${idOf(p).slice(0, 8)}`}
                       <span className="block text-xs font-normal text-ink-soft">{formatDate(p.created_at ?? p.paid_at)}</span>
                     </td>
-                    <td className="py-2.5 pr-3 whitespace-nowrap text-ink-soft">
+                    <td className="hidden py-2.5 pr-3 whitespace-nowrap text-ink-soft md:table-cell">
                       {formatDate(p.period_start ?? p.starts_at)}
                       {p.period_end || p.ends_at ? ` → ${formatDate(p.period_end ?? p.ends_at)}` : ""}
                     </td>
-                    <td className="py-2.5 pr-3 text-ink">{pickStr(p, ["method", "provider", "destination"]) || "—"}</td>
+                    <td className="hidden py-2.5 pr-3 text-ink md:table-cell">{pickStr(p, ["method", "provider", "destination"]) || "—"}</td>
                     <td className="py-2.5 pr-3"><StatusBadge status={pickStr(p, ["status", "state"])} /></td>
                     <td className="py-2.5 text-right font-semibold whitespace-nowrap text-ink tabular-nums">
                       {formatMoneyMinor(pickNum(p, ["amount_minor", "total_minor", "net_minor", "gross_minor"]))}

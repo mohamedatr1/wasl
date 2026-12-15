@@ -136,6 +136,11 @@ def clean_db():
     finally:
         db.close()
     seed_zones()
+    try:
+        from app.home_cache import invalidate_home_cache
+        invalidate_home_cache()
+    except Exception:
+        pass
     yield
 
 

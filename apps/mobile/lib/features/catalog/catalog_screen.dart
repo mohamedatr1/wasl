@@ -7,6 +7,7 @@ import '../../core/errors/api_error.dart';
 import '../../core/localization/app_localizations.dart';
 import '../../core/models/market_models.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/category_icon.dart';
 import '../../core/widgets/common_widgets.dart';
 import 'filter_sheet.dart';
 
@@ -137,12 +138,19 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                               ),
                               clipBehavior: Clip.antiAlias,
                               child: c.imageUrl.isNotEmpty
-                                  ? AppNetworkImage(url: c.imageUrl)
+                                  ? AppNetworkImage(
+                                      url: c.imageUrl,
+                                      cacheWidth: 400,
+                                      fallbackLabel: c.name,
+                                    )
                                   : Center(
-                                      child: Icon(
-                                        Icons.category_outlined,
+                                      child: CategoryIcon(
+                                        slug: c.slug,
+                                        name: c.name,
+                                        iconSlug: c.icon,
                                         size: 34,
-                                        color: AppColors.primary.withOpacity(0.7),
+                                        color: AppColors.primary
+                                            .withOpacity(0.75),
                                       ),
                                     ),
                             ),
@@ -211,7 +219,10 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                                           width: 44,
                                           height: 44,
                                           child: s.logoUrl.isNotEmpty
-                                              ? AppNetworkImage(url: s.logoUrl)
+                                              ? AppNetworkImage(
+                                                  url: s.logoUrl,
+                                                  cacheWidth: 300,
+                                                  fallbackLabel: s.name)
                                               : Container(
                                                   color: AppColors.softGreen,
                                                   child: const Icon(

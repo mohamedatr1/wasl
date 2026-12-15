@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { api, firstSuccess, qs, toPage, ApiError } from "@/lib/api";
-import { formatDate, formatMoneyMinor, idOf, localized, pickNum, pickStr, type AnyRecord } from "@/lib/format";
+import { formatDate, formatMoneyMinor, idOf, pickNum, pickStr, type AnyRecord } from "@/lib/format";
 import { useAsync } from "@/lib/hooks";
 import { CANONICAL_ORDER_STATUSES, normalizeOrderStatus, validTransitions } from "@/lib/orderStatus";
 import {
@@ -40,7 +41,6 @@ function customerLabel(o: AnyRecord): string {
 export default function SellerOrdersPage() {
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState("");
-  const [expanded, setExpanded] = useState<string | null>(null);
   const [draftStatus, setDraftStatus] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<ApiError | null>(null);
@@ -144,14 +144,14 @@ export default function SellerOrdersPage() {
           />
         ) : (
           <div className={tableScrollCls}>
-            <table className={`${tableCls} min-w-[860px]`}>
+            <table className={`${tableCls} md:min-w-[860px]`}>
               <thead>
                 <tr className="border-b border-line text-xs tracking-wide text-ink-soft uppercase">
                   <th scope="col" className="pb-2 pr-3 font-semibold">Order</th>
-                  <th scope="col" className="pb-2 pr-3 font-semibold">Placed</th>
-                  <th scope="col" className="pb-2 pr-3 font-semibold">Customer</th>
+                  <th scope="col" className="hidden pb-2 pr-3 font-semibold md:table-cell">Placed</th>
+                  <th scope="col" className="hidden pb-2 pr-3 font-semibold md:table-cell">Customer</th>
                   <th scope="col" className="pb-2 pr-3 font-semibold">Fulfillment</th>
-                  <th scope="col" className="pb-2 pr-3 font-semibold">Payment</th>
+                  <th scope="col" className="hidden pb-2 pr-3 font-semibold md:table-cell">Payment</th>
                   <th scope="col" className="pb-2 pr-3 font-semibold text-right">Total</th>
                   <th scope="col" className="pb-2 font-semibold text-right">Actions</th>
                 </tr>
@@ -160,28 +160,25 @@ export default function SellerOrdersPage() {
                 {(data?.items ?? []).map((o, i) => {
                   const id = idOf(o) || String(i);
                   const items = orderItems(o);
-                  const isOpen = expanded === id;
                   const current = pickStr(o, ["fulfillment_status", "status"]);
                   const targets = validTransitions(current);
                   const drafted = draftStatus[id] ? normalizeOrderStatus(draftStatus[id]) : "";
                   const selectedStatus = targets.includes(drafted) ? drafted : (targets[0] ?? "");
-                  return [
+                  return (
                     <tr key={id} className="border-b border-line/60 hover:bg-cream/50">
                       <td className="py-2.5 pr-3">
-                        <button
-                          type="button"
-                          className="font-semibold whitespace-nowrap text-forest hover:text-terra-dark"
-                          aria-expanded={isOpen}
-                          onClick={() => setExpanded(isOpen ? null : id)}
+                        <Link
+                          href={`/seller/orders/${id}`}
+                          className="font-semibold whitespace-nowrap text-forest hover:text-terra-dark hover:underline"
                         >
-                          {pickStr(o, ["order_number", "number", "reference"]) || `#${id.slice(0, 8)}`} {isOpen ? "▾" : "▸"}
-                        </button>
+                          {pickStr(o, ["order_number", "number", "reference"]) || `#${id.slice(0, 8)}`}
+                        </Link>
                         <span className="block text-xs text-ink-soft">{items.length ? `${items.length} item line${items.length === 1 ? "" : "s"}` : ""}</span>
                       </td>
-                      <td className="py-2.5 pr-3 whitespace-nowrap text-ink-soft">{formatDate(o.created_at ?? o.placed_at)}</td>
-                      <td className="py-2.5 pr-3 text-ink">{customerLabel(o)}</td>
+                      <td className="hidden py-2.5 pr-3 whitespace-nowrap text-ink-soft md:table-cell">{formatDate(o.created_at ?? o.placed_at)}</td>
+                      <td className="hidden py-2.5 pr-3 text-ink md:table-cell">{customerLabel(o)}</td>
                       <td className="py-2.5 pr-3"><StatusBadge status={current} /></td>
-                      <td className="py-2.5 pr-3">
+                      <td className="hidden py-2.5 pr-3 md:table-cell">
                         <StatusBadge status={pickStr(o, ["payment_status", "payment_state"])} />
                       </td>
                       <td className="py-2.5 pr-3 text-right font-semibold whitespace-nowrap text-ink tabular-nums">
@@ -210,35 +207,8 @@ export default function SellerOrdersPage() {
                           </button>
                         </span>
                       </td>
-                    </tr>,
-                    isOpen ? (
-                      <tr key={`${id}-detail`} className="border-b border-line/60 bg-cream/60">
-                        <td colSpan={7} className="px-3 py-3">
-                          {items.length === 0 ? (
-                            <p className="text-sm text-ink-soft">Line items were not included in this order payload.</p>
-                          ) : (
-                            <ul className="space-y-1.5 text-sm">
-                              {items.map((it, j) => (
-                                <li key={j} className="flex flex-wrap justify-between gap-2">
-                                  <span className="text-ink">
-                                    {localized(it, "title") || localized(it, "name") || pickStr(it, ["product_title", "sku"]) || "Item"}{" "}
-                                    <span className="text-ink-soft">× {pickNum(it, ["quantity", "qty"]) ?? 1}</span>
-                                  </span>
-                                  <span className="font-medium text-ink tabular-nums">
-                                    {formatMoneyMinor(pickNum(it, ["line_total_minor", "total_minor", "price_minor", "unit_price_minor"]))}
-                                  </span>
-                                </li>
-                              ))}
-                            </ul>
-                          )}
-                          <p className="mt-2 text-xs text-ink-soft">
-                            Delivery: {pickStr(o, ["delivery_address", "address", "city"]) || "—"}
-                            {pickStr(o, ["tracking_number"]) ? ` · Tracking ${pickStr(o, ["tracking_number"])}` : ""}
-                          </p>
-                        </td>
-                      </tr>
-                    ) : null,
-                  ];
+                    </tr>
+                  );
                 })}
               </tbody>
             </table>
@@ -258,7 +228,7 @@ export default function SellerOrdersPage() {
               <span className="font-semibold text-ink">
                 {pickStr(pendingUpdate.order, ["order_number", "reference"]) || idOf(pendingUpdate.order).slice(0, 8)}
               </span>{" "}
-              to “{pendingUpdate.next.replace(/_/g, " ")}”. The customer will be notified.
+              to “{pendingUpdate.next.replace(/_/g, " ")}�?. The customer will be notified.
             </>
           ) : null
         }

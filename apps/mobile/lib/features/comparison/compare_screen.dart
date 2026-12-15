@@ -69,8 +69,15 @@ class _CompareScreenState extends ConsumerState<CompareScreen> {
     final List<List<String>> rows = <List<String>>[
       <String>[
         l10n.t('price'),
-        ...items.map((Product p) =>
-            formatMoneyMinor(p.priceMinor, l10n.languageCode)),
+        ...items.map((Product p) => p.hasDiscount
+            ? '${formatMoneyMinor(p.priceMinor, l10n.languageCode)} (-${p.discountPercent}%)'
+            : formatMoneyMinor(p.priceMinor, l10n.languageCode)),
+      ],
+      <String>[
+        l10n.t('was'),
+        ...items.map((Product p) => p.hasDiscount
+            ? formatMoneyMinor(p.oldPriceMinor, l10n.languageCode)
+            : '—'),
       ],
       <String>[
         l10n.t('rating'),
@@ -134,6 +141,8 @@ class _CompareScreenState extends ConsumerState<CompareScreen> {
                                   url: p.imageUrl,
                                   width: colWidth - 8,
                                   height: 130,
+                                  cacheWidth: 600,
+                                  fallbackLabel: p.name,
                                 ),
                               ),
                             ),

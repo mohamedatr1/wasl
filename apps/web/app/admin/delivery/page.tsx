@@ -27,7 +27,7 @@ const fields: FieldDef[] = [
 const columns: ColumnDef[] = [
   { key: "wilaya", label: "Wilaya" },
   { key: "fee_minor", label: "Fee", format: "money" },
-  { key: "free_over_minor", label: "Free shipping over", format: "moneyOrDash" },
+  { key: "free_over_minor", label: "Free shipping over", format: "moneyOrDash", hideOnMobile: true },
   { key: "estimated_days_min", label: "Delivery estimate", format: "days" },
   { key: "is_active", label: "Active", format: "bool" },
 ];

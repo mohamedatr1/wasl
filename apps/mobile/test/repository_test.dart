@@ -294,6 +294,44 @@ void main() {
     expect(data['wilaya_code'], '16');
   });
 
+  test('address payload includes lat/lng when set by GPS', () async {
+    final FakeAdapter adapter = FakeAdapter((RequestOptions options) {
+      return Response<dynamic>(
+        requestOptions: options,
+        statusCode: 201,
+        data: <String, dynamic>{
+          'id': 4,
+          'full_name': 'Amine Benali',
+          'phone': '0550123456',
+          'wilaya': 'Alger',
+          'wilaya_code': '16',
+          'commune': 'Alger Centre',
+          'address_line': '1 Rue Didouche Mourad',
+          'lat': 36.7538,
+          'lng': 3.0588,
+          'is_default': false,
+        },
+      );
+    });
+    final UserRepository repo =
+        UserRepository(_client(adapter, FakeTokenStorage()));
+
+    final Address saved = await repo.createAddress(const Address(
+      fullName: 'Amine Benali',
+      phone: '0550123456',
+      wilaya: '16 – Alger',
+      commune: 'Alger Centre',
+      line1: '1 Rue Didouche Mourad',
+      lat: 36.7538,
+      lng: 3.0588,
+    ));
+    final Map data = adapter.requests.single.data as Map;
+    expect(data['lat'], 36.7538);
+    expect(data['lng'], 3.0588);
+    expect(saved.lat, 36.7538);
+    expect(saved.lng, 3.0588);
+  });
+
   test('checkout parses orders[0] from the checkout envelope', () async {
     final dynamic fixture = jsonDecode(
         File('test/fixtures/checkout_response.json').readAsStringSync());

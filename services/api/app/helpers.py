@@ -104,7 +104,7 @@ def user_out(u):
 
 
 def address_out(a):
-    return {"id": a.id, "user_id": a.user_id, "label": a.label, "full_name": a.full_name, "phone": a.phone, "wilaya": a.wilaya, "wilaya_code": a.wilaya_code, "commune": a.commune, "address_line": a.address_line, "is_default": bool(a.is_default)}
+    return {"id": a.id, "user_id": a.user_id, "label": a.label, "full_name": a.full_name, "phone": a.phone, "wilaya": a.wilaya, "wilaya_code": a.wilaya_code, "commune": a.commune, "address_line": a.address_line, "lat": a.lat, "lng": a.lng, "is_default": bool(a.is_default)}
 
 
 def as_utc(dt):

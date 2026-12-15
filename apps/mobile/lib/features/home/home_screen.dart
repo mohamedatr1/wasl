@@ -10,6 +10,7 @@ import '../../core/errors/api_error.dart';
 import '../../core/localization/app_localizations.dart';
 import '../../core/models/market_models.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/category_icon.dart';
 import '../../core/widgets/common_widgets.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -170,7 +171,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             borderRadius: BorderRadius.circular(24),
                             child: Container(
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 6),
+                                  horizontal: 8, vertical: 6),
                               decoration: BoxDecoration(
                                 color: AppColors.surface,
                                 borderRadius: BorderRadius.circular(24),
@@ -180,8 +181,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 mainAxisSize: MainAxisSize.min,
                                 children: <Widget>[
                                   const Icon(Icons.location_on_outlined,
-                                      size: 16, color: AppColors.primary),
-                                  const SizedBox(width: 4),
+                                      size: 15, color: AppColors.primary),
+                                  const SizedBox(width: 3),
                                   Flexible(
                                     child: Text(
                                       wilaya,
@@ -194,7 +195,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                     ),
                                   ),
                                   const Icon(Icons.keyboard_arrow_down,
-                                      size: 16, color: AppColors.muted),
+                                      size: 15, color: AppColors.muted),
                                 ],
                               ),
                             ),
@@ -422,12 +423,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: <Widget>[
-                            Text(
-                              l10n.t('explore_products'),
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w700,
+                            Flexible(
+                              child: Text(
+                                l10n.t('explore_products'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
                             const SizedBox(width: 4),
@@ -443,7 +448,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               if (imageUrl.isNotEmpty)
                 SizedBox(
                   width: 130,
-                  child: AppNetworkImage(url: imageUrl, height: 176),
+                  child: AppNetworkImage(
+                      url: imageUrl,
+                      height: 176,
+                      cacheWidth: 600,
+                      fallbackLabel: title),
                 )
               else
                 const SizedBox(width: 60),
@@ -491,17 +500,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         ),
                         clipBehavior: Clip.antiAlias,
                         child: c.imageUrl.isNotEmpty
-                            ? AppNetworkImage(url: c.imageUrl)
+                            ? AppNetworkImage(
+                                url: c.imageUrl,
+                                cacheWidth: 200,
+                                fallbackLabel: c.name,
+                              )
                             : Center(
-                                child: Text(
-                                  c.name.isNotEmpty
-                                      ? c.name.characters.first
-                                      : '?',
-                                  style: const TextStyle(
-                                    fontSize: 22,
-                                    fontWeight: FontWeight.w800,
-                                    color: AppColors.primary,
-                                  ),
+                                child: CategoryIcon(
+                                  slug: c.slug,
+                                  name: c.name,
+                                  iconSlug: c.icon,
+                                  size: 28,
                                 ),
                               ),
                       ),
@@ -669,7 +678,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   child: Stack(
                     fit: StackFit.expand,
                     children: <Widget>[
-                      AppNetworkImage(url: col.imageUrl),
+                      AppNetworkImage(
+                          url: col.imageUrl,
+                          cacheWidth: 800,
+                          fallbackLabel: col.title),
                       PositionedDirectional(
                         bottom: 0,
                         start: 0,
@@ -738,7 +750,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           width: 58,
                           height: 58,
                           child: s.logoUrl.isNotEmpty
-                              ? AppNetworkImage(url: s.logoUrl)
+                              ? AppNetworkImage(
+                                  url: s.logoUrl,
+                                  cacheWidth: 300,
+                                  fallbackLabel: s.name)
                               : Container(
                                   color: AppColors.softGreen,
                                   child: Center(

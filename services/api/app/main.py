@@ -1,5 +1,6 @@
 import json
 import logging
+import mimetypes
 import time
 import uuid
 from contextlib import asynccontextmanager
@@ -111,6 +112,10 @@ app.include_router(payments.router)
 # Seed demo images: stored media URLs are relative (/assets/demo-images/...)
 # and are served from the repo assets dir (DEMO_ASSETS_DIR override).
 # Mount last so API routes take precedence; skip gracefully if absent.
+# Windows' mimetype registry lacks webp/avif: register explicitly so StaticFiles
+# serves image/webp instead of application/octet-stream.
+mimetypes.add_type("image/webp", ".webp")
+mimetypes.add_type("image/avif", ".avif")
 _assets_dir = get_demo_assets_dir()
 if _assets_dir.is_dir():
     app.mount("/assets", StaticFiles(directory=str(_assets_dir)), name="assets")

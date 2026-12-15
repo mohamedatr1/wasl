@@ -62,15 +62,7 @@ function LoginForm() {
   return (
     <main className="flex min-h-screen">
       {/* Brand panel (large screens) */}
-      <aside className="relative hidden w-[42%] flex-col justify-between overflow-hidden bg-forest-deep p-10 text-white lg:flex">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -top-32 -right-32 h-96 w-96 rounded-full bg-terra/25 blur-3xl"
-        />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -bottom-40 -left-24 h-80 w-80 rounded-full bg-forest/60 blur-3xl"
-        />
+      <aside className="relative hidden w-[42%] flex-col justify-between overflow-hidden border-r-4 border-terra bg-forest-deep p-10 text-white lg:flex">
         <div className="relative">
           <Wordmark size="lg" light />
         </div>

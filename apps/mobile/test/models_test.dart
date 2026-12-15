@@ -490,6 +490,20 @@ void main() {
     });
   });
 
+  group('Category icon parsing', () {
+    test('parses API icon slug with localized names', () {
+      final Category c = Category.fromJson(<String, dynamic>{
+        'id': 11,
+        'slug': 'phones',
+        'names': <String, String>{'en': 'Phones', 'fr': 'Téléphones'},
+        'icon': 'smartphone',
+        'image_url': null,
+      });
+      expect(c.icon, 'smartphone');
+      expect(c.name, 'Phones');
+    });
+  });
+
   group('ProductQuery', () {
     test('builds API params and supports pagination copies', () {
       const ProductQuery q = ProductQuery(

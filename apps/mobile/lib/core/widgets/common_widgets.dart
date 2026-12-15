@@ -10,7 +10,8 @@ import '../theme/app_theme.dart';
 import '../utils/formatters.dart';
 
 /// Network image with the warm product background and a graceful
-/// icon fallback (never a broken-image box).
+/// fallback (product initial on soft bg — never a broken-image icon).
+/// [cacheWidth] caps decode memory to the rendered slot size.
 class AppNetworkImage extends StatelessWidget {
   const AppNetworkImage({
     super.key,
@@ -19,6 +20,8 @@ class AppNetworkImage extends StatelessWidget {
     this.width,
     this.height,
     this.heroTag,
+    this.cacheWidth,
+    this.fallbackLabel = '',
   });
 
   final String url;
@@ -26,22 +29,41 @@ class AppNetworkImage extends StatelessWidget {
   final double? width;
   final double? height;
   final String? heroTag;
+  final int? cacheWidth;
+  final String fallbackLabel;
 
-  @override
-  Widget build(BuildContext context) {
-    final Widget fallback = Container(
+  Widget _fallback() {
+    final String label = fallbackLabel.trim();
+    return Container(
       width: width,
       height: height,
       color: AppColors.imageBackground,
-      child: const Icon(Icons.image_outlined,
-          color: AppColors.muted, size: 32),
+      child: Center(
+        child: label.isNotEmpty
+            ? Text(
+                label.characters.first.toUpperCase(),
+                style: const TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.primary,
+                ),
+              )
+            : const Icon(Icons.image_outlined,
+                color: AppColors.muted, size: 32),
+      ),
     );
-    if (url.isEmpty) return fallback;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (url.isEmpty) return _fallback();
     Widget image = CachedNetworkImage(
       imageUrl: url,
       fit: fit,
       width: width,
       height: height,
+      memCacheWidth: cacheWidth,
+      fadeInDuration: const Duration(milliseconds: 150),
       placeholder: (BuildContext context, String _) => Container(
         width: width,
         height: height,
@@ -54,7 +76,7 @@ class AppNetworkImage extends StatelessWidget {
           ),
         ),
       ),
-      errorWidget: (BuildContext context, String _, Object __) => fallback,
+      errorWidget: (BuildContext context, String _, Object __) => _fallback(),
     );
     if (heroTag != null) image = Hero(tag: heroTag!, child: image);
     return image;
@@ -126,6 +148,7 @@ class PriceText extends StatelessWidget {
           style: style ??
               const TextStyle(
                 fontSize: 16,
+                height: 1.3,
                 fontWeight: FontWeight.w800,
                 color: AppColors.primary,
               ),
@@ -136,6 +159,7 @@ class PriceText extends StatelessWidget {
             style: oldStyle ??
                 const TextStyle(
                   fontSize: 13,
+                  height: 1.3,
                   color: AppColors.muted,
                   decoration: TextDecoration.lineThrough,
                 ),
@@ -165,7 +189,7 @@ class VorioLogo extends StatelessWidget {
         Text(
           'VORIO',
           style: TextStyle(
-            fontSize: compact ? 18 : 22,
+            fontSize: compact ? 17 : 22,
             fontWeight: FontWeight.w800,
             letterSpacing: 0.5,
             color: AppColors.primary,
@@ -240,8 +264,12 @@ class ProductCard extends ConsumerWidget {
 
     return SizedBox(
       width: width,
-      child: Card(
-        clipBehavior: Clip.antiAlias,
+      child: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints constraints) {
+          final bool compact = constraints.maxWidth.isFinite &&
+              constraints.maxWidth < 160;
+          return Card(
+            clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap ??
               () => context.push('/product/${product.routeId}'),
@@ -252,10 +280,12 @@ class ProductCard extends ConsumerWidget {
               Stack(
                 children: <Widget>[
                   AspectRatio(
-                    aspectRatio: 1.3,
+                    aspectRatio: compact ? 1.6 : 1.3,
                     child: AppNetworkImage(
                       url: product.imageUrl,
                       width: double.infinity,
+                      cacheWidth: 400,
+                      fallbackLabel: product.name,
                     ),
                   ),
                   if (product.hasDiscount)
@@ -323,16 +353,17 @@ class ProductCard extends ConsumerWidget {
                 ],
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+                padding: EdgeInsets.fromLTRB(
+                    compact ? 8 : 10, compact ? 6 : 8, compact ? 8 : 10, 10),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(
                       product.name,
-                      maxLines: 2,
+                      maxLines: compact ? 1 : 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 13.5,
+                      style: TextStyle(
+                        fontSize: compact ? 12.5 : 13.5,
                         fontWeight: FontWeight.w600,
                         color: AppColors.charcoal,
                         height: 1.25,
@@ -347,6 +378,7 @@ class ProductCard extends ConsumerWidget {
                           formatRating(product.rating),
                           style: const TextStyle(
                               fontSize: 12,
+                              height: 1.3,
                               fontWeight: FontWeight.w600,
                               color: AppColors.charcoal),
                         ),
@@ -357,12 +389,14 @@ class ProductCard extends ConsumerWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                  fontSize: 12, color: AppColors.muted),
+                                  fontSize: 12,
+                                  height: 1.3,
+                                  color: AppColors.muted),
                             ),
                           ),
                       ],
                     ),
-                    if (product.seller.name.isNotEmpty) ...<Widget>[
+                    if (!compact && product.seller.name.isNotEmpty) ...<Widget>[
                       const SizedBox(height: 2),
                       Row(
                         children: <Widget>[
@@ -375,7 +409,9 @@ class ProductCard extends ConsumerWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                  fontSize: 11.5, color: AppColors.muted),
+                                  fontSize: 11.5,
+                                  height: 1.3,
+                                  color: AppColors.muted),
                             ),
                           ),
                           if (product.seller.verified)
@@ -384,10 +420,11 @@ class ProductCard extends ConsumerWidget {
                         ],
                       ),
                     ],
-                    const SizedBox(height: 6),
+                    SizedBox(height: compact ? 3 : 6),
                     PriceText(
                         minor: product.priceMinor,
-                        oldMinor: product.oldPriceMinor),
+                        oldMinor:
+                            compact ? 0 : product.oldPriceMinor),
                     if (showCompareToggle) ...<Widget>[
                       const SizedBox(height: 6),
                       InkWell(
@@ -404,16 +441,20 @@ class ProductCard extends ConsumerWidget {
                                   : AppColors.muted,
                             ),
                             const SizedBox(width: 4),
-                            Text(
-                              isCompared
-                                  ? l10n.t('compare_remove')
-                                  : l10n.t('compare_add'),
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: isCompared
-                                    ? AppColors.primary
-                                    : AppColors.muted,
+                            Flexible(
+                              child: Text(
+                                isCompared
+                                    ? l10n.t('compare_remove')
+                                    : l10n.t('compare_add'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: isCompared
+                                      ? AppColors.primary
+                                      : AppColors.muted,
+                                ),
                               ),
                             ),
                           ],
@@ -426,6 +467,8 @@ class ProductCard extends ConsumerWidget {
             ],
           ),
         ),
+          );
+        },
       ),
     );
   }

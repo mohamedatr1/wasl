@@ -62,6 +62,55 @@ cancel stock restore, returns, and verified-purchase reviews.
   (`path=/api/v1/auth`, `SameSite=Lax`, `Secure` in production/https); `/auth/refresh` accepts
   cookie-only (empty body) and body tokens (mobile); `/auth/logout` revokes + clears the cookie.
   CORS allows credentials only with explicit `CORS_ORIGINS` (never wildcard+credentials).
+## Algorithms (ranking / search / recommendations)
+
+Deterministic, explainable scoring — **no ML models, no embeddings service, no opaque scores**.
+Every ranking decision is a documented weighted sum of signals computed from Postgres rows;
+`ranking_weights` in platform settings tunes the blend at runtime (validated on admin write).
+
+| Signal | Formula (summary) |
+|---|---|
+| Search relevance | title token +5 (fuzzy ≥0.8 ratio +3), exact phrase in title +8, brand +3/token, category +2/token, description +1/token, `log1p(sales)*0.5`, `rating*0.5`, freshness `0.5^(days/90)∈(0,1]`, in-stock +1 / OOS −3 |
+| FTS | weighted `ts_rank_cd` over `search_tsv` (A=title en/fr/ar, B=brand+category, C=description) + phrase rank ×0.5 |
+| Trigram | `similarity(search_text, normalized_query)` (pg_trgm), typo tolerance |
+| Final search score | `10*ts_rank + 5*trigram + 0.1*relevance`; candidates capped at 300 by DB order, then scored + paginated. Explicit `sort=` values bypass hybrid scoring |
+| Content (TF-IDF) | tokens from titles (×2), brand, category names + price bucket; `idf=log((1+N)/(1+df))+1`; vectors L2-normalized; cosine similarity |
+| Collaborative | item–item co-occurrence cosine `users_both/√(users_a·users_b)` over confirmed/shipped/delivered orders |
+| Affinity | category weights: purchases 3, wishlist 2, views 1 with 30-day half-life decay (views only) |
+| Popularity / velocity | `log1p(sales_count)` normalized; velocity = units sold in last 30 days (home trending + recommendations; `sort=popularity` remains raw `sales_count`) |
+
+Recommendations (`GET /api/v1/recommendations`): candidate union (co-purchase
+neighbours → content-top-100 by profile cosine → affinity-category bestsellers →
+velocity top-50 → popularity fill; capped ~200), blended score from
+`ranking_weights` {content .30, collaborative .30, popularity .15, velocity .15,
+affinity .10} (each signal normalized 0..1; a small price-band affinity nudge is
+folded in), then MMR diversity re-ranking (−0.3 per already-selected same-brand
+item, −0.15 same category) to top-k. Excludes delivered-purchased and
+out-of-stock items. Cold start (no history) is trending-velocity order.
+Each item carries `reason` (`co_purchase` w/ `ref_product_id`,
+`category_affinity`, `recently_viewed_similar`, `trending`, `popular`), a
+0..1 `score`, and a `signals` breakdown for "why this" transparency.
+Recommendations are cached per viewer for 5 minutes; the cache key includes
+the weights and a history-version counter bumped on views/wishlist/purchases.
+`GET /home` `picked_for_you` uses recommendations (limit 8) for authenticated
+users and the previous popularity-based list for guests; `trending` uses
+30-day velocity. `GET /products/{id}/related` is TF-IDF cosine over
+same/sibling-category in-stock candidates (cap 500).
+
+Behavioral events: `POST /products/{id}/view` (throttled 1/5min per viewer,
+guest via `X-Guest-Token`) and search logging on product search/suggestions
+plus `POST /search/events/click`. `GET /search/popular` aggregates real
+`search_events` (30d, count ≥2) with a curated fallback when there is no data.
+`products.search_text`/`search_tsv` are maintained on seller create/patch via
+`ranking.refresh_search_tsv` (seed-lane direct inserts are covered by the
+Python relevance/trigram fallbacks). Click-through CTR learning is **future
+work** — clicks are recorded but not yet used as a ranking signal.
+
+Complexity: candidate caps bound every path (search 300, TF-IDF build ≤5000
+published items cached in-process and rebuilt lazily on product mutations,
+related scan ≤500, recommendation candidates ≤200); all heavy loops are over
+those caps, with SQL aggregation for velocity/co-occurrence inputs.
+
 - Coupons: `kind=free_shipping` discounts exactly the total delivery fees (preview + checkout);
   `first_order_only` coupons are rejected for users with any prior non-cancelled order.
 - Config fails closed: `APP_ENV` must be development/test/staging/production; in production a

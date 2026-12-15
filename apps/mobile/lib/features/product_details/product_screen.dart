@@ -310,7 +310,12 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
                     SizedBox(
                       height: 320,
                       child: images.isEmpty
-                          ? AppNetworkImage(url: product.imageUrl, height: 320)
+                          ? AppNetworkImage(
+                              url: product.imageUrl,
+                              height: 320,
+                              cacheWidth: 1080,
+                              fallbackLabel: product.name,
+                            )
                           : PageView.builder(
                               controller: _galleryController,
                               itemCount: images.length,
@@ -318,7 +323,11 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
                                   setState(() => _galleryIndex = i),
                               itemBuilder: (BuildContext context, int index) =>
                                   AppNetworkImage(
-                                      url: images[index], height: 320),
+                                url: images[index],
+                                height: 320,
+                                cacheWidth: 1080,
+                                fallbackLabel: product.name,
+                              ),
                             ),
                     ),
                     if (isBestseller)
@@ -328,13 +337,14 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
                         child: _chip(l10n.t('bestseller'), AppColors.softAmber,
                             AppColors.charcoal),
                       ),
-                    if (product.hasDiscount)
+                    if (oldPrice > price && oldPrice > 0)
                       PositionedDirectional(
                         top: 12,
                         end: 12,
                         child: _chip(
                             l10n.t('off', <String, String>{
-                              'percent': '${product.discountPercent}',
+                              'percent':
+                                  '${((1 - price / oldPrice) * 100).round()}',
                             }),
                             AppColors.accent,
                             Colors.white),
@@ -505,7 +515,9 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
                                     child: AppNetworkImage(
                                         url: product.seller.avatarUrl,
                                         width: 40,
-                                        height: 40),
+                                        height: 40,
+                                        cacheWidth: 200,
+                                        fallbackLabel: product.seller.name),
                                   )
                                 : Text(
                                     product.seller.name.characters.first,
@@ -728,7 +740,10 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
                                 strokeWidth: 2, color: Colors.white))
                         : const Icon(Icons.shopping_bag_outlined, size: 20),
                     label: Text(
-                        '${l10n.t('add_to_cart')} · ${formatMoneyMinor(price, lang)}'),
+                      '${l10n.t('add_to_cart')} · ${formatMoneyMinor(price, lang)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                 ),
               ],

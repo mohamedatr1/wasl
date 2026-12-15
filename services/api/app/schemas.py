@@ -62,6 +62,8 @@ class AddressIn(BaseModel):
     wilaya_code: Optional[str] = Field(default=None, max_length=16)
     commune: str = Field(max_length=120)
     address_line: str = Field(max_length=255)
+    lat: Optional[float] = Field(default=None, ge=-90, le=90)
+    lng: Optional[float] = Field(default=None, ge=-180, le=180)
     is_default: bool = False
 
 
@@ -156,6 +158,8 @@ class AddressSnapshotIn(BaseModel):
     commune: str = Field(max_length=120)
     address_line: str = Field(max_length=255)
     label: Optional[str] = Field(default=None, max_length=80)
+    lat: Optional[float] = Field(default=None, ge=-90, le=90)
+    lng: Optional[float] = Field(default=None, ge=-180, le=180)
 
 
 class CheckoutPreviewIn(BaseModel):

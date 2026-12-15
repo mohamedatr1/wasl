@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { api, firstSuccess, qs, toPage, ApiError } from "@/lib/api";
 import { formatDate, idOf, localized, pickNum, pickStr, truncate, type AnyRecord } from "@/lib/format";
 import { useAsync } from "@/lib/hooks";
@@ -9,6 +10,7 @@ import {
   ConfirmDialog,
   EmptyState,
   ErrorBanner,
+  Modal,
   PageHeader,
   Pagination,
   Spinner,
@@ -34,6 +36,7 @@ export default function AdminReviewsPage() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<ApiError | null>(null);
   const [pending, setPending] = useState<{ review: AnyRecord; action: ReviewAction } | null>(null);
+  const [selected, setSelected] = useState<AnyRecord | null>(null);
   const limit = 20;
 
   const { data, loading, error, reload } = useAsync(
@@ -88,7 +91,7 @@ export default function AdminReviewsPage() {
           <EmptyState title="No reviews to moderate" description="Reviews submitted by customers will appear here." />
         ) : (
           <div className={tableScrollCls}>
-            <table className={`${tableCls} min-w-[760px]}`}>
+            <table className={`${tableCls} md:min-w-[760px]}`}>
               <thead>
                 <tr className="border-b border-line text-xs tracking-wide text-ink-soft uppercase">
                   <th scope="col" className="pb-2 pr-3 font-semibold">Product / author</th>
@@ -107,18 +110,27 @@ export default function AdminReviewsPage() {
                   return (
                     <tr key={id} className="border-b border-line/60 align-top last:border-0 hover:bg-cream/50">
                       <td className="py-2.5 pr-3">
-                        <span className="font-medium text-ink">
-                          {localized(product, "title") || localized(product, "name") || pickStr(r, ["product_title", "product_name"]) || "—"}
-                        </span>
-                        <span className="block text-xs text-ink-soft">
-                          {pickStr(r, ["author_name", "customer_name", "user_email"]) || "—"} · {formatDate(r.created_at)}
-                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setSelected(r)}
+                          className="text-left hover:text-forest"
+                          aria-label="View review details"
+                        >
+                          <span className="block font-medium text-ink">
+                            {localized(product, "title") || localized(product, "name") || pickStr(r, ["product_title", "product_name"]) || "—"}
+                          </span>
+                          <span className="block text-xs text-ink-soft">
+                            {pickStr(r, ["author_name", "customer_name", "user_email"]) || "—"} · {formatDate(r.created_at)}
+                          </span>
+                        </button>
                       </td>
                       <td className="max-w-md py-2.5 pr-3 text-ink">
                         <span className="mb-0.5 block">
                           <Stars rating={rating} />
                         </span>
-                        {truncate(pickStr(r, ["comment", "body", "text", "content"]), 220) || "—"}
+                        <span title={pickStr(r, ["comment", "body", "text", "content"]) || undefined}>
+                          {truncate(pickStr(r, ["comment", "body", "text", "content"]), 220) || "—"}
+                        </span>
                       </td>
                       <td className="py-2.5 pr-3"><StatusBadge status={status} /></td>
                       <td className="py-2.5 whitespace-nowrap">
@@ -178,6 +190,76 @@ export default function AdminReviewsPage() {
         onConfirm={() => void confirmModerate()}
         onCancel={() => setPending(null)}
       />
+
+      <Modal open={selected !== null} title="Review details" onClose={() => setSelected(null)}>
+        {selected ? (
+          <ReviewDetail
+            review={selected}
+            onAction={(action) => {
+              setSelected(null);
+              setPending({ review: selected, action });
+            }}
+            onClose={() => setSelected(null)}
+          />
+        ) : null}
+      </Modal>
+    </div>
+  );
+}
+
+function ReviewDetail({
+  review,
+  onAction,
+  onClose,
+}: {
+  review: AnyRecord;
+  onAction: (action: ReviewAction) => void;
+  onClose: () => void;
+}) {
+  const product = (review.product ?? {}) as AnyRecord;
+  const productId = pickStr(product, ["id"]) || pickStr(review, ["product_id"]);
+  const productTitle =
+    localized(product, "title") || localized(product, "name") || pickStr(review, ["product_title", "product_name"]) || "Product";
+  const status = reviewStatus(review);
+  const fullText = pickStr(review, ["comment", "body", "text", "content"]) || "—";
+  return (
+    <div className="space-y-4">
+      <div>
+        {productId ? (
+          <Link href={`/admin/products/${productId}`} onClick={onClose} className="font-semibold text-forest hover:text-terra-dark hover:underline">
+            {productTitle}
+          </Link>
+        ) : (
+          <p className="font-semibold text-ink">{productTitle}</p>
+        )}
+        <p className="mt-0.5 text-xs text-ink-soft">
+          {pickStr(review, ["author_name", "customer_name", "user_email"]) || "—"} · {formatDate(review.created_at)}
+        </p>
+      </div>
+      <div className="flex items-center gap-3">
+        <Stars rating={pickNum(review, ["rating", "stars", "score"])} />
+        <StatusBadge status={status} />
+      </div>
+      <p className="text-sm leading-relaxed whitespace-pre-wrap text-ink">{fullText}</p>
+      <div className="flex flex-wrap justify-end gap-1.5 border-t border-line pt-4">
+        {status !== "approved" ? (
+          <button type="button" className={btnSmall} onClick={() => onAction("approve")}>
+            Approve
+          </button>
+        ) : null}
+        {status !== "hidden" ? (
+          <button
+            type="button"
+            className="inline-flex items-center justify-center gap-1.5 rounded-md border border-terra/50 bg-white px-2.5 py-1.5 text-xs font-semibold text-terra-dark transition hover:bg-terra-soft"
+            onClick={() => onAction("hide")}
+          >
+            Hide
+          </button>
+        ) : null}
+        <button type="button" className={btnDanger} onClick={() => onAction("delete")}>
+          Delete
+        </button>
+      </div>
     </div>
   );
 }

@@ -8,6 +8,7 @@ from app.helpers import paged, paginate_params, product_out, audit, slugify, abs
 from app.models import User, Product, ProductVariant, ProductMedia, Order, Payout, InventoryMovement, SellerProfile, Coupon, Review
 from app.schemas import ProductIn, ProductPatch, OrderStatusIn, SellerStoreIn, SellerPromotionIn
 from app.services import validate_transition, restore_stock, normalize_order_status_filter
+from app.home_cache import invalidate_home_cache
 
 router = APIRouter(tags=["seller"])
 
@@ -70,7 +71,11 @@ def create_product(body: ProductIn, request: Request, user: User = Depends(requi
             db.add(InventoryMovement(variant_id=nv.id, delta=v.stock_quantity, reason="initial_stock", reference_type="product", reference_id=str(p.id), balance_after=v.stock_quantity))
     for m in body.media:
         db.add(ProductMedia(product_id=p.id, url=m.url, alt_text=m.alt_text, media_type=m.media_type, sort_order=m.sort_order))
+    from app.ranking import refresh_search_tsv, invalidate_tfidf
+    refresh_search_tsv(db, p)
+    invalidate_tfidf()
     audit(db, user.id, "seller.product_created", "product", p.id, {"sku": p.sku}, client_ip(request))
+    invalidate_home_cache()
     db.commit(); db.refresh(p)
     # reload with relations
     p = db.scalar(select(Product).options(selectinload(Product.variants), selectinload(Product.media), selectinload(Product.seller)).where(Product.id == p.id))
@@ -143,7 +148,11 @@ def patch_product(product_id: int, body: ProductPatch, request: Request, user: U
         db.flush()
         for m in media:
             db.add(ProductMedia(product_id=p.id, **m))
+    from app.ranking import refresh_search_tsv, invalidate_tfidf
+    refresh_search_tsv(db, p)
+    invalidate_tfidf()
     audit(db, user.id, "seller.product_updated", "product", p.id, {}, client_ip(request))
+    invalidate_home_cache()
     db.commit()
     p = db.scalar(select(Product).options(selectinload(Product.variants), selectinload(Product.media), selectinload(Product.seller)).where(Product.id == p.id))
     return product_out(p, db)
@@ -238,6 +247,15 @@ def _generate_payouts(db, sp):
             created = True
     if created:
         db.commit()
+
+
+@router.get("/api/v1/seller/analytics/series")
+def seller_analytics_series(user: User = Depends(require_seller), db: Session = Depends(get_db), days: int = Query(default=30)):
+    from app.services import analytics_series
+    sp = seller_profile(user) if user.role == "seller" else user.seller_profile
+    if not sp:
+        raise AppError(403, "seller_profile_required", "Seller profile required")
+    return analytics_series(db, days, seller_id=sp.id)
 
 
 @router.get("/api/v1/seller/payouts")
