@@ -6,7 +6,7 @@ from pathlib import Path
 from pydantic import model_validator
 from pydantic_settings import BaseSettings
 
-DEFAULT_JWT_SECRET = "vorio-dev-only-change-in-production-please-rotate"
+DEFAULT_JWT_SECRET = "wasl-dev-only-change-in-production-please-rotate"
 VALID_APP_ENVS = {"development", "test", "staging", "production"}
 _API_DIR = Path(__file__).resolve().parents[1]
 _ENV_PATH = _API_DIR / ".env"
@@ -87,7 +87,7 @@ class Settings(BaseSettings):
     # Directory served at /assets (seed demo images). Env override: DEMO_ASSETS_DIR.
     demo_assets_dir: str = ""
     # When set, relative media URLs are absolutized against this origin
-    # (e.g. https://api.vorio.dz) instead of the request's own base_url.
+    # (e.g. https://api.wasl.dz) instead of the request's own base_url.
     public_base_url: str = ""
 
     class Config:

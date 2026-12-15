@@ -22,9 +22,9 @@ def login(email, pw):
     assert s == 200, (s, b)
     return b["access_token"]
 
-cust = login("customer@vorio.dz", "Customer123!"); check("customer login", bool(cust))
-seller = login("seller@vorio.dz", "Seller123!"); check("seller login", bool(seller))
-admin = login("admin@vorio.dz", "Admin123!"); check("admin login", bool(admin))
+cust = login("customer@wasl.dz", "Customer123!"); check("customer login", bool(cust))
+seller = login("seller@wasl.dz", "Seller123!"); check("seller login", bool(seller))
+admin = login("admin@wasl.dz", "Admin123!"); check("admin login", bool(admin))
 
 s, prods = req("GET", "/api/v1/products?limit=5&in_stock=true")
 items = prods.get("items", [])
@@ -89,7 +89,7 @@ check("home sections", s == 200 and isinstance(home, dict) and len(home) >= 4, f
 s, adm = req("GET", "/api/v1/admin/analytics/summary", token=admin)
 check("admin analytics", s == 200, f"status={s}")
 s, sett = req("GET", "/api/v1/admin/settings", token=admin)
-check("admin settings VORIO", s == 200 and sett.get("platform_name") == "VORIO", str(sett)[:120])
+check("admin settings WASL", s == 200 and sett.get("platform_name") == "WASL", str(sett)[:120])
 s, zones = req("GET", "/api/v1/admin/delivery-zones?limit=100", token=admin)
 check("58 wilaya zones", s == 200 and zones.get("total", 0) >= 58, f"total={zones.get('total')}")
 

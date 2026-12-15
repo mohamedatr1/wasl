@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -43,12 +44,12 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
         actions: <Widget>[
           IconButton(
             tooltip: l10n.t('compare_title'),
-            icon: const Icon(Icons.compare_arrows),
+            icon: const Icon(LucideIcons.arrowLeftRight),
             onPressed: () => context.push('/compare'),
           ),
           IconButton(
             tooltip: l10n.t('your_bag'),
-            icon: const Icon(Icons.shopping_bag_outlined),
+            icon: const Icon(LucideIcons.shoppingBag),
             onPressed: () => context.push('/cart'),
           ),
         ],
@@ -69,7 +70,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                 ),
                 child: Row(
                   children: <Widget>[
-                    const Icon(Icons.search, color: AppColors.muted),
+                    const Icon(LucideIcons.search, color: AppColors.muted),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
@@ -89,7 +90,9 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
         onRefresh: () async {
           ref.invalidate(categoriesProvider);
           ref.invalidate(storesProvider);
-          await ref.read(categoriesProvider.future).catchError((Object _) => <Category>[]);
+          await ref
+              .read(categoriesProvider.future)
+              .catchError((Object _) => <Category>[]);
         },
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
@@ -111,73 +114,173 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                     body: l10n.t('no_results_body'),
                   );
                 }
-                return GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  gridDelegate:
-                      const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 3,
-                    mainAxisSpacing: 14,
-                    crossAxisSpacing: 14,
-                    childAspectRatio: 0.82,
-                  ),
-                  itemCount: cats.length,
-                  itemBuilder: (BuildContext context, int index) {
-                    final Category c = cats[index];
-                    return InkWell(
-                      onTap: () => context.push(
-                          '/category/${Uri.encodeComponent(c.id.isNotEmpty ? c.id : c.slug)}?name=${Uri.encodeQueryComponent(c.name)}'),
-                      borderRadius: BorderRadius.circular(16),
-                      child: Column(
-                        children: <Widget>[
-                          Expanded(
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    SizedBox(
+                      height: 150,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: cats.length > 3 ? 3 : cats.length,
+                        separatorBuilder: (BuildContext context, int index) =>
+                            const SizedBox(width: 12),
+                        itemBuilder: (BuildContext context, int index) {
+                          final Category c = cats[index];
+                          return InkWell(
+                            onTap: () => context.push(
+                                '/category/${Uri.encodeComponent(c.id.isNotEmpty ? c.id : c.slug)}?name=${Uri.encodeQueryComponent(c.name)}'),
+                            borderRadius: BorderRadius.circular(14),
                             child: Container(
-                              width: double.infinity,
+                              width: 236,
                               decoration: BoxDecoration(
-                                color: AppColors.surface,
-                                borderRadius: BorderRadius.circular(16),
-                                border: Border.all(color: AppColors.border),
+                                color: VColors.surfaceAlt,
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(color: VColors.border),
                               ),
                               clipBehavior: Clip.antiAlias,
-                              child: c.imageUrl.isNotEmpty
-                                  ? AppNetworkImage(
+                              child: Stack(
+                                fit: StackFit.expand,
+                                children: <Widget>[
+                                  if (c.imageUrl.isNotEmpty)
+                                    AppNetworkImage(
                                       url: c.imageUrl,
-                                      cacheWidth: 400,
+                                      cacheWidth: 640,
                                       fallbackLabel: c.name,
                                     )
-                                  : Center(
+                                  else
+                                    Center(
                                       child: CategoryIcon(
                                         slug: c.slug,
                                         name: c.name,
                                         iconSlug: c.icon,
-                                        size: 34,
-                                        color: AppColors.primary
-                                            .withOpacity(0.75),
+                                        size: 44,
+                                        color: VColors.primary,
                                       ),
                                     ),
+                                  PositionedDirectional(
+                                    bottom: 0,
+                                    start: 0,
+                                    end: 0,
+                                    child: Container(
+                                      padding: const EdgeInsets.fromLTRB(
+                                          14, 24, 14, 12),
+                                      decoration: const BoxDecoration(
+                                        gradient: LinearGradient(
+                                          begin: Alignment.topCenter,
+                                          end: Alignment.bottomCenter,
+                                          colors: <Color>[
+                                            Colors.transparent,
+                                            Color(0xB3152238),
+                                          ],
+                                        ),
+                                      ),
+                                      child: Text(
+                                        c.name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w700,
+                                          height: 1.3,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            c.name,
-                            maxLines: 2,
-                            textAlign: TextAlign.center,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                fontSize: 12.5, fontWeight: FontWeight.w600),
-                          ),
-                          if (c.productCount > 0)
-                            Text(
-                              l10n.t('products_count', <String, String>{
-                                'count': '${c.productCount}',
-                              }),
-                              style: const TextStyle(
-                                  fontSize: 11, color: AppColors.muted),
-                            ),
-                        ],
+                          );
+                        },
                       ),
-                    );
-                  },
+                    ),
+                    const SizedBox(height: 18),
+                    ...cats.map(
+                      (Category c) => Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: InkWell(
+                          onTap: () => context.push(
+                              '/category/${Uri.encodeComponent(c.id.isNotEmpty ? c.id : c.slug)}?name=${Uri.encodeQueryComponent(c.name)}'),
+                          borderRadius: BorderRadius.circular(12),
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: VColors.surface,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: VColors.border),
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 10),
+                            child: Row(
+                              children: <Widget>[
+                                Container(
+                                  width: 44,
+                                  height: 44,
+                                  decoration: BoxDecoration(
+                                    color: VColors.primaryLight,
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Center(
+                                    child: CategoryIcon(
+                                      slug: c.slug,
+                                      name: c.name,
+                                      iconSlug: c.icon,
+                                      size: 22,
+                                      color: VColors.primary,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: <Widget>[
+                                      Text(
+                                        c.name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w600,
+                                          color: VColors.text,
+                                          height: 1.3,
+                                        ),
+                                      ),
+                                      if (c.productCount > 0)
+                                        Text(
+                                          l10n.t(
+                                              'products_count',
+                                              <String, String>{
+                                                'count': '${c.productCount}',
+                                              }),
+                                          maxLines: 1,
+                                          style: const TextStyle(
+                                            fontSize: 12,
+                                            height: 1.3,
+                                            color: VColors.muted,
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                                Transform.scale(
+                                  scaleX: Directionality.of(context) ==
+                                          TextDirection.rtl
+                                      ? -1
+                                      : 1,
+                                  child: const Icon(
+                                    LucideIcons.chevronRight,
+                                    color: VColors.muted,
+                                    size: 20,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 );
               },
             ),
@@ -228,7 +331,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                                               : Container(
                                                   color: AppColors.softGreen,
                                                   child: const Icon(
-                                                      Icons.storefront,
+                                                      LucideIcons.store,
                                                       color: AppColors.primary),
                                                 ),
                                         ),
@@ -244,7 +347,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                                         ),
                                       ),
                                       if (s.verified)
-                                        const Icon(Icons.verified,
+                                        const Icon(LucideIcons.badgeCheck,
                                             size: 16, color: AppColors.primary),
                                     ],
                                   ),
@@ -252,8 +355,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                                   if (s.rating > 0)
                                     Row(
                                       children: <Widget>[
-                                        RatingStars(
-                                            rating: s.rating, size: 13),
+                                        RatingStars(rating: s.rating, size: 13),
                                         const SizedBox(width: 6),
                                         Text(
                                           '${s.rating.toStringAsFixed(1)}',
@@ -289,8 +391,8 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
             ),
             FutureBuilder<ProductPage>(
               future: _featuredFuture,
-              builder: (BuildContext context,
-                  AsyncSnapshot<ProductPage> snapshot) {
+              builder:
+                  (BuildContext context, AsyncSnapshot<ProductPage> snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
                   return const ProductGridSkeleton(count: 4);
                 }
@@ -312,7 +414,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                 final List<Product> items = snapshot.data!.items;
                 if (items.isEmpty) {
                   return EmptyState(
-                    icon: Icons.inventory_2_outlined,
+                    icon: LucideIcons.package,
                     title: l10n.t('empty_title'),
                     body: l10n.t('no_results_body'),
                   );
@@ -330,8 +432,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
           ],
         ),
       ),
-      floatingActionButton:
-          const CompareNowFab(showCompareToggle: true),
+      floatingActionButton: const CompareNowFab(showCompareToggle: true),
     );
   }
 }
@@ -350,7 +451,7 @@ class CompareNowFab extends ConsumerWidget {
     return FloatingActionButton.extended(
       backgroundColor: AppColors.primary,
       foregroundColor: Colors.white,
-      icon: const Icon(Icons.compare_arrows),
+      icon: const Icon(LucideIcons.arrowLeftRight),
       label: Text('${l10n.t('compare_now')} ($count)'),
       onPressed: () => context.push('/compare'),
     );
@@ -379,8 +480,7 @@ class CatalogProductsScreen extends ConsumerStatefulWidget {
       _CatalogProductsScreenState();
 }
 
-class _CatalogProductsScreenState
-    extends ConsumerState<CatalogProductsScreen> {
+class _CatalogProductsScreenState extends ConsumerState<CatalogProductsScreen> {
   late ProductQuery _query;
   final List<Product> _items = <Product>[];
   final ScrollController _scrollController = ScrollController();
@@ -430,8 +530,9 @@ class _CatalogProductsScreenState
       }
     });
     try {
-      final ProductQuery q =
-          reset ? _query.copyWith(page: 1) : _query.copyWith(page: _query.page + 1);
+      final ProductQuery q = reset
+          ? _query.copyWith(page: 1)
+          : _query.copyWith(page: _query.page + 1);
       final ProductPage page =
           await ref.read(catalogRepositoryProvider).getProducts(q);
       if (!mounted) return;
@@ -495,7 +596,7 @@ class _CatalogProductsScreenState
     Widget chip(String label, VoidCallback onClear) {
       return Chip(
         label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
-        deleteIcon: const Icon(Icons.close, size: 16),
+        deleteIcon: const Icon(LucideIcons.x, size: 16),
         onDeleted: onClear,
         visualDensity: VisualDensity.compact,
       );
@@ -503,12 +604,11 @@ class _CatalogProductsScreenState
 
     final List<Widget> chips = <Widget>[];
     if (_query.search.isNotEmpty) {
-      chips.add(chip(_query.search,
-          () => _applyQuery(_patched(search: ''))));
+      chips.add(chip(_query.search, () => _applyQuery(_patched(search: ''))));
     }
     if (_query.brandId.isNotEmpty) {
-      chips.add(chip(brandName(_query.brandId),
-          () => _applyQuery(_patched(brandId: ''))));
+      chips.add(chip(
+          brandName(_query.brandId), () => _applyQuery(_patched(brandId: ''))));
     }
     if (_query.minPriceMinor != null || _query.maxPriceMinor != null) {
       final String lang = l10n.languageCode;
@@ -518,8 +618,8 @@ class _CatalogProductsScreenState
         if (_query.maxPriceMinor != null)
           '≤ ${formatMoneyMinor(_query.maxPriceMinor!, lang)}',
       ];
-      chips.add(chip(parts.join(' '),
-          () => _applyQuery(_patched(clearPrices: true))));
+      chips.add(chip(
+          parts.join(' '), () => _applyQuery(_patched(clearPrices: true))));
     }
     if (_query.minRating != null) {
       chips.add(chip('${_query.minRating!.round()}★+',
@@ -530,8 +630,8 @@ class _CatalogProductsScreenState
           () => _applyQuery(_patched(inStock: false))));
     }
     if (_query.sort.isNotEmpty) {
-      chips.add(chip(sortLabel(l10n, _query.sort),
-          () => _applyQuery(_patched(sort: ''))));
+      chips.add(chip(
+          sortLabel(l10n, _query.sort), () => _applyQuery(_patched(sort: ''))));
     }
     return chips;
   }
@@ -556,9 +656,7 @@ class _CatalogProductsScreenState
     final AppLocalizations l10n = context.l10n;
     final String title = (widget.title != null && widget.title!.isNotEmpty)
         ? widget.title!
-        : (_query.search.isNotEmpty
-            ? _query.search
-            : l10n.t('all_products'));
+        : (_query.search.isNotEmpty ? _query.search : l10n.t('all_products'));
 
     return Scaffold(
       appBar: AppBar(
@@ -566,7 +664,7 @@ class _CatalogProductsScreenState
         actions: <Widget>[
           IconButton(
             tooltip: l10n.t('search'),
-            icon: const Icon(Icons.search),
+            icon: const Icon(LucideIcons.search),
             onPressed: () => context.push('/search'),
           ),
         ],
@@ -585,13 +683,13 @@ class _CatalogProductsScreenState
                             ? '…'
                             : l10n.t('results_found',
                                 <String, String>{'count': '$_total'}),
-                        style: const TextStyle(
-                            color: VColors.muted, fontSize: 13),
+                        style:
+                            const TextStyle(color: VColors.muted, fontSize: 13),
                       ),
                     ),
                     OutlinedButton.icon(
                       onPressed: _openSort,
-                      icon: const Icon(Icons.sort, size: 17),
+                      icon: const Icon(LucideIcons.arrowUpDown, size: 17),
                       label: Text(sortLabel(l10n, _query.sort),
                           style: const TextStyle(fontSize: 13)),
                       style: OutlinedButton.styleFrom(
@@ -602,7 +700,7 @@ class _CatalogProductsScreenState
                     const SizedBox(width: 8),
                     OutlinedButton.icon(
                       onPressed: _openFilters,
-                      icon: const Icon(Icons.tune, size: 17),
+                      icon: const Icon(LucideIcons.slidersHorizontal, size: 17),
                       label: Text(l10n.t('filter'),
                           style: const TextStyle(fontSize: 13)),
                       style: OutlinedButton.styleFrom(
@@ -655,7 +753,7 @@ class _CatalogProductsScreenState
     }
     if (_items.isEmpty) {
       return EmptyState(
-        icon: Icons.search_off_outlined,
+        icon: LucideIcons.searchX,
         title: l10n.t('no_results_title'),
         body: l10n.t('no_results_body'),
         actionLabel: l10n.t('clear_all'),
@@ -674,7 +772,8 @@ class _CatalogProductsScreenState
     return GridView.builder(
       controller: _scrollController,
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-      gridDelegate: productGridDelegate(context, footer: false),
+      gridDelegate:
+          productGridDelegate(context, footer: false, compareToggle: true),
       itemCount: _items.length + (_loadingMore ? 1 : 0),
       itemBuilder: (BuildContext context, int index) {
         if (index >= _items.length) {
@@ -694,8 +793,7 @@ class _CatalogProductsScreenState
           showCompareToggle: true,
           onCompareToggle: () async {
             final Product p = _items[index];
-            final bool ok =
-                await ref.read(compareProvider.notifier).toggle(p);
+            final bool ok = await ref.read(compareProvider.notifier).toggle(p);
             if (!mounted) return;
             if (!ok) showAppSnack(context, l10n.t('compare_full'));
           },

@@ -33,3 +33,12 @@
 ## Not verified
 
 - Real-device rendering, scrolling physics, keyboard behavior on hardware, GPS fix acquisition (permission/flow code-tested only), image decoding of real `.webp` payloads at full size, iOS build/run (impossible on Windows; `ios/` project still generated).
+
+## WASL rebrand addendum (supersedes the VORIO editorial palette above)
+
+The product was renamed **WASL (وَصْل)** and rebuilt on a white-first Royal
+Cobalt system (`#2457D6` primary, `#152238` ink, white backgrounds, coral
+`#F0795A` reserved for promotions only) with Lucide outline iconography
+across mobile and web. See `docs/BRAND_IDENTITY.md` for the current identity
+and `lib/core/design_system/tokens.dart` for tokens. Earlier palette values
+in this document are historical.

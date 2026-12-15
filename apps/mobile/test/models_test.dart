@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vorio_marketplace/core/models/market_models.dart';
+import 'package:wasl_marketplace/core/models/market_models.dart';
 
 Map<String, dynamic> backendProductJson() => <String, dynamic>{
       'id': 128,
@@ -57,7 +57,8 @@ Map<String, dynamic> backendProductJson() => <String, dynamic>{
       'media': <Map<String, dynamic>>[
         <String, dynamic>{
           'id': 128,
-          'url': 'http://127.0.0.1:8000/assets/demo-images/detail/indoor-herb-garden-kit.jpg',
+          'url':
+              'http://127.0.0.1:8000/assets/demo-images/detail/indoor-herb-garden-kit.jpg',
           'alt_text': 'Indoor Herb Garden Kit',
           'media_type': 'image',
           'sort_order': 0,
@@ -106,13 +107,9 @@ void main() {
 
     test('title resolves the current locale with en fallback', () {
       ApiLocale.code = 'fr';
-      expect(
-          Product.fromJson(backendProductJson()).name,
-          contains('jardin'));
+      expect(Product.fromJson(backendProductJson()).name, contains('jardin'));
       ApiLocale.code = 'ar';
-      expect(
-          Product.fromJson(backendProductJson()).name,
-          contains('حديقة'));
+      expect(Product.fromJson(backendProductJson()).name, contains('حديقة'));
       ApiLocale.code = 'de'; // unsupported -> en fallback
       expect(Product.fromJson(backendProductJson()).name,
           'Indoor Herb Garden Kit');
@@ -170,8 +167,8 @@ void main() {
   });
 
   group('Cart parsing (backend cart_out shape)', () {
-    Map<String, dynamic> cartItem(
-            int id, int productId, int variantId, int sellerId, String sellerName, int qty, int unit) =>
+    Map<String, dynamic> cartItem(int id, int productId, int variantId,
+            int sellerId, String sellerName, int qty, int unit) =>
         <String, dynamic>{
           'id': id,
           'cart_id': 5,
@@ -327,7 +324,7 @@ void main() {
       'shipment': <String, dynamic>{
         'id': 9201,
         'tracking_code': 'VOR-TRK-9001',
-        'carrier': 'VORIO Delivery',
+        'carrier': 'WASL Delivery',
         'status': 'pending',
         'wilaya': 'Alger',
         'events': <Map<String, dynamic>>[
@@ -369,8 +366,7 @@ void main() {
               .canReturn,
           isTrue);
       expect(
-          Order.fromJson(
-                  <String, dynamic>{'id': 1, 'status': 'delivered'})
+          Order.fromJson(<String, dynamic>{'id': 1, 'status': 'delivered'})
               .canCancel,
           isFalse);
     });

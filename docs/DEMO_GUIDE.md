@@ -1,4 +1,4 @@
-# VORIO — Demo Guide
+# WASL — Demo Guide
 
 Everything below exists in the seeded `vorio` database right now
 (verified — see `docs/TESTING.md`). Passwords are **development-only**.
@@ -27,12 +27,12 @@ Everything below exists in the seeded `vorio` database right now
 
 | Role | Email | Password | Notes |
 |---|---|---|---|
-| Customer (primary) | `customer@vorio.dz` | `Customer123!` | Amine Benali (fr), Alger + Blida addresses, wishlist, 2 delivered orders, 1 review |
-| Customers 2–5 | `customer2@vorio.dz` … `customer5@vorio.dz` | `Customer123!` | Sara (Oran), Yasmine (Constantine, ar), Karim (Sétif), Lina (Annaba + Alger) |
-| Seller (primary) | `seller@vorio.dz` | `Seller123!` | DZ Tech Store (Algiers) |
-| Sellers 2–10 | `seller2@vorio.dz` … `seller10@vorio.dz` | `Seller123!` | Electro Mega, Style Mode DZ, Casa Home DZ, Nour Beauté, Sport Plus DZ, Librairie Atlas, Auto Parts Pro DZ, Lifestyle Hub DZ, Jouets Magique |
-| Admin | `admin@vorio.dz` | `Admin123!` | |
-| Super admin | `super_admin@vorio.dz` | `Super123!` | Role `super_admin` — **local dev only; account auto-created only on loopback-guarded seed; rotate/disable before any shared deployment** |
+| Customer (primary) | `customer@wasl.dz` | `Customer123!` | Amine Benali (fr), Alger + Blida addresses, wishlist, 2 delivered orders, 1 review |
+| Customers 2–5 | `customer2@wasl.dz` … `customer5@wasl.dz` | `Customer123!` | Sara (Oran), Yasmine (Constantine, ar), Karim (Sétif), Lina (Annaba + Alger) |
+| Seller (primary) | `seller@wasl.dz` | `Seller123!` | DZ Tech Store (Algiers) |
+| Sellers 2–10 | `seller2@wasl.dz` … `seller10@wasl.dz` | `Seller123!` | Electro Mega, Style Mode DZ, Casa Home DZ, Nour Beauté, Sport Plus DZ, Librairie Atlas, Auto Parts Pro DZ, Lifestyle Hub DZ, Jouets Magique |
+| Admin | `admin@wasl.dz` | `Admin123!` | |
+| Super admin | `super_admin@wasl.dz` | `Super123!` | Role `super_admin` — **local dev only; account auto-created only on loopback-guarded seed; rotate/disable before any shared deployment** |
 
 All 17 passwords were verified against the seeded argon2 hashes using the
 backend's own `verify_password`.

@@ -50,7 +50,7 @@ All product imagery is API-served (`media[].url`, now `.webp`); the app bundles 
 - **Design language:** the old showcase system (deep-green pills everywhere, card-per-block, soft-green blobs) reads as generic template commerce; hierarchy is flat — every section identical weight.
 - **Localization:** Arabic works structurally (RTL captures coherent), but pill buttons + Latin-digit prices reorder awkwardly and Arabic line-height inflates fixed-height layouts (cards, chips).
 - **Motion:** almost none (page transitions default; heart toggles instant; promo auto-rotates against user control).
-- **Accessibility:** muted text `#68716F` on canvas is 4.45:1 (below 4.5:1 for body text); several icon-only targets are visually small despite 48dp hit areas.
+- **Accessibility:** muted text `#667085` on canvas is 4.45:1 (below 4.5:1 for body text); several icon-only targets are visually small despite 48dp hit areas.
 
 ## Redesign requirements carried forward
 Editorial Commerce identity (ink/canvas/clay), tokenized spacing/type/motion, component library (VButton, VIconButton, VSearchField, RatingView, PriceText, ProductCard v2, editorial SectionHeader, category rail, badges, sheets/dialogs, gallery, states, bottom nav), radical home (single hero, ≤5 honest sections), editorial product/listing/checkout/order screens, GPS + all functionality preserved, golden verification en/ar (+fr home/detail) at 390×844 and 320px overflow tests.

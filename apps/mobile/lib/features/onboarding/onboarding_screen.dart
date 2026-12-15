@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -33,7 +34,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            const VorioLogo(),
+            const WaslLogo(),
             const SizedBox(height: 16),
             Text(
               context.l10n.t('tagline'),
@@ -76,14 +77,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   int _page = 0;
 
   static const List<_OnboardingPage> _pages = <_OnboardingPage>[
-    _OnboardingPage(
-        Icons.shopping_bag_outlined,
-        'onboarding_title_1',
-        'onboarding_body_1',
-        AppColors.primary),
+    _OnboardingPage(LucideIcons.shoppingBag, 'onboarding_title_1',
+        'onboarding_body_1', AppColors.primary),
     _OnboardingPage(Icons.local_offer_outlined, 'onboarding_title_2',
         'onboarding_body_2', AppColors.accent),
-    _OnboardingPage(Icons.local_shipping_outlined, 'onboarding_title_3',
+    _OnboardingPage(LucideIcons.truck, 'onboarding_title_3',
         'onboarding_body_3', AppColors.primary),
   ];
 
@@ -117,7 +115,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               child: Row(
                 children: <Widget>[
-                  const VorioLogo(compact: true),
+                  const WaslLogo(compact: true),
                   const Spacer(),
                   _LanguagePills(
                     current: locale,
@@ -193,9 +191,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   width: active ? 22 : 8,
                   height: 8,
                   decoration: BoxDecoration(
-                    color: active
-                        ? AppColors.primary
-                        : AppColors.border,
+                    color: active ? AppColors.primary : AppColors.border,
                     borderRadius: BorderRadius.circular(8),
                   ),
                 );
@@ -235,7 +231,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                         );
                       }
                     },
-                    child: Text(isLast ? l10n.t('get_started') : l10n.t('next')),
+                    child:
+                        Text(isLast ? l10n.t('get_started') : l10n.t('next')),
                   ),
                   const SizedBox(height: 8),
                   TextButton(
@@ -245,8 +242,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   Text(
                     l10n.t('guest_browse_note'),
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
-                        color: AppColors.muted, fontSize: 12),
+                    style:
+                        const TextStyle(color: AppColors.muted, fontSize: 12),
                   ),
                   const SizedBox(height: 20),
                 ],

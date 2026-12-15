@@ -5,25 +5,38 @@ import 'package:flutter/material.dart';
 class VColors {
   VColors._();
 
-  static const Color ink = Color(0xFF182B3A);
-  static const Color inkDeep = Color(0xFF0F1F2A);
-  static const Color canvas = Color(0xFFF4F1E8);
-  static const Color surface = Color(0xFFFFFDF8);
-  static const Color surfaceAlt = Color(0xFFECE7DA);
-  static const Color mineral = Color(0xFF718B8F);
-  static const Color mineralTint = Color(0xFFE4EBEB);
-  static const Color clay = Color(0xFFC86A4A);
-  static const Color clayDark = Color(0xFF9A4A2E);
-  static const Color clayTint = Color(0xFFF6E4D8);
-  static const Color text = Color(0xFF20282C);
-
-  /// Adjusted from #68716F (4.45:1 on canvas) to pass 4.5:1 (5.27:1).
-  static const Color muted = Color(0xFF5B6663);
-  static const Color border = Color(0xFFDFDBD1);
-  static const Color success = Color(0xFF347454);
-  static const Color warning = Color(0xFFA86D32);
-  static const Color warningText = Color(0xFF8A5A24);
-  static const Color error = Color(0xFFB64C46);
+  // WASL palette (Royal Cobalt, white-first). See docs/BRAND_IDENTITY.md.
+  static const Color primary = Color(0xFF2457D6);
+  static const Color primaryHover = Color(0xFF1D48B5);
+  static const Color primaryLight = Color(0xFFEEF3FF);
+  static const Color ink = Color(0xFF152238);
+  static const Color inkDeep = Color(0xFF0B1526);
+  static const Color canvas = Color(0xFFFFFFFF);
+  static const Color surface = Color(0xFFFFFFFF);
+  static const Color surfaceAlt = Color(0xFFF6F8FB);
+  static const Color secondaryBg = Color(0xFFF6F8FB);
+  static const Color subtleSurface = Color(0xFFF1F4F8);
+  static const Color mineral = Color(0xFF98A2B3);
+  static const Color mineralTint = Color(0xFFEEF3FF);
+  static const Color clay = Color(0xFFF0795A);
+  static const Color clayDark = Color(0xFFB84A2B);
+  static const Color clayTint = Color(0xFFFFF1EB);
+  static const Color coral = Color(0xFFF0795A);
+  static const Color coralLight = Color(0xFFFFF1EB);
+  static const Color text = Color(0xFF101828);
+  static const Color muted = Color(0xFF667085);
+  static const Color tertiary = Color(0xFF98A2B3);
+  static const Color disabledText = Color(0xFFB0B8C5);
+  static const Color border = Color(0xFFE6EAF0);
+  static const Color borderStrong = Color(0xFFD5DCE6);
+  static const Color divider = Color(0xFFEDF0F4);
+  static const Color success = Color(0xFF16865A);
+  static const Color successBg = Color(0xFFEAF7F0);
+  static const Color warning = Color(0xFFB7791F);
+  static const Color warningBg = Color(0xFFFFF6E5);
+  static const Color warningText = Color(0xFF8A5A12);
+  static const Color error = Color(0xFFD64545);
+  static const Color errorBg = Color(0xFFFFF0F0);
 }
 
 class VSpacing {
@@ -38,12 +51,12 @@ class VSpacing {
 
 class VRadius {
   VRadius._();
-  static const double card = 12;
+  static const double card = 14;
   static const double sheet = 20;
-  static const double button = 10;
-  static const double input = 10;
+  static const double button = 12;
+  static const double input = 12;
   static const double image = 12;
-  static const double chip = 999;
+  static const double chip = 8;
 }
 
 class VMotion {
@@ -70,14 +83,16 @@ class VType {
           height: height,
         );
     return TextTheme(
-      displaySmall: style(28, FontWeight.w800, VColors.text, height: 1.15),
-      headlineSmall: style(22, FontWeight.w700, VColors.text, height: 1.2),
-      titleLarge: style(18, FontWeight.w700, VColors.text, height: 1.3),
+      displaySmall: style(30, FontWeight.w800, VColors.text, height: 1.15),
+      headlineSmall: style(24, FontWeight.w700, VColors.text, height: 1.2),
+      titleLarge: style(20, FontWeight.w700, VColors.text, height: 1.3),
       titleMedium: style(15, FontWeight.w600, VColors.text, height: 1.35),
-      titleSmall: style(14, FontWeight.w600, VColors.text, height: arabic ? 1.5 : 1.35),
+      titleSmall:
+          style(14, FontWeight.w600, VColors.text, height: arabic ? 1.5 : 1.35),
       bodyLarge: style(16, FontWeight.w400, VColors.text, height: bodyHeight),
       bodyMedium: style(14, FontWeight.w400, VColors.text, height: bodyHeight),
-      bodySmall: style(12.5, FontWeight.w400, VColors.muted, height: arabic ? 1.5 : 1.4),
+      bodySmall: style(12.5, FontWeight.w400, VColors.muted,
+          height: arabic ? 1.5 : 1.4),
       labelLarge: style(14, FontWeight.w600, VColors.text, height: 1.3),
       labelMedium: style(12.5, FontWeight.w600, VColors.text, height: 1.3),
       labelSmall: style(11, FontWeight.w600, VColors.muted, height: 1.3),
@@ -87,7 +102,7 @@ class VType {
   // Semantic roles used by components.
   static TextStyle productName(String family) => TextStyle(
         fontFamily: family,
-        fontSize: 14,
+        fontSize: 15,
         fontWeight: FontWeight.w600,
         height: 1.35,
         color: VColors.text,
@@ -95,7 +110,7 @@ class VType {
 
   static TextStyle price(String family) => TextStyle(
         fontFamily: family,
-        fontSize: 16,
+        fontSize: 17,
         fontWeight: FontWeight.w800,
         height: 1.3,
         color: VColors.ink,

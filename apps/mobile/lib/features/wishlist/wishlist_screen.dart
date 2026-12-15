@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -23,7 +24,7 @@ class WishlistScreen extends ConsumerWidget {
         actions: <Widget>[
           IconButton(
             tooltip: l10n.t('compare_title'),
-            icon: const Icon(Icons.compare_arrows),
+            icon: const Icon(LucideIcons.arrowLeftRight),
             onPressed: () => context.push('/compare'),
           ),
         ],
@@ -51,8 +52,8 @@ class WishlistScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildBody(BuildContext context, WidgetRef ref,
-      WishlistState state, AppLocalizations l10n) {
+  Widget _buildBody(BuildContext context, WidgetRef ref, WishlistState state,
+      AppLocalizations l10n) {
     final Set<String> alertProductIds = <String>{
       for (final ProductAlert a
           in ref.watch(alertsProvider).valueOrNull ?? const <ProductAlert>[])
@@ -72,7 +73,7 @@ class WishlistScreen extends ConsumerWidget {
     }
     if (state.items.isEmpty) {
       return EmptyState(
-        icon: Icons.favorite_border,
+        icon: LucideIcons.heart,
         title: l10n.t('saved_empty_title'),
         body: l10n.t('saved_empty_body'),
         actionLabel: l10n.t('explore_products'),
@@ -93,7 +94,7 @@ class WishlistScreen extends ConsumerWidget {
                 padding: const EdgeInsets.only(top: 6),
                 child: Row(
                   children: <Widget>[
-                    const Icon(Icons.notifications_active_outlined,
+                    const Icon(LucideIcons.bellRing,
                         size: 14, color: AppColors.accent),
                     const SizedBox(width: 4),
                     Flexible(
@@ -125,10 +126,8 @@ class WishlistScreen extends ConsumerWidget {
                             if (ok) {
                               showAppSnack(context, l10n.t('added_to_cart'));
                             } else {
-                              final failure =
-                                  ref.read(cartProvider).failure;
-                              if (failure != null &&
-                                  failure.isUnauthorized) {
+                              final failure = ref.read(cartProvider).failure;
+                              if (failure != null && failure.isUnauthorized) {
                                 await showLoginRequired(context);
                               } else if (context.mounted) {
                                 showAppSnack(
@@ -139,7 +138,7 @@ class WishlistScreen extends ConsumerWidget {
                             }
                           }
                         : null,
-                    icon: const Icon(Icons.shopping_bag_outlined, size: 17),
+                    icon: const Icon(LucideIcons.shoppingBag, size: 17),
                     label: Text(l10n.t('add_to_cart'),
                         style: const TextStyle(fontSize: 12.5)),
                     style: OutlinedButton.styleFrom(
@@ -151,7 +150,7 @@ class WishlistScreen extends ConsumerWidget {
                 const SizedBox(width: 8),
                 IconButton(
                   tooltip: l10n.t('remove'),
-                  icon: const Icon(Icons.close, size: 20),
+                  icon: const Icon(LucideIcons.x, size: 20),
                   onPressed: () =>
                       ref.read(wishlistProvider.notifier).toggle(p),
                 ),

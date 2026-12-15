@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -99,7 +100,7 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
         actions: <Widget>[
           IconButton(
             tooltip: l10n.t('your_bag'),
-            icon: const Icon(Icons.shopping_bag_outlined),
+            icon: const Icon(LucideIcons.shoppingBag),
             onPressed: () => context.push('/cart'),
           ),
         ],
@@ -179,7 +180,7 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
                         ),
                         if (store.verified) ...<Widget>[
                           const SizedBox(width: 6),
-                          const Icon(Icons.verified,
+                          const Icon(LucideIcons.badgeCheck,
                               size: 18, color: AppColors.primary),
                         ],
                       ],
@@ -205,7 +206,7 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
                           Row(
                             mainAxisSize: MainAxisSize.min,
                             children: <Widget>[
-                              const Icon(Icons.location_on_outlined,
+                              const Icon(LucideIcons.mapPin,
                                   size: 15, color: AppColors.muted),
                               const SizedBox(width: 3),
                               Text(
@@ -247,7 +248,7 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
               ),
               OutlinedButton.icon(
                 onPressed: _openSort,
-                icon: const Icon(Icons.sort, size: 17),
+                icon: const Icon(LucideIcons.arrowUpDown, size: 17),
                 label: Text(sortLabel(l10n, _sort),
                     style: const TextStyle(fontSize: 13)),
                 style: OutlinedButton.styleFrom(
@@ -271,7 +272,7 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
             )
           else if (_items.isEmpty)
             EmptyState(
-              icon: Icons.inventory_2_outlined,
+              icon: LucideIcons.package,
               title: l10n.t('empty_title'),
               body: l10n.t('no_results_body'),
             )

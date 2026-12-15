@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -108,8 +109,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       }
     });
     try {
-      final ProductQuery q =
-          reset ? _query.copyWith(page: 1) : _query.copyWith(page: _query.page + 1);
+      final ProductQuery q = reset
+          ? _query.copyWith(page: 1)
+          : _query.copyWith(page: _query.page + 1);
       final ProductPage page =
           await ref.read(catalogRepositoryProvider).getProducts(q);
       if (!mounted) return;
@@ -169,7 +171,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         title: Text(l10n.t('explore')),
         actions: <Widget>[
           IconButton(
-            icon: const Icon(Icons.tune),
+            icon: const Icon(LucideIcons.slidersHorizontal),
             tooltip: l10n.t('filters'),
             onPressed: _openFilters,
           ),
@@ -186,11 +188,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               onSubmitted: _submitSearch,
               decoration: InputDecoration(
                 hintText: l10n.t('search_hint'),
-                prefixIcon: const Icon(Icons.search, size: 20),
+                prefixIcon: const Icon(LucideIcons.search, size: 20),
                 suffixIcon: _controller.text.isEmpty
                     ? null
                     : IconButton(
-                        icon: const Icon(Icons.close, size: 18),
+                        icon: const Icon(LucideIcons.x, size: 18),
                         onPressed: _clearSearch,
                       ),
                 filled: true,
@@ -240,7 +242,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           else
             ..._suggestions.map(
               (String s) => ListTile(
-                leading: const Icon(Icons.search, color: AppColors.muted),
+                leading: const Icon(LucideIcons.search, color: AppColors.muted),
                 title: Text(s),
                 trailing: const Icon(Icons.arrow_upward,
                     size: 18, color: AppColors.muted),
@@ -270,7 +272,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               children: recent
                   .map(
                     (String term) => ActionChip(
-                      avatar: const Icon(Icons.history, size: 16),
+                      avatar: const Icon(LucideIcons.history, size: 16),
                       label: Text(term),
                       onPressed: () {
                         _controller.text = term;
@@ -285,10 +287,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           SectionHeader(title: l10n.t('search_popular')),
           FutureBuilder<List<String>>(
             future: ref.read(catalogRepositoryProvider).getPopularSearches(),
-            builder: (BuildContext context,
-                AsyncSnapshot<List<String>> snapshot) {
-              final List<String> popular =
-                  snapshot.data ?? const <String>[];
+            builder:
+                (BuildContext context, AsyncSnapshot<List<String>> snapshot) {
+              final List<String> popular = snapshot.data ?? const <String>[];
               if (snapshot.connectionState == ConnectionState.waiting) {
                 return const Column(
                   children: <Widget>[
@@ -340,13 +341,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       ? '…'
                       : l10n.t('results_found',
                           <String, String>{'count': '$_total'}),
-                  style:
-                      const TextStyle(color: AppColors.muted, fontSize: 13),
+                  style: const TextStyle(color: AppColors.muted, fontSize: 13),
                 ),
               ),
               OutlinedButton.icon(
                 onPressed: _openSort,
-                icon: const Icon(Icons.sort, size: 17),
+                icon: const Icon(LucideIcons.arrowUpDown, size: 17),
                 label: Text(sortLabel(l10n, _query.sort),
                     style: const TextStyle(fontSize: 13)),
                 style: OutlinedButton.styleFrom(
@@ -357,9 +357,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               const SizedBox(width: 8),
               OutlinedButton.icon(
                 onPressed: _openFilters,
-                icon: const Icon(Icons.tune, size: 17),
-                label:
-                    Text(l10n.t('filter'), style: const TextStyle(fontSize: 13)),
+                icon: const Icon(LucideIcons.slidersHorizontal, size: 17),
+                label: Text(l10n.t('filter'),
+                    style: const TextStyle(fontSize: 13)),
                 style: OutlinedButton.styleFrom(
                   visualDensity: VisualDensity.compact,
                   padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -388,7 +388,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     }
     if (_items.isEmpty) {
       return EmptyState(
-        icon: Icons.search_off_outlined,
+        icon: LucideIcons.searchX,
         title: l10n.t('no_results_title'),
         body: l10n.t('no_results_body'),
         actionLabel: l10n.t('clear_all'),
@@ -421,8 +421,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           showCompareToggle: true,
           onCompareToggle: () async {
             final Product p = _items[index];
-            final bool ok =
-                await ref.read(compareProvider.notifier).toggle(p);
+            final bool ok = await ref.read(compareProvider.notifier).toggle(p);
             if (!mounted) return;
             if (!ok) showAppSnack(context, l10n.t('compare_full'));
           },

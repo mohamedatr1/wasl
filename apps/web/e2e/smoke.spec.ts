@@ -23,7 +23,7 @@ test("login page renders; demo shortcuts appear in development only", async ({ p
   }
   await expect(async () => {
     await demoButton.click();
-    await expect(page.getByTestId("email")).toHaveValue("seller@vorio.dz", { timeout: 1_000 });
+    await expect(page.getByTestId("email")).toHaveValue("seller@wasl.dz", { timeout: 1_000 });
   }).toPass({ timeout: 120_000 });
 });
 
@@ -39,15 +39,15 @@ test("admin dashboard guard redirects unauthenticated users to login", async ({ 
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
 });
 
-// Authenticated smoke: runs only when VORIO_DEMO_SELLER_PASSWORD is set (see
+// Authenticated smoke: runs only when WASL_DEMO_SELLER_PASSWORD is set (see
 // docs/DEMO_GUIDE.md) against a backend exposing the httpOnly refresh cookie.
 // Verifies real sign-in routing, that no tokens are persisted to web storage,
 // and that a reload restores the session via silent cookie refresh.
 test("demo seller signs in, reaches /seller, and session survives reload", async ({ page }) => {
-  const password = process.env.VORIO_DEMO_SELLER_PASSWORD;
-  test.skip(!password, "VORIO_DEMO_SELLER_PASSWORD not set — skipping authenticated smoke");
+  const password = process.env.WASL_DEMO_SELLER_PASSWORD;
+  test.skip(!password, "WASL_DEMO_SELLER_PASSWORD not set — skipping authenticated smoke");
 
-  const email = process.env.VORIO_DEMO_SELLER_EMAIL ?? "seller@vorio.dz";
+  const email = process.env.WASL_DEMO_SELLER_EMAIL ?? "seller@wasl.dz";
   await page.goto("/login", { waitUntil: "domcontentloaded" });
   await page.getByTestId("email").fill(email);
   await page.getByTestId("password").fill(password as string);

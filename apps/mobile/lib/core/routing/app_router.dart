@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -19,10 +20,9 @@ import '../../features/search/search_screen.dart';
 import '../../features/wishlist/wishlist_screen.dart';
 import '../localization/app_localizations.dart';
 import '../models/market_models.dart';
-import '../theme/app_theme.dart';
+import '../design_system/tokens.dart';
 
 final rootNavigatorKey = GlobalKey<NavigatorState>();
-
 
 /// Subtle fade+slide page transition (200ms), skipped when the user
 /// has disabled animations in system settings.
@@ -207,13 +207,15 @@ GoRouter createAppRouter() {
         path: '/product/:id',
         name: 'product',
         pageBuilder: (BuildContext context, GoRouterState state) =>
-            _fadeSlidePage(context, state, ProductScreen(productId: state.pathParameters['id'] ?? '')),
+            _fadeSlidePage(context, state,
+                ProductScreen(productId: state.pathParameters['id'] ?? '')),
       ),
       GoRoute(
         path: '/store/:slug',
         name: 'store',
         pageBuilder: (BuildContext context, GoRouterState state) =>
-            _fadeSlidePage(context, state, StoreScreen(slug: state.pathParameters['slug'] ?? '')),
+            _fadeSlidePage(context, state,
+                StoreScreen(slug: state.pathParameters['slug'] ?? '')),
       ),
       GoRoute(
         path: '/cart',
@@ -252,7 +254,8 @@ GoRouter createAppRouter() {
         path: '/order/:id',
         name: 'orderDetail',
         pageBuilder: (BuildContext context, GoRouterState state) =>
-            _fadeSlidePage(context, state, OrderDetailScreen(orderId: state.pathParameters['id'] ?? '')),
+            _fadeSlidePage(context, state,
+                OrderDetailScreen(orderId: state.pathParameters['id'] ?? '')),
       ),
       GoRoute(
         path: '/notifications',
@@ -264,7 +267,8 @@ GoRouter createAppRouter() {
         path: '/notifications/preferences',
         name: 'notificationPreferences',
         pageBuilder: (BuildContext context, GoRouterState state) =>
-            _fadeSlidePage(context, state, const NotificationPreferencesScreen()),
+            _fadeSlidePage(
+                context, state, const NotificationPreferencesScreen()),
       ),
       GoRoute(
         path: '/addresses',
@@ -294,18 +298,18 @@ class _ShellScaffold extends ConsumerWidget {
   final StatefulNavigationShell navigationShell;
 
   static const List<IconData> _icons = <IconData>[
-    Icons.home_outlined,
-    Icons.explore_outlined,
-    Icons.favorite_border,
-    Icons.inventory_2_outlined,
-    Icons.person_outline,
+    LucideIcons.house,
+    LucideIcons.compass,
+    LucideIcons.heart,
+    LucideIcons.package,
+    LucideIcons.user,
   ];
   static const List<IconData> _selectedIcons = <IconData>[
-    Icons.home,
-    Icons.explore,
-    Icons.favorite,
-    Icons.inventory_2,
-    Icons.person,
+    LucideIcons.house,
+    LucideIcons.compass,
+    LucideIcons.heart,
+    LucideIcons.package,
+    LucideIcons.user,
   ];
   static const List<String> _labelKeys = <String>[
     'home',
@@ -332,25 +336,66 @@ class _ShellScaffold extends ConsumerWidget {
       body: navigationShell,
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: AppColors.border)),
+          color: VColors.surface,
+          border: Border(top: BorderSide(color: VColors.border)),
         ),
-        child: NavigationBar(
-          selectedIndex: currentIndex,
-          onDestinationSelected: _onTap,
-          destinations: List<NavigationDestination>.generate(5, (int i) {
-            final bool selected = i == currentIndex;
-            Widget icon = Icon(selected ? _selectedIcons[i] : _icons[i]);
-            if (i == 2 && savedCount > 0) {
-              icon = Badge(
-                label: Text('$savedCount'),
-                child: icon,
-              );
-            }
-            return NavigationDestination(
-              icon: icon,
-              label: l10n.t(_labelKeys[i]),
-            );
-          }),
+        child: SafeArea(
+          top: false,
+          child: SizedBox(
+            height: 64,
+            child: Row(
+              children: List<Widget>.generate(5, (int i) {
+                final bool selected = i == currentIndex;
+                Widget icon = Icon(
+                  selected ? _selectedIcons[i] : _icons[i],
+                  size: 22,
+                  color: selected ? VColors.ink : VColors.muted,
+                );
+                if (i == 2 && savedCount > 0) {
+                  icon = Badge(
+                    label: Text('$savedCount'),
+                    backgroundColor: VColors.clay,
+                    child: icon,
+                  );
+                }
+                return Expanded(
+                  child: InkWell(
+                    onTap: () => _onTap(i),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: <Widget>[
+                        AnimatedContainer(
+                          duration: VMotion.fast,
+                          curve: VMotion.curve,
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: selected
+                                ? VColors.mineralTint
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: icon,
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          l10n.t(_labelKeys[i]),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight:
+                                selected ? FontWeight.w700 : FontWeight.w500,
+                            color: selected ? VColors.ink : VColors.muted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }),
+            ),
+          ),
         ),
       ),
     );

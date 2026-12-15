@@ -10,10 +10,9 @@ class AppLocalizations {
   String get languageCode => locale.languageCode;
   bool get isArabic => languageCode == 'ar';
 
-  String t(String key, [Map<String, String> params = const <String, String>{}]) {
-    String value = _strings[languageCode]?[key] ??
-        _strings['en']?[key] ??
-        key;
+  String t(String key,
+      [Map<String, String> params = const <String, String>{}]) {
+    String value = _strings[languageCode]?[key] ?? _strings['en']?[key] ?? key;
     params.forEach((String name, String replacement) {
       value = value.replaceAll('{$name}', replacement);
     });
@@ -23,7 +22,11 @@ class AppLocalizations {
   static const Locale english = Locale('en');
   static const Locale french = Locale('fr');
   static const Locale arabic = Locale('ar');
-  static const List<Locale> supportedLocales = <Locale>[english, french, arabic];
+  static const List<Locale> supportedLocales = <Locale>[
+    english,
+    french,
+    arabic
+  ];
 
   static final AppLocalizationsDelegate delegate = AppLocalizationsDelegate();
 
@@ -33,13 +36,11 @@ class AppLocalizations {
   }
 }
 
-class AppLocalizationsDelegate
-    extends LocalizationsDelegate<AppLocalizations> {
+class AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
   const AppLocalizationsDelegate();
   @override
-  bool isSupported(Locale locale) =>
-      AppLocalizations.supportedLocales
-          .any((Locale l) => l.languageCode == locale.languageCode);
+  bool isSupported(Locale locale) => AppLocalizations.supportedLocales
+      .any((Locale l) => l.languageCode == locale.languageCode);
 
   @override
   Future<AppLocalizations> load(Locale locale) async =>
@@ -54,32 +55,37 @@ extension AppLocalizationsX on BuildContext {
   AppLocalizations get l10n => AppLocalizations.of(this);
 }
 
-const Map<String, Map<String, String>> _strings =
-    <String, Map<String, String>>{
+const Map<String, Map<String, String>> _strings = <String, Map<String, String>>{
   'en': <String, String>{
-    'app_name': 'VORIO',
+    'app_name': 'WASL',
     'tagline': 'Good finds. Better everyday.',
-    'tagline_sub': 'A premium multi-vendor marketplace for a smarter, more connected shopping experience.',
+    'tagline_sub':
+        'A premium multi-vendor marketplace for a smarter, more connected shopping experience.',
     'onboarding_title_1': 'Good finds.\nBetter everyday.',
-    'onboarding_body_1': 'Discover premium products from Algeria’s best independent stores.',
+    'onboarding_body_1':
+        'Discover premium products from Algeria’s best independent stores.',
     'onboarding_title_2': 'Fresh deals, picked for you',
-    'onboarding_body_2': 'Trending items, limited offers and collections tailored to your wilaya.',
+    'onboarding_body_2':
+        'Trending items, limited offers and collections tailored to your wilaya.',
     'onboarding_title_3': 'Order in minutes',
-    'onboarding_body_3': 'Cash on delivery, live tracking and easy returns — all in one place.',
+    'onboarding_body_3':
+        'Cash on delivery, live tracking and easy returns — all in one place.',
     'next': 'Next',
     'skip': 'Skip',
     'get_started': 'Get started',
     'choose_language': 'Choose your language',
     'continue_as_guest': 'Continue as guest',
-    'guest_browse_note': 'Browse freely — you only need an account to check out.',
+    'guest_browse_note':
+        'Browse freely — you only need an account to check out.',
     'create_account': 'Create account',
     'already_have_account': 'Already have an account?',
-    'no_account_yet': 'New to VORIO?',
+    'no_account_yet': 'New to WASL?',
     'login': 'Sign in',
     'register': 'Create account',
     'logout': 'Sign out',
     'welcome_back': 'Welcome back',
-    'login_subtitle': 'Sign in to shop, track orders and sync your saved items.',
+    'login_subtitle':
+        'Sign in to shop, track orders and sync your saved items.',
     'register_subtitle': 'Create your free account to check out faster.',
     'name': 'Full name',
     'email': 'Email address',
@@ -87,7 +93,8 @@ const Map<String, Map<String, String>> _strings =
     'phone': 'Phone number',
     'forgot_password': 'Forgot password?',
     'reset_password': 'Reset password',
-    'reset_sent': 'If an account exists for this email, a reset code is on its way.',
+    'reset_sent':
+        'If an account exists for this email, a reset code is on its way.',
     'send_reset_link': 'Send reset code',
     'reset_token': 'Reset code',
     'new_password': 'New password',
@@ -113,6 +120,7 @@ const Map<String, Map<String, String>> _strings =
     'clear_history': 'Clear history',
     'clear_history_confirm': 'Clear your recent searches and viewed products?',
     'deliver_to': 'Deliver to',
+    'you_save_amount': 'You save {amount} today',
     'picked_for_you': 'Picked for your day',
     'trending_now': 'Trending now',
     'limited_offers': 'Limited offers',
@@ -168,7 +176,7 @@ const Map<String, Map<String, String>> _strings =
     'comment': 'Share your experience',
     'submit_review': 'Submit review',
     'thanks_review': 'Thanks! Your review was published.',
-    'no_reviews_yet': 'No reviews yet. Be the first to share yours.',
+    'no_reviews_yet': 'No reviews yet.',
     'related_products': 'You may also like',
     'visit_store': 'Visit store',
     'verified': 'Verified',
@@ -183,7 +191,8 @@ const Map<String, Map<String, String>> _strings =
     'alert_deleted': 'Alert removed.',
     'notify_stock': 'Notify me when back in stock',
     'login_to_continue': 'Sign in to continue',
-    'login_required_body': 'You need an account for this. Sign in or create a free account.',
+    'login_required_body':
+        'You need an account for this. Sign in or create a free account.',
     'add_to_saved': 'Save item',
     'remove_from_saved': 'Remove from saved',
     'saved_empty_title': 'No saved items yet',
@@ -247,7 +256,8 @@ const Map<String, Map<String, String>> _strings =
     'placing_order': 'Placing your order…',
     'no_address_body': 'Add a delivery address to continue.',
     'order_placed_title': 'Order placed!',
-    'order_placed_body': 'Thank you for shopping with VORIO. We will keep you posted on every step.',
+    'order_placed_body':
+        'Thank you for shopping with WASL. We will keep you posted on every step.',
     'order_number': 'Order {number}',
     'continue_shopping': 'Continue shopping',
     'view_orders': 'View my orders',
@@ -268,7 +278,8 @@ const Map<String, Map<String, String>> _strings =
     'status_pending_payment': 'Pending payment',
     'pref_email': 'Email notifications',
     'pref_push': 'Push notifications',
-    'wishlist_merge_partial': 'Some saved items could not be synced — they stay on this device.',
+    'wishlist_merge_partial':
+        'Some saved items could not be synced — they stay on this device.',
     'status_confirmed': 'Confirmed',
     'status_processing': 'Processing',
     'status_shipped': 'Shipped',
@@ -300,9 +311,12 @@ const Map<String, Map<String, String>> _strings =
     'clear_recently_viewed': 'Clear recently viewed',
     'profile': 'Profile',
     'guest_user': 'Guest shopper',
-    'guest_user_body': 'You are browsing as a guest. Sign in to sync saved items and orders.',
-    'not_signed_in_body': 'Sign in to sync saved items, alerts and orders across devices.',
+    'guest_user_body':
+        'You are browsing as a guest. Sign in to sync saved items and orders.',
+    'not_signed_in_body':
+        'Sign in to sync saved items, alerts and orders across devices.',
     'share': 'Share',
+    'fullscreen': 'Full screen',
     'link_copied': 'Link copied to clipboard',
     'ends_in': 'Ends in {time}',
     'off': '-{percent}%',
@@ -335,35 +349,45 @@ const Map<String, Map<String, String>> _strings =
     'was': 'Was',
     'use_my_location': 'Use my location',
     'location_filled': 'Location filled — check the wilaya and address below.',
-    'location_service_disabled': 'Location services are off. Enable them or enter your address manually.',
-    'location_permission_denied': 'Location permission denied. You can enter your address manually.',
-    'location_permission_denied_forever': 'Location permission is permanently denied. Enable it in system settings or enter your address manually.',
-    'location_failed': 'Could not get your current location. Enter your address manually.',
+    'location_service_disabled':
+        'Location services are off. Enable them or enter your address manually.',
+    'location_permission_denied':
+        'Location permission denied. You can enter your address manually.',
+    'location_permission_denied_forever':
+        'Location permission is permanently denied. Enable it in system settings or enter your address manually.',
+    'location_failed':
+        'Could not get your current location. Enter your address manually.',
   },
   'fr': <String, String>{
-    'app_name': 'VORIO',
+    'app_name': 'WASL',
     'tagline': 'De belles trouvailles, chaque jour.',
-    'tagline_sub': 'Une marketplace premium multi-vendeurs pour une expérience d’achat plus simple et plus connectée.',
+    'tagline_sub':
+        'Une marketplace premium multi-vendeurs pour une expérience d’achat plus simple et plus connectée.',
     'onboarding_title_1': 'De belles trouvailles.\nMieux chaque jour.',
-    'onboarding_body_1': 'Découvrez des produits premium auprès des meilleures boutiques indépendantes algéroises.',
+    'onboarding_body_1':
+        'Découvrez des produits premium auprès des meilleures boutiques indépendantes algéroises.',
     'onboarding_title_2': 'Des offres fraîches, choisies pour vous',
-    'onboarding_body_2': 'Tendances, offres limitées et collections adaptées à votre wilaya.',
+    'onboarding_body_2':
+        'Tendances, offres limitées et collections adaptées à votre wilaya.',
     'onboarding_title_3': 'Commandez en quelques minutes',
-    'onboarding_body_3': 'Paiement à la livraison, suivi en temps réel et retours faciles — tout au même endroit.',
+    'onboarding_body_3':
+        'Paiement à la livraison, suivi en temps réel et retours faciles — tout au même endroit.',
     'next': 'Suivant',
     'skip': 'Passer',
     'get_started': 'Commencer',
     'choose_language': 'Choisissez votre langue',
     'continue_as_guest': 'Continuer en invité',
-    'guest_browse_note': 'Parcourez librement — un compte n’est nécessaire qu’au paiement.',
+    'guest_browse_note':
+        'Parcourez librement — un compte n’est nécessaire qu’au paiement.',
     'create_account': 'Créer un compte',
     'already_have_account': 'Vous avez déjà un compte ?',
-    'no_account_yet': 'Nouveau sur VORIO ?',
+    'no_account_yet': 'Nouveau sur WASL ?',
     'login': 'Se connecter',
     'register': 'Créer un compte',
     'logout': 'Se déconnecter',
     'welcome_back': 'Bon retour',
-    'login_subtitle': 'Connectez-vous pour acheter, suivre vos commandes et synchroniser vos favoris.',
+    'login_subtitle':
+        'Connectez-vous pour acheter, suivre vos commandes et synchroniser vos favoris.',
     'register_subtitle': 'Créez votre compte gratuit pour commander plus vite.',
     'name': 'Nom complet',
     'email': 'Adresse e-mail',
@@ -371,17 +395,20 @@ const Map<String, Map<String, String>> _strings =
     'phone': 'Numéro de téléphone',
     'forgot_password': 'Mot de passe oublié ?',
     'reset_password': 'Réinitialiser le mot de passe',
-    'reset_sent': 'Si un compte existe pour cet e-mail, un code de réinitialisation arrive bientôt.',
+    'reset_sent':
+        'Si un compte existe pour cet e-mail, un code de réinitialisation arrive bientôt.',
     'send_reset_link': 'Envoyer le code',
     'reset_token': 'Code de réinitialisation',
     'new_password': 'Nouveau mot de passe',
     'confirm_reset': 'Définir le nouveau mot de passe',
     'password_reset_done': 'Mot de passe mis à jour. Veuillez vous connecter.',
     'invalid_email': 'Entrez une adresse e-mail valide.',
-    'password_too_short': 'Le mot de passe doit contenir au moins 8 caractères.',
+    'password_too_short':
+        'Le mot de passe doit contenir au moins 8 caractères.',
     'required_field': 'Ce champ est requis.',
     'invalid_phone': 'Entrez un numéro algérien valide.',
-    'login_failed': 'Échec de connexion. Vérifiez votre e-mail et votre mot de passe.',
+    'login_failed':
+        'Échec de connexion. Vérifiez votre e-mail et votre mot de passe.',
     'register_failed': 'Nous n’avons pas pu créer votre compte.',
     'session_expired': 'Votre session a expiré. Veuillez vous reconnecter.',
     'home': 'Accueil',
@@ -395,8 +422,10 @@ const Map<String, Map<String, String>> _strings =
     'search_popular': 'Populaire en ce moment',
     'search_recent': 'Recherches récentes',
     'clear_history': 'Effacer l’historique',
-    'clear_history_confirm': 'Effacer vos recherches récentes et vos produits consultés ?',
+    'clear_history_confirm':
+        'Effacer vos recherches récentes et vos produits consultés ?',
     'deliver_to': 'Livraison à',
+    'you_save_amount': "Vous économisez {amount} aujourd'hui",
     'picked_for_you': 'Sélection du jour',
     'trending_now': 'Tendances',
     'limited_offers': 'Offres limitées',
@@ -430,7 +459,8 @@ const Map<String, Map<String, String>> _strings =
     'sort_rating': 'Mieux notés',
     'sort_best_selling': 'Meilleures ventes',
     'no_results_title': 'Aucun résultat',
-    'no_results_body': 'Essayez une autre recherche ou retirez certains filtres.',
+    'no_results_body':
+        'Essayez une autre recherche ou retirez certains filtres.',
     'empty_title': 'Rien ici pour le moment',
     'something_went_wrong': 'Un problème est survenu',
     'check_fields': 'Veuillez vérifier les champs indiqués.',
@@ -452,7 +482,7 @@ const Map<String, Map<String, String>> _strings =
     'comment': 'Partagez votre expérience',
     'submit_review': 'Publier l’avis',
     'thanks_review': 'Merci ! Votre avis est publié.',
-    'no_reviews_yet': 'Aucun avis pour le moment. Soyez le premier à partager le vôtre.',
+    'no_reviews_yet': 'Aucun avis pour le moment.',
     'related_products': 'Vous aimerez aussi',
     'visit_store': 'Visiter la boutique',
     'verified': 'Vérifiée',
@@ -467,7 +497,8 @@ const Map<String, Map<String, String>> _strings =
     'alert_deleted': 'Alerte supprimée.',
     'notify_stock': 'Me prévenir du retour en stock',
     'login_to_continue': 'Connectez-vous pour continuer',
-    'login_required_body': 'Un compte est nécessaire pour cela. Connectez-vous ou créez un compte gratuit.',
+    'login_required_body':
+        'Un compte est nécessaire pour cela. Connectez-vous ou créez un compte gratuit.',
     'add_to_saved': 'Enregistrer',
     'remove_from_saved': 'Retirer des favoris',
     'saved_empty_title': 'Aucun favori pour le moment',
@@ -478,14 +509,16 @@ const Map<String, Map<String, String>> _strings =
     'compare_add': 'Ajouter au comparateur',
     'compare_remove': 'Retirer du comparateur',
     'compare_empty_title': 'Rien à comparer pour le moment',
-    'compare_empty_body': 'Ajoutez jusqu’à 4 produits pour les comparer côte à côte.',
+    'compare_empty_body':
+        'Ajoutez jusqu’à 4 produits pour les comparer côte à côte.',
     'compare_full': 'Vous pouvez comparer jusqu’à 4 produits.',
     'compare_now': 'Comparer',
     'clear_compare': 'Vider le comparateur',
     'clear': 'Effacer',
     'your_bag': 'Votre panier',
     'cart_empty_title': 'Votre panier est vide',
-    'cart_empty_body': 'Ajoutez des produits de nos boutiques et commandez en quelques minutes.',
+    'cart_empty_body':
+        'Ajoutez des produits de nos boutiques et commandez en quelques minutes.',
     'start_shopping': 'Commencer vos achats',
     'promo_code': 'Code promo',
     'promo_hint': 'Entrez le code',
@@ -496,7 +529,8 @@ const Map<String, Map<String, String>> _strings =
     'discount': 'Remise',
     'delivery': 'Livraison',
     'total': 'Total',
-    'secure_checkout_note': 'Paiement sécurisé · Paiement à la livraison disponible',
+    'secure_checkout_note':
+        'Paiement sécurisé · Paiement à la livraison disponible',
     'continue_to_checkout': 'Passer la commande',
     'remove': 'Retirer',
     'item_removed': 'Article retiré',
@@ -531,14 +565,16 @@ const Map<String, Map<String, String>> _strings =
     'placing_order': 'Enregistrement en cours…',
     'no_address_body': 'Ajoutez une adresse de livraison pour continuer.',
     'order_placed_title': 'Commande confirmée !',
-    'order_placed_body': 'Merci d’avoir acheté sur VORIO. Nous vous tiendrons informé à chaque étape.',
+    'order_placed_body':
+        'Merci d’avoir acheté sur WASL. Nous vous tiendrons informé à chaque étape.',
     'order_number': 'Commande {number}',
     'continue_shopping': 'Continuer mes achats',
     'view_orders': 'Voir mes commandes',
     'track_order': 'Suivre la commande',
     'tracking': 'Suivi',
     'cancel_order': 'Annuler la commande',
-    'cancel_order_confirm': 'Annuler cette commande ? Cette action est irréversible.',
+    'cancel_order_confirm':
+        'Annuler cette commande ? Cette action est irréversible.',
     'return_item': 'Demander un retour',
     'return_reason': 'Motif du retour',
     'submit_return': 'Envoyer la demande de retour',
@@ -552,7 +588,8 @@ const Map<String, Map<String, String>> _strings =
     'status_pending_payment': 'Paiement en attente',
     'pref_email': 'Notifications par e-mail',
     'pref_push': 'Notifications push',
-    'wishlist_merge_partial': 'Certains favoris n’ont pas pu être synchronisés — ils restent sur cet appareil.',
+    'wishlist_merge_partial':
+        'Certains favoris n’ont pas pu être synchronisés — ils restent sur cet appareil.',
     'status_confirmed': 'Confirmée',
     'status_processing': 'En préparation',
     'status_shipped': 'Expédiée',
@@ -580,13 +617,17 @@ const Map<String, Map<String, String>> _strings =
     'stock_alerts': 'Alertes de stock',
     'alerts': 'Alertes',
     'no_alerts_title': 'Aucune alerte',
-    'no_alerts_body': 'Créez une alerte de prix ou de stock depuis la page du produit.',
+    'no_alerts_body':
+        'Créez une alerte de prix ou de stock depuis la page du produit.',
     'clear_recently_viewed': 'Effacer les consultations récentes',
     'profile': 'Profil',
     'guest_user': 'Visiteur',
-    'guest_user_body': 'Vous naviguez en tant qu’invité. Connectez-vous pour synchroniser favoris et commandes.',
-    'not_signed_in_body': 'Connectez-vous pour synchroniser favoris, alertes et commandes sur tous vos appareils.',
+    'guest_user_body':
+        'Vous naviguez en tant qu’invité. Connectez-vous pour synchroniser favoris et commandes.',
+    'not_signed_in_body':
+        'Connectez-vous pour synchroniser favoris, alertes et commandes sur tous vos appareils.',
     'share': 'Partager',
+    'fullscreen': 'Plein écran',
     'link_copied': 'Lien copié dans le presse-papiers',
     'ends_in': 'Se termine dans {time}',
     'off': '-{percent}%',
@@ -618,22 +659,30 @@ const Map<String, Map<String, String>> _strings =
     'price': 'Prix',
     'was': 'Était',
     'use_my_location': 'Utiliser ma position',
-    'location_filled': 'Position remplie — vérifiez la wilaya et l’adresse ci-dessous.',
-    'location_service_disabled': 'La localisation est désactivée. Activez-la ou saisissez votre adresse manuellement.',
-    'location_permission_denied': 'Autorisation de localisation refusée. Vous pouvez saisir votre adresse manuellement.',
-    'location_permission_denied_forever': 'Autorisation de localisation définitivement refusée. Activez-la dans les réglages système ou saisissez manuellement.',
-    'location_failed': 'Impossible d’obtenir votre position actuelle. Saisissez votre adresse manuellement.',
+    'location_filled':
+        'Position remplie — vérifiez la wilaya et l’adresse ci-dessous.',
+    'location_service_disabled':
+        'La localisation est désactivée. Activez-la ou saisissez votre adresse manuellement.',
+    'location_permission_denied':
+        'Autorisation de localisation refusée. Vous pouvez saisir votre adresse manuellement.',
+    'location_permission_denied_forever':
+        'Autorisation de localisation définitivement refusée. Activez-la dans les réglages système ou saisissez manuellement.',
+    'location_failed':
+        'Impossible d’obtenir votre position actuelle. Saisissez votre adresse manuellement.',
   },
   'ar': <String, String>{
-    'app_name': 'VORIO',
+    'app_name': 'وَصْل',
     'tagline': 'اكتشافات جميلة، كل يوم بشكل أفضل.',
-    'tagline_sub': 'سوق إلكتروني فاخر متعدد البائعين لتجربة تسوق أذكى وأكثر تواصلاً.',
+    'tagline_sub':
+        'سوق إلكتروني فاخر متعدد البائعين لتجربة تسوق أذكى وأكثر تواصلاً.',
     'onboarding_title_1': 'اكتشافات جميلة.\nأفضل كل يوم.',
-    'onboarding_body_1': 'اكتشف منتجات فاخرة من أفضل المتاجر المستقلة في الجزائر.',
+    'onboarding_body_1':
+        'اكتشف منتجات فاخرة من أفضل المتاجر المستقلة في الجزائر.',
     'onboarding_title_2': 'عروض جديدة مختارة لك',
     'onboarding_body_2': 'منتجات رائجة وعروض محدودة ومجموعات مهيأة حسب ولايتك.',
     'onboarding_title_3': 'اطلب في دقائق',
-    'onboarding_body_3': 'الدفع عند الاستلام وتتبع مباشر وإرجاع سهل — في مكان واحد.',
+    'onboarding_body_3':
+        'الدفع عند الاستلام وتتبع مباشر وإرجاع سهل — في مكان واحد.',
     'next': 'التالي',
     'skip': 'تخطي',
     'get_started': 'ابدأ الآن',
@@ -642,12 +691,13 @@ const Map<String, Map<String, String>> _strings =
     'guest_browse_note': 'تصفح بحرية — تحتاج حساباً فقط عند إتمام الشراء.',
     'create_account': 'إنشاء حساب',
     'already_have_account': 'لديك حساب بالفعل؟',
-    'no_account_yet': 'جديد في VORIO؟',
+    'no_account_yet': 'جديد في WASL؟',
     'login': 'تسجيل الدخول',
     'register': 'إنشاء حساب',
     'logout': 'تسجيل الخروج',
     'welcome_back': 'مرحباً بعودتك',
-    'login_subtitle': 'سجّل الدخول للتسوق وتتبع طلباتك ومزامنة العناصر المحفوظة.',
+    'login_subtitle':
+        'سجّل الدخول للتسوق وتتبع طلباتك ومزامنة العناصر المحفوظة.',
     'register_subtitle': 'أنشئ حسابك المجاني لإتمام الشراء بسرعة أكبر.',
     'name': 'الاسم الكامل',
     'email': 'البريد الإلكتروني',
@@ -681,6 +731,7 @@ const Map<String, Map<String, String>> _strings =
     'clear_history': 'مسح السجل',
     'clear_history_confirm': 'مسح عمليات البحث السابقة والمنتجات المشاهدة؟',
     'deliver_to': 'التوصيل إلى',
+    'you_save_amount': 'وفّر {amount} اليوم',
     'picked_for_you': 'مختارات اليوم',
     'trending_now': 'الرائج الآن',
     'limited_offers': 'عروض محدودة',
@@ -736,7 +787,7 @@ const Map<String, Map<String, String>> _strings =
     'comment': 'شارك تجربتك',
     'submit_review': 'نشر التقييم',
     'thanks_review': 'شكراً! تم نشر تقييمك.',
-    'no_reviews_yet': 'لا توجد تقييمات بعد. كن أول من يشارك رأيه.',
+    'no_reviews_yet': 'لا توجد تقييمات بعد.',
     'related_products': 'قد يعجبك أيضاً',
     'visit_store': 'زيارة المتجر',
     'verified': 'موثّق',
@@ -751,7 +802,8 @@ const Map<String, Map<String, String>> _strings =
     'alert_deleted': 'تم حذف التنبيه.',
     'notify_stock': 'أعلمني عند توفر المنتج مجدداً',
     'login_to_continue': 'سجّل الدخول للمتابعة',
-    'login_required_body': 'تحتاج إلى حساب لذلك. سجّل الدخول أو أنشئ حساباً مجانياً.',
+    'login_required_body':
+        'تحتاج إلى حساب لذلك. سجّل الدخول أو أنشئ حساباً مجانياً.',
     'add_to_saved': 'حفظ العنصر',
     'remove_from_saved': 'إزالة من المحفوظة',
     'saved_empty_title': 'لا عناصر محفوظة بعد',
@@ -815,7 +867,7 @@ const Map<String, Map<String, String>> _strings =
     'placing_order': 'جارٍ تأكيد طلبك…',
     'no_address_body': 'أضف عنوان توصيل للمتابعة.',
     'order_placed_title': 'تم تأكيد الطلب!',
-    'order_placed_body': 'شكراً لتسوقك مع VORIO. سنبقيك على اطلاع بكل خطوة.',
+    'order_placed_body': 'شكراً لتسوقك مع WASL. سنبقيك على اطلاع بكل خطوة.',
     'order_number': 'الطلب {number}',
     'continue_shopping': 'متابعة التسوق',
     'view_orders': 'عرض طلباتي',
@@ -836,7 +888,8 @@ const Map<String, Map<String, String>> _strings =
     'status_pending_payment': 'بانتظار الدفع',
     'pref_email': 'إشعارات البريد الإلكتروني',
     'pref_push': 'الإشعارات الفورية',
-    'wishlist_merge_partial': 'تعذّرت مزامنة بعض العناصر المحفوظة — تبقى على هذا الجهاز.',
+    'wishlist_merge_partial':
+        'تعذّرت مزامنة بعض العناصر المحفوظة — تبقى على هذا الجهاز.',
     'status_confirmed': 'مؤكد',
     'status_processing': 'قيد التحضير',
     'status_shipped': 'تم الشحن',
@@ -869,8 +922,10 @@ const Map<String, Map<String, String>> _strings =
     'profile': 'الملف الشخصي',
     'guest_user': 'متسوق ضيف',
     'guest_user_body': 'أنت تتصفح كضيف. سجّل الدخول لمزامنة المحفوظة والطلبات.',
-    'not_signed_in_body': 'سجّل الدخول لمزامنة المحفوظة والتنبيهات والطلبات عبر أجهزتك.',
+    'not_signed_in_body':
+        'سجّل الدخول لمزامنة المحفوظة والتنبيهات والطلبات عبر أجهزتك.',
     'share': 'مشاركة',
+    'fullscreen': 'ملء الشاشة',
     'link_copied': 'تم نسخ الرابط',
     'ends_in': 'ينتهي خلال {time}',
     'off': '-{percent}%',
@@ -903,9 +958,12 @@ const Map<String, Map<String, String>> _strings =
     'was': 'كان',
     'use_my_location': 'استخدام موقعي',
     'location_filled': 'تم ملء الموقع — تحقق من الولاية والعنوان أدناه.',
-    'location_service_disabled': 'خدمات الموقع متوقفة. فعّلها أو أدخل عنوانك يدوياً.',
-    'location_permission_denied': 'تم رفض إذن الموقع. يمكنك إدخال عنوانك يدوياً.',
-    'location_permission_denied_forever': 'تم رفض إذن الموقع نهائياً. فعّله من إعدادات النظام أو أدخل عنوانك يدوياً.',
+    'location_service_disabled':
+        'خدمات الموقع متوقفة. فعّلها أو أدخل عنوانك يدوياً.',
+    'location_permission_denied':
+        'تم رفض إذن الموقع. يمكنك إدخال عنوانك يدوياً.',
+    'location_permission_denied_forever':
+        'تم رفض إذن الموقع نهائياً. فعّله من إعدادات النظام أو أدخل عنوانك يدوياً.',
     'location_failed': 'تعذّر الحصول على موقعك الحالي. أدخل عنوانك يدوياً.',
   },
 };

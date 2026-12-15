@@ -1,6 +1,6 @@
-# VORIO — Seller & Administration Dashboards
+# WASL — Seller & Administration Dashboards
 
-Next.js (App Router) + TypeScript + Tailwind CSS dashboards for the VORIO
+Next.js (App Router) + TypeScript + Tailwind CSS dashboards for the WASL
 multi-vendor marketplace. All data comes from the live backend API — there is
 no hardcoded analytics or demo data in any screen. When the API is down,
 screens show an explicit “API unreachable” state with retry.
@@ -22,8 +22,8 @@ Environment:
 | `NEXT_PUBLIC_API_BASE_URL` | `http://localhost:8000/api/v1` |
 
 Demo accounts (passwords are seeded by the backend — see `docs/DEMO_GUIDE.md`
-at the repo root, dev-only): `admin@vorio.dz`, `seller@vorio.dz`,
-`customer@vorio.dz`. The login page offers one-click email fill for these.
+at the repo root, dev-only): `admin@wasl.dz`, `seller@wasl.dz`,
+`customer@wasl.dz`. The login page offers one-click email fill for these.
 
 ## Routes
 
@@ -53,7 +53,7 @@ Typed `api.get/post/patch/put/delete` over `fetch` with:
 - Bearer JWT held **in memory only** (never persisted to web storage),
   `{ error: { code, message } }` envelope parsing
 - All calls use `credentials: "include"`. The refresh token lives in the
-  backend httpOnly `vorio_refresh` cookie (Path=/api/v1/auth, SameSite=Lax):
+  backend httpOnly `wasl_refresh` cookie (Path=/api/v1/auth, SameSite=Lax):
   on app load and on any 401 the client silently calls
   `POST /auth/refresh` (cookie only, empty body) once — single-flight — then
   retries the original request once. If refresh fails, the in-memory session
@@ -89,7 +89,7 @@ them. Refresh-cookie status at the hardening pass: login still returned
 tokens in the body with no `Set-Cookie` and wildcard CORS — the frontend
 already implements the cookie contract (silent refresh, credentialed fetch,
 backend logout); the authenticated Playwright smoke test activates once the
-backend sets `vorio_refresh` with explicit-origin credentialed CORS.
+backend sets `wasl_refresh` with explicit-origin credentialed CORS.
 
 Functional-pass notes (code review): endpoint fallbacks via `firstSuccess`
 only fall through on 404/405/not-found — 403/409/422/5xx/network errors
@@ -116,7 +116,7 @@ npm run test:e2e    # Playwright: login renders, guards redirect
 
 The authenticated smoke test (demo seller sign-in → `/seller`, session
 survives reload via the refresh cookie, nothing persisted to web storage)
-runs only when `VORIO_DEMO_SELLER_PASSWORD` is set in the environment (see
+runs only when `WASL_DEMO_SELLER_PASSWORD` is set in the environment (see
 `docs/DEMO_GUIDE.md`); otherwise it is skipped. It needs the backend running
 with refresh-cookie support at `NEXT_PUBLIC_API_BASE_URL`.
 

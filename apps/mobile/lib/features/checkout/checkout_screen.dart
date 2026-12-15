@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -57,9 +58,8 @@ class _AddressEditorFormState extends ConsumerState<AddressEditorForm> {
     _line2 = TextEditingController(text: a?.line2 ?? '');
     _postal = TextEditingController(text: a?.postalCode ?? '');
     _label = TextEditingController(text: a?.label ?? '');
-    _wilaya = a != null && a.wilaya.isNotEmpty
-        ? a.wilaya
-        : ref.read(wilayaProvider);
+    _wilaya =
+        a != null && a.wilaya.isNotEmpty ? a.wilaya : ref.read(wilayaProvider);
     _lat = a?.lat;
     _lng = a?.lng;
   }
@@ -146,7 +146,7 @@ class _AddressEditorFormState extends ConsumerState<AddressEditorForm> {
                     width: 16,
                     height: 16,
                     child: CircularProgressIndicator(strokeWidth: 2))
-                : const Icon(Icons.my_location, size: 18),
+                : const Icon(LucideIcons.locateFixed, size: 18),
             label: Text(l10n.t('use_my_location')),
           ),
           if (_lat != null && _lng != null)
@@ -154,13 +154,13 @@ class _AddressEditorFormState extends ConsumerState<AddressEditorForm> {
               padding: const EdgeInsets.only(top: 8),
               child: Row(
                 children: <Widget>[
-                  const Icon(Icons.location_on,
+                  const Icon(LucideIcons.mapPin,
                       size: 14, color: AppColors.primary),
                   const SizedBox(width: 4),
                   Text(
                     '${_lat!.toStringAsFixed(4)}, ${_lng!.toStringAsFixed(4)}',
-                    style: const TextStyle(
-                        fontSize: 12, color: AppColors.muted),
+                    style:
+                        const TextStyle(fontSize: 12, color: AppColors.muted),
                   ),
                 ],
               ),
@@ -179,7 +179,7 @@ class _AddressEditorFormState extends ConsumerState<AddressEditorForm> {
             validator: required,
             decoration: InputDecoration(
               labelText: l10n.t('full_name'),
-              prefixIcon: const Icon(Icons.person_outline),
+              prefixIcon: const Icon(LucideIcons.user),
             ),
           ),
           const SizedBox(height: 12),
@@ -194,7 +194,7 @@ class _AddressEditorFormState extends ConsumerState<AddressEditorForm> {
             keyboardType: TextInputType.phone,
             decoration: InputDecoration(
               labelText: l10n.t('phone_number'),
-              prefixIcon: const Icon(Icons.phone_outlined),
+              prefixIcon: const Icon(LucideIcons.phone),
             ),
           ),
           const SizedBox(height: 12),
@@ -204,7 +204,7 @@ class _AddressEditorFormState extends ConsumerState<AddressEditorForm> {
                 (v == null || v.isEmpty) ? l10n.t('required_field') : null,
             decoration: InputDecoration(
               labelText: l10n.t('wilaya'),
-              prefixIcon: const Icon(Icons.location_on_outlined),
+              prefixIcon: const Icon(LucideIcons.mapPin),
             ),
             items: <DropdownMenuItem<String>>[
               if (_wilaya.isNotEmpty && !kWilayas.contains(_wilaya))
@@ -231,7 +231,7 @@ class _AddressEditorFormState extends ConsumerState<AddressEditorForm> {
             validator: required,
             decoration: InputDecoration(
               labelText: l10n.t('address_line'),
-              prefixIcon: const Icon(Icons.home_outlined),
+              prefixIcon: const Icon(LucideIcons.house),
             ),
           ),
           const SizedBox(height: 12),
@@ -370,15 +370,14 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     setState(() => _placing = true);
     try {
       final String coupon = ref.read(cartProvider).cart.totals.couponCode;
-      final Order order =
-          await ref.read(checkoutRepositoryProvider).placeOrder(
-                idempotencyKey: _idempotencyKey,
-                addressId: addressId,
-                address: inlineAddress?.toJson(),
-                deliveryMethod: _deliveryMethod,
-                paymentMethod: _paymentMethod,
-                couponCode: coupon.isNotEmpty ? coupon : null,
-              );
+      final Order order = await ref.read(checkoutRepositoryProvider).placeOrder(
+            idempotencyKey: _idempotencyKey,
+            addressId: addressId,
+            address: inlineAddress?.toJson(),
+            deliveryMethod: _deliveryMethod,
+            paymentMethod: _paymentMethod,
+            couponCode: coupon.isNotEmpty ? coupon : null,
+          );
       await ref.read(cartProvider.notifier).load();
       if (!mounted) return;
       setState(() => _placing = false);
@@ -407,7 +406,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = context.l10n;
-    final AsyncValue<List<Address>> addressesAsync = ref.watch(addressesProvider);
+    final AsyncValue<List<Address>> addressesAsync =
+        ref.watch(addressesProvider);
     final CartState cartState = ref.watch(cartProvider);
 
     // Default-select the default address once loaded (one-shot, deferred
@@ -475,7 +475,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                       ),
                       subtitle: Text(
                           '${a.fullName} · ${a.phone}\n${a.summary}${a.lat != null && a.lng != null ? '\n${a.lat!.toStringAsFixed(4)}, ${a.lng!.toStringAsFixed(4)}' : ''}'),
-                      secondary: const Icon(Icons.location_on_outlined),
+                      secondary: const Icon(LucideIcons.mapPin),
                       onChanged: (String? v) {
                         setState(() {
                           _useNewAddress = false;
@@ -486,7 +486,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                     ),
                   ),
                   ListTile(
-                    leading: const Icon(Icons.add_location_alt_outlined,
+                    leading: const Icon(LucideIcons.mapPinPlus,
                         color: AppColors.primary),
                     title: Text(
                       l10n.t('add_address'),
@@ -495,7 +495,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                           color: AppColors.primary),
                     ),
                     trailing: _useNewAddress
-                        ? const Icon(Icons.check, color: AppColors.primary)
+                        ? const Icon(LucideIcons.check,
+                            color: AppColors.primary)
                         : null,
                     onTap: () => setState(() => _useNewAddress = true),
                   ),
@@ -557,7 +558,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                                 option.priceMinor, l10n.languageCode),
                           ].join(' · '),
                         ),
-                        secondary: const Icon(Icons.local_shipping_outlined),
+                        secondary: const Icon(LucideIcons.truck),
                         onChanged: (String? v) {
                           if (v == null) return;
                           setState(() => _deliveryMethod = v);
@@ -583,7 +584,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                     title: Text(l10n.t('sandbox_payment'),
                         style: const TextStyle(fontWeight: FontWeight.w700)),
                     subtitle: Text(l10n.t('sandbox_note')),
-                    secondary: const Icon(Icons.credit_card_outlined),
+                    secondary: const Icon(LucideIcons.creditCard),
                     onChanged: (String? v) =>
                         setState(() => _paymentMethod = v ?? 'sandbox'),
                   ),
@@ -592,8 +593,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                   if (snapshot.hasError)
                     Text(
                       snapshot.error is ApiFailure
-                          ? (snapshot.error as ApiFailure)
-                              .friendlyMessage(l10n)
+                          ? (snapshot.error as ApiFailure).friendlyMessage(l10n)
                           : l10n.t('something_went_wrong'),
                       style: const TextStyle(color: AppColors.error),
                     )
@@ -635,7 +635,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           groupValue: _deliveryMethod,
           title: Text(l10n.t('standard_delivery'),
               style: const TextStyle(fontWeight: FontWeight.w700)),
-          secondary: const Icon(Icons.local_shipping_outlined),
+          secondary: const Icon(LucideIcons.truck),
           onChanged: (String? v) {
             if (v == null) return;
             setState(() => _deliveryMethod = v);
@@ -689,8 +689,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
               _summaryRow(l10n.t('discount'), -totals.discountMinor, lang,
                   color: AppColors.success),
             _summaryRow(l10n.t('delivery'), totals.shippingMinor, lang),
-            if (totals.taxMinor > 0)
-              _summaryRow('Tax', totals.taxMinor, lang),
+            if (totals.taxMinor > 0) _summaryRow('Tax', totals.taxMinor, lang),
             if (totals.couponCode.isNotEmpty)
               _summaryRow(l10n.t('promo_code'), 0, lang,
                   valueOverride: totals.couponCode),
@@ -761,10 +760,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           ],
           Text(
             title,
-            style: Theme.of(context)
-                .textTheme
-                .titleLarge
-                ?.copyWith(fontSize: 17),
+            style:
+                Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 17),
           ),
           const SizedBox(width: 12),
           const Expanded(child: Divider(height: 1)),
@@ -801,7 +798,7 @@ class OrderConfirmationScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             const Icon(
-              Icons.check_circle,
+              LucideIcons.circleCheck,
               size: 92,
               color: AppColors.success,
             ),
@@ -823,11 +820,10 @@ class OrderConfirmationScreen extends StatelessWidget {
             if (number.isNotEmpty) ...<Widget>[
               const SizedBox(height: 16),
               Text(
-                l10n.t('order_number',
-                    <String, String>{'number': number}),
+                l10n.t('order_number', <String, String>{'number': number}),
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                    fontSize: 16, fontWeight: FontWeight.w800),
+                style:
+                    const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
               ),
             ],
             if (totalMinor > 0) ...<Widget>[

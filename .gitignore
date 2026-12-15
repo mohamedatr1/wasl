@@ -38,3 +38,6 @@ Thumbs.db
 .pytest_cache/
 htmlcov/
 .coverage
+
+# Built APK artifacts (deliverables live at repo root, not versioned)
+*.apk

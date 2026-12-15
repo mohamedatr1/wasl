@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../theme/app_theme.dart';
+import '../design_system/tokens.dart';
 
-/// Maps a category slug / English name / API `icon` slug to a Material
-/// icon. Robust token matching on slug+name; never falls back to a letter.
+/// Maps a category slug / English name / API `icon` slug to a Lucide
+/// outline icon. Robust token matching on slug+name; never a letter.
 class CategoryIcon extends StatelessWidget {
   const CategoryIcon({
     super.key,
@@ -11,7 +12,7 @@ class CategoryIcon extends StatelessWidget {
     this.name = '',
     this.iconSlug = '',
     this.size = 26,
-    this.color = AppColors.primary,
+    this.color = VColors.primary,
   });
 
   final String slug;
@@ -27,58 +28,90 @@ class CategoryIcon extends StatelessWidget {
     return false;
   }
 
-  static IconData iconFor({String slug = '', String name = '', String iconSlug = ''}) {
+  static IconData iconFor(
+      {String slug = '', String name = '', String iconSlug = ''}) {
     final String probe = '$iconSlug $slug $name'.toLowerCase();
-    final Set<String> tokens =
-        probe.split(RegExp(r'[^a-z0-9]+')).where((String t) => t.isNotEmpty).toSet();
+    final Set<String> tokens = probe
+        .split(RegExp(r'[^a-z0-9]+'))
+        .where((String t) => t.isNotEmpty)
+        .toSet();
 
     if (_has(tokens, <String>['smartphone', 'phone', 'mobile', 'telephone'])) {
-      return Icons.smartphone;
+      return LucideIcons.smartphone;
     }
     if (_has(tokens, <String>['laptop', 'notebook', 'computer', 'pc'])) {
-      return Icons.laptop;
+      return LucideIcons.laptop;
     }
-    if (_has(tokens, <String>['tv', 'television', 'monitor'])) return Icons.tv;
+    if (_has(tokens, <String>['tv', 'television'])) return LucideIcons.tv;
+    if (_has(tokens, <String>['monitor', 'display', 'screen']))
+      return LucideIcons.monitor;
     if (_has(tokens, <String>['baby', 'kids', 'kid', 'children', 'child'])) {
-      return Icons.child_care;
+      return LucideIcons.baby;
     }
     if (_has(tokens, <String>['toy', 'toys', 'game', 'games', 'gaming'])) {
-      return Icons.sports_esports;
+      return LucideIcons.gamepad2;
     }
     if (_has(tokens, <String>['book', 'books', 'reading', 'stationery'])) {
-      return Icons.menu_book;
+      return LucideIcons.bookOpen;
     }
-    if (_has(tokens, <String>['shoes', 'shoe', 'footwear', 'sneaker', 'sneakers', 'boots'])) {
-      return Icons.shopping_bag;
+    if (_has(tokens, <String>[
+      'shoe',
+      'shoes',
+      'footwear',
+      'sneaker',
+      'sneakers',
+      'boots'
+    ])) {
+      return LucideIcons.footprints;
     }
-    if (_has(tokens, <String>['fashion', 'clothes', 'clothing', 'apparel', 'wear'])) {
-      return Icons.checkroom;
+    if (_has(tokens, <String>[
+      'fashion',
+      'clothes',
+      'clothing',
+      'apparel',
+      'wear',
+      'bag',
+      'bags'
+    ])) {
+      return LucideIcons.shirt;
     }
-    if (_has(tokens, <String>['beauty', 'spa', 'cosmetic', 'cosmetics', 'makeup'])) {
-      return Icons.spa;
+    if (_has(
+        tokens, <String>['beauty', 'spa', 'cosmetic', 'cosmetics', 'makeup'])) {
+      return LucideIcons.sparkles;
     }
     if (_has(tokens, <String>['bike', 'bicycle', 'cycling'])) {
-      return Icons.directions_bike;
+      return LucideIcons.bike;
     }
-    if (_has(tokens, <String>['sport', 'sports', 'fitness', 'gym', 'outdoor'])) {
-      return Icons.fitness_center;
+    if (_has(
+        tokens, <String>['sport', 'sports', 'fitness', 'gym', 'outdoor'])) {
+      return LucideIcons.dumbbell;
     }
     if (_has(tokens, <String>['car', 'auto', 'vehicle', 'automotive'])) {
-      return Icons.directions_car;
+      return LucideIcons.car;
     }
-    if (_has(tokens, <String>['kitchen', 'cooking'])) return Icons.kitchen;
-    if (_has(tokens, <String>['pet', 'pets', 'animal'])) return Icons.pets;
-    if (_has(tokens, <String>['travel', 'flight', 'trip'])) return Icons.flight;
+    if (_has(tokens, <String>['kitchen', 'cooking', 'cookware']))
+      return LucideIcons.chefHat;
+    if (_has(tokens, <String>['pet', 'pets', 'animal']))
+      return LucideIcons.pawPrint;
+    if (_has(tokens, <String>['travel', 'flight', 'trip']))
+      return LucideIcons.plane;
     if (_has(tokens, <String>['grocery', 'food', 'supermarket', 'market'])) {
-      return Icons.shopping_cart;
+      return LucideIcons.shoppingCart;
     }
-    if (_has(tokens, <String>['home', 'house', 'furniture', 'living', 'household'])) {
-      return Icons.home;
+    if (_has(tokens, <String>['headphone', 'headphones', 'audio', 'sound'])) {
+      return LucideIcons.headphones;
+    }
+    if (_has(tokens, <String>['camera', 'photo'])) return LucideIcons.camera;
+    if (_has(tokens, <String>['watch', 'wearable', 'smartwatch']))
+      return LucideIcons.watch;
+    if (_has(tokens,
+        <String>['home', 'house', 'furniture', 'living', 'household'])) {
+      return LucideIcons.house;
     }
     if (_has(tokens, <String>['tech', 'electronics', 'electronic', 'gadget'])) {
-      return Icons.devices;
+      return LucideIcons.cpu;
     }
-    return Icons.category;
+    return LucideIcons.tag;
   }
 
   @override

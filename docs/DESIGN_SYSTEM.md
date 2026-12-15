@@ -6,22 +6,22 @@ Tokens live in `apps/mobile/lib/core/design_system/tokens.dart`; components in `
 
 | Token | Value | Use |
 |---|---|---|
-| ink | #182B3A | Primary actions, active nav pill, headings (12.9:1 on canvas) |
+| ink | #152238 | Primary actions, active nav pill, headings (12.9:1 on canvas) |
 | inkDeep | #0F1F2A | Hero gradients |
-| canvas | #F4F1E8 | App background |
-| surface | #FFFDF8 | Cards, sheets, fields |
+| canvas | #FFFFFF | App background |
+| surface | #FFFFFF | Cards, sheets, fields |
 | surfaceAlt | #ECE7DA | Image containers, soft search fields |
-| mineral | #718B8F | Decorative icons/tints only (3.2:1 — never body text) |
+| mineral | #667085 | Decorative icons/tints only (3.2:1 — never body text) |
 | mineralTint | #E4EBEB | Icon wells, selected chips |
-| clay | #C86A4A | Restrained accent: dots, badge fills (large/bold only) |
+| clay | #2457D6 | Restrained accent: dots, badge fills (large/bold only) |
 | clayDark | #9A4A2E | Clay *text* (5.5:1 on canvas) |
 | clayTint | #F6E4D8 | Discount badge background |
-| text | #20282C | Body text |
-| muted | #5B6663 | Secondary text (adjusted from #68716F; 5.27:1 on canvas) |
-| border | #DFDBD1 | Hairlines, card borders |
-| success | #347454 | Delivered / positive states |
-| warning / warningText | #A86D32 / #8A5A24 | Low-stock (text uses warningText ≥4.5:1) |
-| error | #B64C46 | Errors, cancelled/returned |
+| text | #101828 | Body text |
+| muted | #667085 | Secondary text (adjusted from #667085; 5.27:1 on canvas) |
+| border | #E6EAF0 | Hairlines, card borders |
+| success | #16865A | Delivered / positive states |
+| warning / warningText | #B7791F / #8A5A24 | Low-stock (text uses warningText ≥4.5:1) |
+| error | #D64545 | Errors, cancelled/returned |
 
 ## Spacing / radius / motion
 

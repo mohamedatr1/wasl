@@ -353,7 +353,7 @@ def checkout(body: CheckoutIn, request: Request, user: User = Depends(get_curren
                 db.add(InventoryMovement(variant_id=v.id, delta=-entry["quantity"], reason="order", reference_type="order", reference_id=str(order.id), balance_after=v.stock_quantity))
             payment = Payment(order_id=order.id, method=body.payment_method, status="paid" if is_sandbox else "pending", amount_minor=g["total_minor"], currency="DZD", provider_ref=("sandbox_" + secrets.token_hex(8)) if is_sandbox else None)
             db.add(payment); payments_created.append(payment)
-            shipment = Shipment(order_id=order.id, carrier="VORIO Delivery", tracking_code=gen_tracking(), status="pending", wilaya=comp["address"].get("wilaya"), delivery_fee_minor=g["delivery_fee_minor"])
+            shipment = Shipment(order_id=order.id, carrier="WASL Delivery", tracking_code=gen_tracking(), status="pending", wilaya=comp["address"].get("wilaya"), delivery_fee_minor=g["delivery_fee_minor"])
             db.add(shipment); db.flush()
             db.add(ShipmentEvent(shipment_id=shipment.id, status="pending", note="Shipment created (sandbox)" if is_sandbox else "Shipment created", location=comp["address"].get("wilaya")))
             orders.append(order)
@@ -363,7 +363,7 @@ def checkout(body: CheckoutIn, request: Request, user: User = Depends(get_curren
             provider_session = provider.create_checkout_session(
                 amount_minor=comp["totals"]["total_minor"], currency="DZD",
                 metadata={"checkout_group_id": group_id, "order_ids": ",".join(str(o.id) for o in orders), "user_id": str(user.id)},
-                product_name=f"VORIO order {group_id[:8]}",
+                product_name=f"WASL order {group_id[:8]}",
             )
             for pay in payments_created:
                 pay.provider_ref = provider_session["id"]

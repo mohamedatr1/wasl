@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -9,7 +10,6 @@ import '../../core/design_system/tokens.dart';
 import '../../core/errors/api_error.dart';
 import '../../core/localization/app_localizations.dart';
 import '../../core/models/market_models.dart';
-import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/common_widgets.dart';
 import '../reviews/review_section.dart';
@@ -82,8 +82,7 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
   }
 
   Future<bool> _requireLogin() async {
-    final String? token =
-        await ref.read(tokenStorageProvider).accessToken();
+    final String? token = await ref.read(tokenStorageProvider).accessToken();
     if (token != null && token.isNotEmpty) return true;
     if (mounted) await showLoginRequired(context);
     return false;
@@ -129,7 +128,7 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
   Future<void> _share(Product product) async {
     final AppLocalizations l10n = context.l10n;
     final String text =
-        '${product.name} · ${formatMoneyMinor(product.priceMinor, l10n.languageCode)}\nVORIO /product/${product.routeId}';
+        '${product.name} · ${formatMoneyMinor(product.priceMinor, l10n.languageCode)}\nWASL /product/${product.routeId}';
     try {
       await Share.share(text, subject: product.name);
     } catch (_) {
@@ -152,8 +151,8 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
     final AppLocalizations l10n = context.l10n;
     if (!(await _requireLogin())) return;
     if (!mounted) return;
-    final TextEditingController ctrl = TextEditingController(
-        text: '${(product.priceMinor ~/ 100)}');
+    final TextEditingController ctrl =
+        TextEditingController(text: '${(product.priceMinor ~/ 100)}');
     final int? target = await showDialog<int>(
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
@@ -163,7 +162,7 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
           keyboardType: TextInputType.number,
           decoration: InputDecoration(
             labelText: l10n.t('target_price'),
-            prefixIcon: const Icon(Icons.notifications_outlined),
+            prefixIcon: const Icon(LucideIcons.bell),
           ),
         ),
         actions: <Widget>[
@@ -238,19 +237,45 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
     final AsyncValue<Product> productAsync =
         ref.watch(productDetailProvider(widget.productId));
 
+    final int cartCount = ref.watch(cartProvider).itemCount;
     return Scaffold(
+      extendBodyBehindAppBar: true,
       appBar: AppBar(
-        leading: const BackButton(),
-        actions: <Widget>[
-          IconButton(
-            tooltip: l10n.t('your_bag'),
-            icon: Badge(
-              isLabelVisible: ref.watch(cartProvider).itemCount > 0,
-              label: Text('${ref.watch(cartProvider).itemCount}'),
-              backgroundColor: AppColors.accent,
-              child: const Icon(Icons.shopping_bag_outlined),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        foregroundColor: VColors.ink,
+        leading: Padding(
+          padding: const EdgeInsetsDirectional.only(start: 12, top: 8),
+          child: Container(
+            decoration: BoxDecoration(
+              color: VColors.surface,
+              shape: BoxShape.circle,
+              border: Border.all(color: VColors.border),
             ),
-            onPressed: () => context.push('/cart'),
+            child: const BackButton(),
+          ),
+        ),
+        actions: <Widget>[
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: 16, top: 8),
+            child: Container(
+              decoration: BoxDecoration(
+                color: VColors.surface,
+                shape: BoxShape.circle,
+                border: Border.all(color: VColors.border),
+              ),
+              child: IconButton(
+                tooltip: l10n.t('your_bag'),
+                icon: Badge(
+                  isLabelVisible: cartCount > 0,
+                  label: Text('$cartCount'),
+                  backgroundColor: VColors.clay,
+                  child: const Icon(LucideIcons.shoppingBag),
+                ),
+                onPressed: () => context.push('/cart'),
+              ),
+            ),
           ),
         ],
       ),
@@ -260,7 +285,8 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
           message: error is ApiFailure
               ? error.friendlyMessage(l10n)
               : l10n.t('something_went_wrong'),
-          onRetry: () => ref.invalidate(productDetailProvider(widget.productId)),
+          onRetry: () =>
+              ref.invalidate(productDetailProvider(widget.productId)),
         ),
         data: (Product product) {
           _initSelection(product);
@@ -283,8 +309,7 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
     final int oldPrice = variant != null && variant.oldPriceMinor > 0
         ? variant.oldPriceMinor
         : product.oldPriceMinor;
-    final bool inStock =
-        variant != null ? variant.inStock : product.inStock;
+    final bool inStock = variant != null ? variant.inStock : product.inStock;
     final int stock = variant?.stock ?? product.stock;
     final List<String> images = <String>[
       if (variant != null && variant.imageUrl.isNotEmpty) variant.imageUrl,
@@ -294,9 +319,9 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
     final String wilaya = ref.watch(wilayaProvider);
     final bool isFav = ref.watch(wishlistProvider).contains(product.id);
     final bool isCompared = ref.watch(compareProvider).contains(product.id);
-    final bool isBestseller = product.badges
-            .any((String b) => b.toLowerCase().contains('best')) ||
-        product.soldCount >= 500;
+    final bool isBestseller =
+        product.badges.any((String b) => b.toLowerCase().contains('best')) ||
+            product.soldCount >= 500;
 
     return Column(
       children: <Widget>[
@@ -335,8 +360,8 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
                       PositionedDirectional(
                         top: 16,
                         start: 16,
-                        child: _chip(l10n.t('bestseller'), VColors.ink,
-                            Colors.white),
+                        child: _chip(
+                            l10n.t('bestseller'), VColors.ink, Colors.white),
                       ),
                     if (oldPrice > price && oldPrice > 0)
                       PositionedDirectional(
@@ -347,8 +372,8 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
                               'percent':
                                   '${((1 - price / oldPrice) * 100).round()}',
                             }),
-                            VColors.clayTint,
-                            VColors.clayDark),
+                            VColors.clay,
+                            Colors.white),
                       ),
                     PositionedDirectional(
                       bottom: 16,
@@ -356,17 +381,23 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
                       child: Row(
                         children: <Widget>[
                           _galleryAction(
-                            icon: Icons.share_outlined,
+                            icon: LucideIcons.maximize2,
+                            tooltip: l10n.t('fullscreen'),
+                            onPressed: () =>
+                                _openFullscreen(context, images, _galleryIndex),
+                          ),
+                          const SizedBox(width: 8),
+                          _galleryAction(
+                            icon: LucideIcons.share2,
                             tooltip: l10n.t('share'),
                             onPressed: () => _share(product),
                           ),
                           const SizedBox(width: 8),
                           _galleryAction(
                             icon: isCompared
-                                ? Icons.check_circle
-                                : Icons.compare_arrows,
-                            color:
-                                isCompared ? VColors.ink : VColors.ink,
+                                ? LucideIcons.circleCheck
+                                : LucideIcons.arrowLeftRight,
+                            color: isCompared ? VColors.ink : VColors.ink,
                             tooltip: isCompared
                                 ? l10n.t('compare_remove')
                                 : l10n.t('compare_add'),
@@ -374,9 +405,7 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
                           ),
                           const SizedBox(width: 8),
                           _galleryAction(
-                            icon: isFav
-                                ? Icons.favorite
-                                : Icons.favorite_border,
+                            icon: isFav ? LucideIcons.heart : LucideIcons.heart,
                             color: isFav ? VColors.clayDark : VColors.ink,
                             tooltip: isFav
                                 ? l10n.t('remove_from_saved')
@@ -393,8 +422,8 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
                         end: 0,
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
-                          children: List<Widget>.generate(images.length,
-                              (int i) {
+                          children:
+                              List<Widget>.generate(images.length, (int i) {
                             final bool active = i == _galleryIndex;
                             return AnimatedContainer(
                               duration: VMotion.fast,
@@ -414,6 +443,50 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
                   ],
                 ),
               ),
+              if (images.length > 1)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+                  child: SizedBox(
+                    height: 54,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: images.length,
+                      separatorBuilder: (BuildContext context, int index) =>
+                          const SizedBox(width: 8),
+                      itemBuilder: (BuildContext context, int index) {
+                        final bool selected = index == _galleryIndex;
+                        return InkWell(
+                          onTap: () => _galleryController.animateToPage(
+                            index,
+                            duration: VMotion.base,
+                            curve: VMotion.curve,
+                          ),
+                          borderRadius: BorderRadius.circular(8),
+                          child: Container(
+                            width: 54,
+                            height: 54,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color:
+                                    selected ? VColors.primary : VColors.border,
+                                width: selected ? 2 : 1,
+                              ),
+                            ),
+                            clipBehavior: Clip.antiAlias,
+                            child: AppNetworkImage(
+                              url: images[index],
+                              width: 54,
+                              height: 54,
+                              cacheWidth: 200,
+                              fallbackLabel: product.name,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
                 child: Column(
@@ -422,22 +495,22 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
                     if (product.brand.name.isNotEmpty) ...<Widget>[
                       Text(
                         product.brand.name.toUpperCase(),
-                        style: VType.kicker(
-                            Theme.of(context).textTheme.bodyMedium!.fontFamily ??
-                                'Inter'),
+                        style: VType.kicker(Theme.of(context)
+                                .textTheme
+                                .bodyMedium!
+                                .fontFamily ??
+                            'Inter'),
                       ),
                       const SizedBox(height: 6),
                     ],
                     Text(
                       product.name,
-                      style: Theme.of(context)
-                          .textTheme
-                          .headlineSmall
-                          ?.copyWith(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w800,
-                            height: 1.25,
-                          ),
+                      style:
+                          Theme.of(context).textTheme.headlineSmall?.copyWith(
+                                fontSize: 22,
+                                fontWeight: FontWeight.w800,
+                                height: 1.25,
+                              ),
                     ),
                     const SizedBox(height: 8),
                     InkWell(
@@ -454,9 +527,7 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
                           Icon(
                             Icons.circle,
                             size: 9,
-                            color: inStock
-                                ? VColors.success
-                                : VColors.error,
+                            color: inStock ? VColors.success : VColors.error,
                           ),
                           const SizedBox(width: 5),
                           Text(
@@ -497,6 +568,20 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
                         decoration: TextDecoration.lineThrough,
                       ),
                     ),
+                    if (oldPrice > price) ...<Widget>[
+                      const SizedBox(height: 6),
+                      Text(
+                        l10n.t('you_save_amount', <String, String>{
+                          'amount': formatMoneyMinor(oldPrice - price, lang),
+                        }),
+                        style: const TextStyle(
+                          fontSize: 13.5,
+                          height: 1.35,
+                          fontWeight: FontWeight.w700,
+                          color: VColors.clayDark,
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 18),
                     ..._buildVariantOptions(product),
                     Row(
@@ -510,8 +595,7 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
                         QtyStepper(
                           quantity: _quantity,
                           enabled: inStock,
-                          onChanged: (int v) =>
-                              setState(() => _quantity = v),
+                          onChanged: (int v) => setState(() => _quantity = v),
                         ),
                       ],
                     ),
@@ -524,8 +608,7 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
                               ? product.seller.slug
                               : product.seller.id;
                           if (slug.isNotEmpty) {
-                            context.push(
-                                '/store/${Uri.encodeComponent(slug)}');
+                            context.push('/store/${Uri.encodeComponent(slug)}');
                           }
                         },
                         child: Padding(
@@ -562,8 +645,7 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.start,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: <Widget>[
                                     Row(
                                       children: <Widget>[
@@ -578,9 +660,10 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
                                                 height: 1.3),
                                           ),
                                         ),
-                                        if (product.seller.verified) ...<Widget>[
+                                        if (product
+                                            .seller.verified) ...<Widget>[
                                           const SizedBox(width: 4),
-                                          const Icon(Icons.verified,
+                                          const Icon(LucideIcons.badgeCheck,
                                               size: 16, color: VColors.ink),
                                         ],
                                       ],
@@ -598,9 +681,10 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
                                   ],
                                 ),
                               ),
-                              const Icon(Icons.chevron_right,
-                                  color: VColors.muted,
-                                  ),
+                              const Icon(
+                                LucideIcons.chevronRight,
+                                color: VColors.muted,
+                              ),
                             ],
                           ),
                         ),
@@ -618,7 +702,7 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
                               borderRadius:
                                   BorderRadius.circular(VRadius.button),
                             ),
-                            child: const Icon(Icons.local_shipping_outlined,
+                            child: const Icon(LucideIcons.truck,
                                 color: VColors.ink, size: 20),
                           ),
                           const SizedBox(width: 12),
@@ -664,7 +748,7 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
                           child: VButton(
                             kind: VButtonKind.secondary,
                             small: true,
-                            icon: Icons.notifications_outlined,
+                            icon: LucideIcons.bell,
                             label: l10n.t('stock_alert'),
                             onPressed:
                                 inStock ? null : () => _stockAlert(product),
@@ -757,7 +841,7 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
             child: Row(
               children: <Widget>[
                 VIconButton(
-                  icon: isFav ? Icons.favorite : Icons.favorite_border,
+                  icon: isFav ? LucideIcons.heart : LucideIcons.heart,
                   color: isFav ? VColors.clayDark : VColors.ink,
                   tooltip: isFav
                       ? l10n.t('remove_from_saved')
@@ -769,7 +853,7 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
                   child: VButton(
                     label:
                         '${l10n.t('add_to_cart')} · ${formatMoneyMinor(price, lang)}',
-                    icon: Icons.shopping_bag_outlined,
+                    icon: LucideIcons.shoppingBag,
                     loading: _adding,
                     onPressed: (!inStock || _adding)
                         ? null
@@ -794,8 +878,7 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
       ),
       child: Text(
         label,
-        style: TextStyle(
-            color: fg, fontSize: 12, fontWeight: FontWeight.w700),
+        style: TextStyle(color: fg, fontSize: 12, fontWeight: FontWeight.w700),
       ),
     );
   }
@@ -811,6 +894,34 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
           })}';
     }
     return '${l10n.t('deliver_to')} $wilaya · ${l10n.t('delivery_at_checkout')}';
+  }
+
+  void _openFullscreen(BuildContext context, List<String> images, int initial) {
+    showDialog<void>(
+      context: context,
+      barrierColor: Colors.black,
+      builder: (BuildContext dialogContext) => Scaffold(
+        backgroundColor: Colors.black,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          foregroundColor: Colors.white,
+          leading: const CloseButton(),
+        ),
+        body: PageView.builder(
+          controller: PageController(initialPage: initial),
+          itemCount: images.length,
+          itemBuilder: (BuildContext context, int i) => InteractiveViewer(
+            child: Center(
+              child: AppNetworkImage(
+                url: images[i],
+                fit: BoxFit.contain,
+                cacheWidth: 1400,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _galleryAction({
@@ -933,10 +1044,9 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
                     final ProductVariant? match = _matchedVariant(product);
                     if (match != null &&
                         match.attributes.isNotEmpty &&
-                        match.attributes.keys.every(
-                            (String k) => _selection[k] == match.attributes[k])) {
-                      _selection =
-                          Map<String, String>.from(match.attributes);
+                        match.attributes.keys.every((String k) =>
+                            _selection[k] == match.attributes[k])) {
+                      _selection = Map<String, String>.from(match.attributes);
                     }
                   });
                 },

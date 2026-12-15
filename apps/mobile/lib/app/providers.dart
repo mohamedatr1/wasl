@@ -32,7 +32,7 @@ final catalogRepositoryProvider = Provider<CatalogRepository>(
     (Ref ref) => CatalogRepository(ref.watch(apiClientProvider)));
 final Provider<AuthRepository> authRepositoryProvider =
     Provider<AuthRepository>(
-    (Ref ref) => AuthRepository(ref.watch(apiClientProvider)));
+        (Ref ref) => AuthRepository(ref.watch(apiClientProvider)));
 final cartRepositoryProvider = Provider<CartRepository>(
     (Ref ref) => CartRepository(ref.watch(apiClientProvider)));
 final checkoutRepositoryProvider = Provider<CheckoutRepository>(
@@ -390,8 +390,7 @@ class CompareState {
 }
 
 class CompareNotifier extends StateNotifier<CompareState> {
-  CompareNotifier(this._repo, this._catalog)
-      : super(const CompareState()) {
+  CompareNotifier(this._repo, this._catalog) : super(const CompareState()) {
     _init();
   }
 
@@ -434,9 +433,7 @@ class CompareNotifier extends StateNotifier<CompareState> {
   Future<bool> toggle(Product product) async {
     if (contains(product.id)) {
       state = CompareState(
-          items: state.items
-              .where((Product p) => p.id != product.id)
-              .toList());
+          items: state.items.where((Product p) => p.id != product.id).toList());
       await _persist();
       return true;
     }
@@ -449,8 +446,7 @@ class CompareNotifier extends StateNotifier<CompareState> {
 
   Future<void> remove(String productId) async {
     state = CompareState(
-        items:
-            state.items.where((Product p) => p.id != productId).toList());
+        items: state.items.where((Product p) => p.id != productId).toList());
     await _persist();
   }
 
@@ -463,8 +459,7 @@ class CompareNotifier extends StateNotifier<CompareState> {
   /// fetching each product detail locally when the endpoint/shape differs.
   Future<void> syncFromServer() async {
     if (state.items.length < 2) return;
-    final List<String> ids =
-        state.items.map((Product p) => p.id).toList();
+    final List<String> ids = state.items.map((Product p) => p.id).toList();
     try {
       final List<Product> server = await _repo.compare(ids);
       if (server.length >= 2) {
@@ -475,9 +470,7 @@ class CompareNotifier extends StateNotifier<CompareState> {
         final List<Product> merged = server.map((Product sp) {
           final Product? local = localById[sp.id];
           if (local == null) return sp;
-          return sp.attributes.length >= local.attributes.length
-              ? sp
-              : local;
+          return sp.attributes.length >= local.attributes.length ? sp : local;
         }).toList();
         if (!mounted) return;
         state = CompareState(items: merged);
@@ -493,9 +486,8 @@ class CompareNotifier extends StateNotifier<CompareState> {
         try {
           fetched.add(await _catalog.getProduct(id));
         } catch (_) {
-          final Product? local = state.items
-              .where((Product p) => p.id == id)
-              .firstOrNull;
+          final Product? local =
+              state.items.where((Product p) => p.id == id).firstOrNull;
           if (local != null) fetched.add(local);
         }
       }
@@ -661,8 +653,8 @@ class RecentNotifier extends StateNotifier<List<Product>> {
     try {
       final List<dynamic> decoded = jsonDecode(raw) as List<dynamic>;
       state = decoded
-          .map(
-              (dynamic e) => Product.fromJson((e as Map).cast<String, dynamic>()))
+          .map((dynamic e) =>
+              Product.fromJson((e as Map).cast<String, dynamic>()))
           .toList();
     } catch (_) {
       state = const <Product>[];
@@ -689,9 +681,8 @@ class RecentNotifier extends StateNotifier<List<Product>> {
   }
 }
 
-final recentProvider =
-    StateNotifierProvider<RecentNotifier, List<Product>>(
-        (Ref ref) => RecentNotifier());
+final recentProvider = StateNotifierProvider<RecentNotifier, List<Product>>(
+    (Ref ref) => RecentNotifier());
 
 class SearchHistoryNotifier extends StateNotifier<List<String>> {
   SearchHistoryNotifier() : super(const <String>[]) {
@@ -741,16 +732,14 @@ final brandsProvider = FutureProvider<List<BrandRef>>(
     (Ref ref) => ref.watch(catalogRepositoryProvider).getBrands());
 
 final productDetailProvider = FutureProvider.family<Product, String>(
-  (Ref ref, String id) =>
-      ref.watch(catalogRepositoryProvider).getProduct(id),
+  (Ref ref, String id) => ref.watch(catalogRepositoryProvider).getProduct(id),
 );
 
 final storesProvider = FutureProvider<List<Store>>(
     (Ref ref) => ref.watch(catalogRepositoryProvider).getStores());
 
 final storeDetailProvider = FutureProvider.family<Store, String>(
-  (Ref ref, String slug) =>
-      ref.watch(catalogRepositoryProvider).getStore(slug),
+  (Ref ref, String slug) => ref.watch(catalogRepositoryProvider).getStore(slug),
 );
 
 final ordersProvider = FutureProvider<List<Order>>(
@@ -779,6 +768,7 @@ final reviewsProvider = FutureProvider.family<List<Review>, String>(
 );
 
 final storeProductsProvider = FutureProvider.family<ProductPage, String>(
-  (Ref ref, String sellerId) => ref.watch(catalogRepositoryProvider)
+  (Ref ref, String sellerId) => ref
+      .watch(catalogRepositoryProvider)
       .getProducts(ProductQuery(sellerId: sellerId, limit: 40)),
 );

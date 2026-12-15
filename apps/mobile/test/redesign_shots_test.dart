@@ -11,30 +11,31 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show FontLoader, MethodCall, MethodChannel;
+import 'package:flutter/services.dart'
+    show FontLoader, MethodCall, MethodChannel;
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:vorio_marketplace/app/providers.dart';
-import 'package:vorio_marketplace/core/localization/app_localizations.dart';
-import 'package:vorio_marketplace/core/models/market_models.dart';
-import 'package:vorio_marketplace/core/network/api_client.dart';
-import 'package:vorio_marketplace/core/network/repositories.dart';
-import 'package:vorio_marketplace/core/security/token_storage.dart';
-import 'package:vorio_marketplace/core/theme/app_theme.dart';
-import 'package:vorio_marketplace/features/account/account_screen.dart';
-import 'package:vorio_marketplace/features/authentication/auth_screen.dart';
-import 'package:vorio_marketplace/features/cart/cart_screen.dart';
-import 'package:vorio_marketplace/features/catalog/catalog_screen.dart';
-import 'package:vorio_marketplace/features/checkout/checkout_screen.dart';
-import 'package:vorio_marketplace/features/comparison/compare_screen.dart';
-import 'package:vorio_marketplace/features/home/home_screen.dart';
-import 'package:vorio_marketplace/features/notifications/notifications_screen.dart';
-import 'package:vorio_marketplace/features/orders/orders_screen.dart';
-import 'package:vorio_marketplace/features/product_details/product_screen.dart';
-import 'package:vorio_marketplace/features/search/search_screen.dart';
-import 'package:vorio_marketplace/features/wishlist/wishlist_screen.dart';
+import 'package:wasl_marketplace/app/providers.dart';
+import 'package:wasl_marketplace/core/localization/app_localizations.dart';
+import 'package:wasl_marketplace/core/models/market_models.dart';
+import 'package:wasl_marketplace/core/network/api_client.dart';
+import 'package:wasl_marketplace/core/network/repositories.dart';
+import 'package:wasl_marketplace/core/security/token_storage.dart';
+import 'package:wasl_marketplace/core/theme/app_theme.dart';
+import 'package:wasl_marketplace/features/account/account_screen.dart';
+import 'package:wasl_marketplace/features/authentication/auth_screen.dart';
+import 'package:wasl_marketplace/features/cart/cart_screen.dart';
+import 'package:wasl_marketplace/features/catalog/catalog_screen.dart';
+import 'package:wasl_marketplace/features/checkout/checkout_screen.dart';
+import 'package:wasl_marketplace/features/comparison/compare_screen.dart';
+import 'package:wasl_marketplace/features/home/home_screen.dart';
+import 'package:wasl_marketplace/features/notifications/notifications_screen.dart';
+import 'package:wasl_marketplace/features/orders/orders_screen.dart';
+import 'package:wasl_marketplace/features/product_details/product_screen.dart';
+import 'package:wasl_marketplace/features/search/search_screen.dart';
+import 'package:wasl_marketplace/features/wishlist/wishlist_screen.dart';
 
 const String _shotsDir =
     String.fromEnvironment('SHOTS_DIR', defaultValue: 'after');
@@ -54,11 +55,9 @@ Cart _fixtureCart() {
   final List<Map<String, dynamic>> items = <Map<String, dynamic>>[];
   int subtotal = 0;
   for (int i = 0; i < rawItems.length; i++) {
-    final Map<String, dynamic> p =
-        (rawItems[i] as Map).cast<String, dynamic>();
+    final Map<String, dynamic> p = (rawItems[i] as Map).cast<String, dynamic>();
     final Map<String, dynamic> v =
-        ((p['variants'] as List<dynamic>).first as Map)
-            .cast<String, dynamic>();
+        ((p['variants'] as List<dynamic>).first as Map).cast<String, dynamic>();
     final int qty = i == 0 ? 1 : 2;
     final int line = (v['price_minor'] as int) * qty;
     subtotal += line;
@@ -85,8 +84,7 @@ Cart _fixtureCart() {
 
 Order _fixtureOrder({String status = 'delivered', int id = 9001}) {
   final Map<String, dynamic> m = Map<String, dynamic>.from(
-      ((_fx('checkout_response.json')['orders'] as List<dynamic>).first
-          as Map)
+      ((_fx('checkout_response.json')['orders'] as List<dynamic>).first as Map)
           .cast<String, dynamic>());
   m['id'] = id;
   m['order_number'] = 'VOR-$id';
@@ -203,8 +201,7 @@ class _FakeOrders extends OrderRepository {
       ];
 
   @override
-  Future<Order> getOrder(String id) async =>
-      _fixtureOrder(status: 'delivered');
+  Future<Order> getOrder(String id) async => _fixtureOrder(status: 'delivered');
 
   @override
   Future<List<OrderEvent>> getTracking(String id) async => <OrderEvent>[
@@ -246,8 +243,7 @@ class _FakeUser extends UserRepository {
       ];
 
   @override
-  Future<List<AppNotification>> getNotifications() async =>
-      <AppNotification>[
+  Future<List<AppNotification>> getNotifications() async => <AppNotification>[
         AppNotification(
             id: '1',
             title: 'Order shipped',
@@ -376,6 +372,11 @@ Future<void> _pumpShot(
 }
 
 Future<void> _golden(WidgetTester tester, String file) async {
+  await tester.runAsync(() async {
+    await Future<void>.delayed(const Duration(milliseconds: 900));
+  });
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 300));
   await expectLater(
     find.byType(MaterialApp),
     matchesGoldenFile('../redesign-shots/$_shotsDir/$file.png'),
@@ -404,10 +405,26 @@ Future<void> _loadFont(String family, String asset) async {
   }
 }
 
+class _RealHttpOverrides extends HttpOverrides {
+  @override
+  HttpClient createHttpClient(SecurityContext? context) {
+    final HttpOverrides? previous = HttpOverrides.current;
+    HttpOverrides.global = null;
+    try {
+      return HttpClient(context: context);
+    } finally {
+      HttpOverrides.global = previous;
+    }
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(() async {
+    // Serve REAL images in goldens: route HttpClient to the live local API
+    // (started by the developer) instead of the test mock 400 client.
+    HttpOverrides.global = _RealHttpOverrides();
     // Mock path_provider (CachedNetworkImage's cache manager needs a
     // temp directory; there is no plugin implementation in tests).
     final Directory tempDir =
@@ -421,13 +438,18 @@ void main() {
     // captures render real glyphs instead of tofu boxes.
     for (final String w in <String>['Regular', 'Medium', 'SemiBold', 'Bold']) {
       await _loadFont('Inter', 'assets/fonts/Inter-$w.ttf');
-      await _loadFont('NotoSansArabic', 'assets/fonts/NotoSansArabic-$w.ttf');
       await _loadFont(
           'IBM Plex Sans Arabic', 'assets/fonts/IBMPlexSansArabic-$w.ttf');
     }
     await _loadFont('Inter', 'assets/fonts/Inter-ExtraBold.ttf');
     await _loadFont('MaterialIcons',
         '../../.toolchain/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
+    await _loadFont(
+        'Lucide',
+        'F:/market-app/.pub-cache/hosted/pub.dev/lucide_icons_flutter-4.0.5/assets/lucide.ttf');
+    await _loadFont(
+        'packages/lucide_icons_flutter/Lucide',
+        'F:/market-app/.pub-cache/hosted/pub.dev/lucide_icons_flutter-4.0.5/assets/lucide.ttf');
   });
 
   setUp(() {

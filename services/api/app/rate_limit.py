@@ -9,7 +9,7 @@ import logging
 import math
 import time
 
-logger = logging.getLogger("vorio")
+logger = logging.getLogger("wasl")
 
 
 class TokenBucket:

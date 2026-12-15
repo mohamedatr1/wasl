@@ -4,10 +4,10 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vorio_marketplace/core/models/market_models.dart';
-import 'package:vorio_marketplace/core/network/api_client.dart';
-import 'package:vorio_marketplace/core/network/repositories.dart';
-import 'package:vorio_marketplace/core/security/token_storage.dart';
+import 'package:wasl_marketplace/core/models/market_models.dart';
+import 'package:wasl_marketplace/core/network/api_client.dart';
+import 'package:wasl_marketplace/core/network/repositories.dart';
+import 'package:wasl_marketplace/core/security/token_storage.dart';
 
 class FakeTokenStorage implements TokenStorage {
   String? access;
@@ -224,7 +224,8 @@ void main() {
 
     await expectLater(
       repo.addItem('128', variantId: '286'),
-      throwsA(predicate<dynamic>((dynamic e) => e.toString().contains('variant_not_found'))),
+      throwsA(predicate<dynamic>(
+          (dynamic e) => e.toString().contains('variant_not_found'))),
     );
     expect(calls, 1); // no POST /cart fallback attempt
     final Map data = adapter.requests.single.data as Map;

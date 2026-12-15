@@ -29,7 +29,7 @@ class JsonFormatter(logging.Formatter):
         return json.dumps(payload, ensure_ascii=False)
 
 
-logger = logging.getLogger("vorio")
+logger = logging.getLogger("wasl")
 handler = logging.StreamHandler()
 handler.setFormatter(JsonFormatter())
 logger.handlers = [handler]
@@ -42,7 +42,7 @@ async def lifespan(_app):
     yield
 
 
-app = FastAPI(title="VORIO API", version="1.0.0", description="Premium multi-vendor marketplace API. Money is integer minor units (DZD centimes). COD is default; sandbox payments are clearly flagged and never store card data.", lifespan=lifespan)
+app = FastAPI(title="WASL API", version="1.0.0", description="Premium multi-vendor marketplace API. Money is integer minor units (DZD centimes). COD is default; sandbox payments are clearly flagged and never store card data.", lifespan=lifespan)
 
 app.add_exception_handler(AppError, app_error_handler)
 app.add_exception_handler(StarletteHTTPException, http_error_handler)
@@ -82,7 +82,7 @@ async def request_middleware(request: Request, call_next):
 
 @app.get("/health", tags=["system"])
 def health():
-    return {"status": "ok", "service": "vorio-api", "currency": "DZD"}
+    return {"status": "ok", "service": "wasl-api", "currency": "DZD"}
 
 
 @app.get("/ready", tags=["system"])

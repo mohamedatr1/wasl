@@ -174,7 +174,7 @@ function friendlyError(error: ApiError): { title: string; message: string } {
   if (error.unreachable) {
     return {
       title: "Can't reach the server",
-      message: "We couldn't reach VORIO just now. Check your connection and try again.",
+      message: "We couldn't reach WASL just now. Check your connection and try again.",
     };
   }
   switch (error.code) {
@@ -621,18 +621,17 @@ export function ConfirmDialog({
   );
 }
 
-/** VORIO logo lockup — geometric V-mark (forest + terracotta) per brand showcase. */
+/** WASL logo lockup — geometric V-mark (forest + terracotta) per brand showcase. */
 export function Wordmark({ size = "md", light = false }: { size?: "md" | "lg" | "sm"; light?: boolean }) {
-  const mark = size === "lg" ? 34 : size === "sm" ? 24 : 28;
-  const text = size === "lg" ? "text-[32px]" : size === "sm" ? "text-xl" : "text-[26px]";
+  const mark = size === "lg" ? 36 : size === "sm" ? 26 : 30;
+  const text = size === "lg" ? "text-[34px]" : size === "sm" ? "text-[22px]" : "text-[28px]";
   return (
-    <span className="inline-flex items-center gap-2">
+    <span className="inline-flex items-center gap-2.5">
       <svg width={mark} height={mark * 0.76} viewBox="0 0 34 26" aria-hidden="true">
-        <path d="M3 3h8.2L17 16.8 22.8 3H31L19.9 24h-5.8L3 3z" fill={light ? "#FFFFFF" : "#17493B"} />
-        <path d="M22.8 3H31l-4.5 10.6-5.7-6.8z" fill="#C9724A" />
+        <path d="M1 4h7.5L13 15l4-9h4l4.5 9L30 4h3L24.5 22H19L17 13.5 15 22h-5.5z" fill={light ? "#FFFFFF" : "#2457D6"} />
       </svg>
-      <span className={cn("font-sans leading-none font-extrabold tracking-tight", light ? "text-white" : "text-forest", text)}>
-        VORIO<span className="text-terra">.</span>
+      <span className={cn("font-sans leading-none font-extrabold tracking-tight", light ? "text-white" : "text-[#152238]", text)}>
+        WASL
       </span>
     </span>
   );

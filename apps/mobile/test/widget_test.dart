@@ -1,15 +1,16 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:vorio_marketplace/app/providers.dart';
-import 'package:vorio_marketplace/core/errors/api_error.dart';
-import 'package:vorio_marketplace/core/localization/app_localizations.dart';
-import 'package:vorio_marketplace/core/models/market_models.dart';
-import 'package:vorio_marketplace/core/widgets/category_icon.dart';
-import 'package:vorio_marketplace/core/widgets/common_widgets.dart';
-import 'package:vorio_marketplace/features/home/home_screen.dart';
+import 'package:wasl_marketplace/app/providers.dart';
+import 'package:wasl_marketplace/core/errors/api_error.dart';
+import 'package:wasl_marketplace/core/localization/app_localizations.dart';
+import 'package:wasl_marketplace/core/models/market_models.dart';
+import 'package:wasl_marketplace/core/widgets/category_icon.dart';
+import 'package:wasl_marketplace/core/widgets/common_widgets.dart';
+import 'package:wasl_marketplace/features/home/home_screen.dart';
 
 Widget _wrap(Widget child, {Locale locale = const Locale('en')}) {
   return ProviderScope(
@@ -72,7 +73,7 @@ void main() {
         ),
       );
       await tester.pump();
-      await tester.tap(find.byIcon(Icons.favorite_border));
+      await tester.tap(find.byIcon(LucideIcons.heart));
       expect(taps, 1);
     });
   });
@@ -150,20 +151,21 @@ void main() {
       }
 
       await pumpIcon(const CategoryIcon(slug: 'smartphones', name: 'Phones'));
-      expect(find.byIcon(Icons.smartphone), findsOneWidget);
+      expect(find.byIcon(LucideIcons.smartphone), findsOneWidget);
       expect(find.text('P'), findsNothing);
 
       await pumpIcon(const CategoryIcon(slug: 'fashion-clothing'));
-      expect(find.byIcon(Icons.checkroom), findsOneWidget);
+      expect(find.byIcon(LucideIcons.shirt), findsOneWidget);
 
       await pumpIcon(const CategoryIcon(slug: 'home-lifestyle'));
-      expect(find.byIcon(Icons.home), findsOneWidget);
+      expect(find.byIcon(LucideIcons.house), findsOneWidget);
 
       await pumpIcon(const CategoryIcon(slug: 'something-unknown'));
-      expect(find.byIcon(Icons.category), findsOneWidget);
+      expect(find.byIcon(LucideIcons.tag), findsOneWidget);
 
-      await pumpIcon(const CategoryIcon(slug: 'misc', iconSlug: 'directions_car'));
-      expect(find.byIcon(Icons.directions_car), findsOneWidget);
+      await pumpIcon(
+          const CategoryIcon(slug: 'misc', iconSlug: 'directions_car'));
+      expect(find.byIcon(LucideIcons.car), findsOneWidget);
     });
   });
 
@@ -237,7 +239,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       expect(tester.takeException(), isNull);
-      expect(find.byIcon(Icons.smartphone), findsWidgets);
+      expect(find.byIcon(LucideIcons.smartphone), findsWidgets);
     });
   });
 

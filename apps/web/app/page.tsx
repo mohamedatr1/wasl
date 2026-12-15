@@ -23,7 +23,7 @@ export default function HomePage() {
       <main className="flex min-h-screen items-center justify-center px-4" aria-busy="true">
         <div className="w-full max-w-xs space-y-3 text-center">
           <p className="font-display text-3xl font-bold text-forest">
-            VORIO<span className="text-terra">.</span>
+            WASL
           </p>
           <div className="skeleton h-4 w-full" />
           <div className="skeleton h-4 w-2/3 mx-auto" />
@@ -37,7 +37,7 @@ export default function HomePage() {
     return (
       <main className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center px-4 text-center">
         <p className="font-display text-3xl font-bold text-forest">
-          VORIO<span className="text-terra">.</span>
+          WASL
         </p>
         <p className="mt-3 text-sm text-danger">{authError.message}</p>
         <div className="mt-4 flex gap-2">
@@ -62,7 +62,7 @@ export default function HomePage() {
     return (
       <main className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center px-4 text-center">
         <p className="font-display text-3xl font-bold text-forest">
-          VORIO<span className="text-terra">.</span>
+          WASL
         </p>
         <h1 className="mt-3 text-lg font-bold text-ink">Welcome, {user.name || user.email}</h1>
         <p className="mt-1 text-sm text-ink-soft">

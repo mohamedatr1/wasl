@@ -15,8 +15,8 @@ class SecureTokenStorage implements TokenStorage {
 
   final FlutterSecureStorage _storage;
 
-  static const String _accessKey = 'vorio_access_token';
-  static const String _refreshKey = 'vorio_refresh_token';
+  static const String _accessKey = 'wasl_access_token';
+  static const String _refreshKey = 'wasl_refresh_token';
 
   @override
   Future<String?> accessToken() => _storage.read(key: _accessKey);

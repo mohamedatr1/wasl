@@ -1,11 +1,12 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vorio_marketplace/core/design_system/components.dart';
-import 'package:vorio_marketplace/core/localization/app_localizations.dart';
-import 'package:vorio_marketplace/core/models/market_models.dart';
-import 'package:vorio_marketplace/core/widgets/common_widgets.dart';
+import 'package:wasl_marketplace/core/design_system/components.dart';
+import 'package:wasl_marketplace/core/localization/app_localizations.dart';
+import 'package:wasl_marketplace/core/models/market_models.dart';
+import 'package:wasl_marketplace/core/widgets/common_widgets.dart';
 
 Widget _wrap(Widget child, {Locale locale = const Locale('en')}) {
   return ProviderScope(
@@ -29,10 +30,9 @@ void main() {
   group('RatingView', () {
     testWidgets('no reviews shows localized text, never 0.0 stars',
         (tester) async {
-      await tester.pumpWidget(
-          _wrap(const RatingView(rating: 0, count: 0)));
+      await tester.pumpWidget(_wrap(const RatingView(rating: 0, count: 0)));
       await tester.pump();
-      expect(find.text('No reviews yet. Be the first to share yours.'),
+      expect(find.text('No reviews yet.'),
           findsOneWidget);
       expect(find.text('0.0'), findsNothing);
       expect(find.byIcon(Icons.star), findsNothing);
@@ -51,8 +51,8 @@ void main() {
 
     testWidgets('with reviews shows stars, average and compact count',
         (tester) async {
-      await tester.pumpWidget(
-          _wrap(const RatingView(rating: 4.5, count: 1200)));
+      await tester
+          .pumpWidget(_wrap(const RatingView(rating: 4.5, count: 1200)));
       await tester.pump();
       expect(find.text('4.5'), findsOneWidget);
       expect(find.textContaining('(1.2k)'), findsOneWidget);
@@ -96,7 +96,7 @@ void main() {
       await tester.pump();
       expect(find.text(longName), findsOneWidget);
       expect(find.text('H'), findsNothing);
-      expect(find.byIcon(Icons.home), findsOneWidget);
+      expect(find.byIcon(LucideIcons.house), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 

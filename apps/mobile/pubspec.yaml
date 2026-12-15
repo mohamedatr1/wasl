@@ -1,5 +1,5 @@
-name: vorio_marketplace
-description: "VORIO - premium multi-vendor marketplace (customer app)."
+name: wasl_marketplace
+description: 'WASL — premium multi-vendor marketplace for Algeria (Flutter customer app).'
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -22,6 +22,7 @@ dependencies:
   share_plus: ^7.2.2
   geolocator: ^11.1.0
   geocoding: ^2.2.0
+  lucide_icons_flutter: ^4.0.5
 
 dev_dependencies:
   flutter_test:

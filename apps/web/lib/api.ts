@@ -1,11 +1,11 @@
 import { asRecord, isRecord, type AnyRecord } from "./format";
 
 /**
- * Typed client for the VORIO backend (/api/v1).
+ * Typed client for the WASL backend (/api/v1).
  *
  * Auth model: the short-lived access token is held in memory only — never in
  * localStorage/sessionStorage. The long-lived refresh token lives in the
- * backend-issued httpOnly `vorio_refresh` cookie (Path=/api/v1/auth,
+ * backend-issued httpOnly `wasl_refresh` cookie (Path=/api/v1/auth,
  * SameSite=Lax); JS cannot read it. All calls use credentials:"include" so
  * the cookie is sent to /auth/refresh and /auth/logout. A refresh token
  * returned in a response body (legacy shape) is deliberately ignored.
@@ -26,7 +26,7 @@ export function clearAccessToken() {
 }
 
 /** Dispatched on window when a 401 cannot be recovered by refreshing. */
-export const SESSION_EXPIRED_EVENT = "vorio:session-expired";
+export const SESSION_EXPIRED_EVENT = "wasl:session-expired";
 
 function notifySessionExpired() {
   if (typeof window !== "undefined") {

@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vorio_marketplace/core/models/market_models.dart';
+import 'package:wasl_marketplace/core/models/market_models.dart';
 
 /// Parsing tests against REAL captured API responses (sanitized, no
 /// tokens) saved under test/fixtures/. Captured from the live backend at
@@ -34,9 +34,8 @@ void main() {
         .fold<int>(0, (int s, ProductVariant v) => s + v.stock);
     expect(first.stock, variantStock);
     // Old price derives from the default variant's compare_at_minor.
-    final ProductVariant? def = first.variants
-        .where((ProductVariant v) => v.isDefault)
-        .firstOrNull;
+    final ProductVariant? def =
+        first.variants.where((ProductVariant v) => v.isDefault).firstOrNull;
     if (def != null && def.oldPriceMinor > 0) {
       expect(first.oldPriceMinor, def.oldPriceMinor);
     }
@@ -51,17 +50,13 @@ void main() {
     ApiLocale.code = 'en';
     final ProductPage enPage =
         ProductPage.fromJson(loadFixture('products_limit2.json'));
-    final bool differs = page.items
-        .asMap()
-        .entries
-        .any((MapEntry<int, Product> e) =>
-            e.value.name != enPage.items[e.key].name);
+    final bool differs = page.items.asMap().entries.any(
+        (MapEntry<int, Product> e) => e.value.name != enPage.items[e.key].name);
     expect(differs, isTrue);
   });
 
   test('product_detail: seller store_name + category names map', () {
-    final Product p =
-        Product.fromJson(loadFixture('product_detail.json'));
+    final Product p = Product.fromJson(loadFixture('product_detail.json'));
     expect(p.seller.name, isNotEmpty);
     expect(p.seller.slug, isNotEmpty);
     expect(p.category.name, isNotEmpty);
@@ -96,18 +91,15 @@ void main() {
     expect(preview.totals.totalMinor,
         preview.totals.subtotalMinor + preview.totals.shippingMinor);
     expect(preview.groups, isNotEmpty);
-    expect(preview.groups.first.deliveryFeeMinor,
-        preview.totals.shippingMinor);
+    expect(preview.groups.first.deliveryFeeMinor, preview.totals.shippingMinor);
     expect(preview.items, isNotEmpty);
     expect(preview.items.first.name, isNotEmpty);
   });
 
   test('checkout_response (synthetic from backend shape): orders[0]', () {
-    final Map<String, dynamic> body =
-        loadFixture('checkout_response.json');
+    final Map<String, dynamic> body = loadFixture('checkout_response.json');
     final List<dynamic> orders = body['orders'] as List<dynamic>;
-    final Order order =
-        Order.fromJson(orders.first as Map<String, dynamic>);
+    final Order order = Order.fromJson(orders.first as Map<String, dynamic>);
     expect(order.id, '9001');
     expect(order.number, 'VOR-9001');
     expect(order.status, 'pending_payment');

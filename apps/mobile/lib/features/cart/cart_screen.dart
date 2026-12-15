@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -42,8 +43,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
     final String code = _coupon.text.trim();
     if (code.isEmpty) return;
     setState(() => _applyingCoupon = true);
-    final bool ok =
-        await ref.read(cartProvider.notifier).applyCoupon(code);
+    final bool ok = await ref.read(cartProvider.notifier).applyCoupon(code);
     if (!mounted) return;
     setState(() => _applyingCoupon = false);
     showAppSnack(
@@ -85,8 +85,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
 
   Future<void> _goCheckout() async {
     final AppLocalizations l10n = context.l10n;
-    final String? token =
-        await ref.read(tokenStorageProvider).accessToken();
+    final String? token = await ref.read(tokenStorageProvider).accessToken();
     if (!mounted) return;
     if (token == null || token.isEmpty) {
       await showDialog<void>(
@@ -125,7 +124,10 @@ class _CartScreenState extends ConsumerState<CartScreen> {
         : cart.computedSubtotalMinor;
     final int displayTotal = totals.totalMinor > 0
         ? totals.totalMinor
-        : subtotal - totals.discountMinor + totals.shippingMinor + totals.taxMinor;
+        : subtotal -
+            totals.discountMinor +
+            totals.shippingMinor +
+            totals.taxMinor;
 
     return Scaffold(
       appBar: AppBar(
@@ -139,16 +141,14 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                       width: 20,
                       height: 20,
                       child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Icon(Icons.delete_outline),
-              onPressed: _clearing
-                  ? null
-                  : () => _clearCart(cart.items),
+                  : const Icon(LucideIcons.trash2),
+              onPressed: _clearing ? null : () => _clearCart(cart.items),
             ),
         ],
       ),
       body: cart.items.isEmpty && !state.loading
           ? EmptyState(
-              icon: Icons.shopping_bag_outlined,
+              icon: LucideIcons.shoppingBag,
               title: l10n.t('cart_empty_title'),
               body: l10n.t('cart_empty_body'),
               actionLabel: l10n.t('start_shopping'),
@@ -203,10 +203,11 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                                       ? group.sellerName
                                       : l10n.t('seller'),
                                   style: const TextStyle(
-                                      fontWeight: FontWeight.w700, fontSize: 15),
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 15),
                                 ),
                               ),
-                              const Icon(Icons.verified,
+                              const Icon(LucideIcons.badgeCheck,
                                   size: 16, color: AppColors.primary),
                               const SizedBox(width: 8),
                               Text(
@@ -220,8 +221,8 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                             ],
                           ),
                         ),
-                        ...group.items.map((CartItem item) =>
-                            _itemTile(context, item, l10n)),
+                        ...group.items.map(
+                            (CartItem item) => _itemTile(context, item, l10n)),
                       ],
                     );
                   }),
@@ -259,8 +260,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                           ),
                           if (totals.couponCode.isEmpty)
                             TextButton(
-                              onPressed:
-                                  _applyingCoupon ? null : _applyCoupon,
+                              onPressed: _applyingCoupon ? null : _applyCoupon,
                               child: _applyingCoupon
                                   ? const SizedBox(
                                       width: 16,
@@ -270,7 +270,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                                   : Text(l10n.t('apply')),
                             )
                           else
-                            const Icon(Icons.check_circle,
+                            const Icon(LucideIcons.circleCheck,
                                 color: AppColors.success),
                         ],
                       ),
@@ -324,8 +324,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                             ),
                             const Spacer(),
                             Text(
-                              formatMoneyMinor(
-                                  displayTotal, l10n.languageCode),
+                              formatMoneyMinor(displayTotal, l10n.languageCode),
                               style: const TextStyle(
                                 fontSize: 20,
                                 height: 1.3,
@@ -362,7 +361,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                   const SizedBox(height: 20),
                   VButton(
                     label: l10n.t('continue_to_checkout'),
-                    icon: Icons.arrow_forward,
+                    icon: LucideIcons.arrowRight,
                     loading: state.busy,
                     onPressed: state.busy ? null : _goCheckout,
                   ),
@@ -375,16 +374,14 @@ class _CartScreenState extends ConsumerState<CartScreen> {
   Widget _itemTile(BuildContext context, CartItem item, AppLocalizations l10n) {
     final String lang = l10n.languageCode;
     final Product? product = item.product;
-    final int lineTotal = item.lineTotalMinor > 0
-        ? item.lineTotalMinor
-        : item.computedLineTotal;
+    final int lineTotal =
+        item.lineTotalMinor > 0 ? item.lineTotalMinor : item.computedLineTotal;
     String variantLabel = '';
     if (product != null && item.variantId.isNotEmpty) {
       for (final ProductVariant v in product.variants) {
         if (v.id == item.variantId) {
-          variantLabel = v.name.isNotEmpty
-              ? v.name
-              : v.attributes.values.join(' · ');
+          variantLabel =
+              v.name.isNotEmpty ? v.name : v.attributes.values.join(' · ');
           break;
         }
       }
@@ -421,9 +418,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 14,
-                        height: 1.3),
+                        fontWeight: FontWeight.w700, fontSize: 14, height: 1.3),
                   ),
                   if (variantLabel.isNotEmpty)
                     Text(
@@ -431,9 +426,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                          fontSize: 12.5,
-                          height: 1.35,
-                          color: VColors.muted),
+                          fontSize: 12.5, height: 1.35, color: VColors.muted),
                     ),
                   const SizedBox(height: 4),
                   Text(
@@ -486,11 +479,10 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                       ),
                       IconButton(
                         tooltip: l10n.t('remove'),
-                        icon: const Icon(Icons.delete_outline,
+                        icon: const Icon(LucideIcons.trash2,
                             color: AppColors.muted),
-                        onPressed: () => ref
-                            .read(cartProvider.notifier)
-                            .removeItem(item.id),
+                        onPressed: () =>
+                            ref.read(cartProvider.notifier).removeItem(item.id),
                       ),
                     ],
                   ),

@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -62,7 +63,8 @@ class ReviewSection extends ConsumerWidget {
               );
             }
             return Column(
-              children: reviews.map((Review r) => _reviewTile(r, l10n)).toList(),
+              children:
+                  reviews.map((Review r) => _reviewTile(r, l10n)).toList(),
             );
           },
         ),
@@ -71,9 +73,8 @@ class ReviewSection extends ConsumerWidget {
   }
 
   Widget _reviewTile(Review r, AppLocalizations l10n) {
-    final String initials = r.userName.trim().isEmpty
-        ? '?'
-        : r.userName.trim().characters.first;
+    final String initials =
+        r.userName.trim().isEmpty ? '?' : r.userName.trim().characters.first;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -110,9 +111,7 @@ class ReviewSection extends ConsumerWidget {
                         Text(
                           formatDate(r.createdAt, l10n.languageCode),
                           style: const TextStyle(
-                              fontSize: 12,
-                              height: 1.3,
-                              color: VColors.muted),
+                              fontSize: 12, height: 1.3, color: VColors.muted),
                         ),
                       ],
                     ),
@@ -130,15 +129,13 @@ class ReviewSection extends ConsumerWidget {
                 const SizedBox(height: 8),
                 Row(
                   children: <Widget>[
-                    const Icon(Icons.verified,
+                    const Icon(LucideIcons.badgeCheck,
                         size: 14, color: VColors.success),
                     const SizedBox(width: 4),
                     Text(
                       l10n.t('verified'),
                       style: const TextStyle(
-                          fontSize: 12,
-                          height: 1.3,
-                          color: VColors.success),
+                          fontSize: 12, height: 1.3, color: VColors.success),
                     ),
                   ],
                 ),
@@ -150,5 +147,4 @@ class ReviewSection extends ConsumerWidget {
       ],
     );
   }
-
 }

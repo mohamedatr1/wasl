@@ -14,12 +14,12 @@ from app.models import Coupon, DeliveryZone, InventoryMovement, Order
 settings = get_settings()
 
 DEFAULT_PLATFORM_SETTINGS = {
-    "platform_name": "VORIO",
+    "platform_name": "WASL",
     "tagline": "Good finds. Better everyday.",
     "currency": "DZD",
     "sandbox_payments_enabled": True,
     "default_delivery_message": "Delivery across Algeria — cash on delivery available.",
-    "support_email": "support@vorio.dz",
+    "support_email": "support@wasl.dz",
     "default_delivery_fee_minor": 50000,
     "ranking_weights": {"content": 0.30, "collaborative": 0.30, "popularity": 0.15, "velocity": 0.15, "affinity": 0.10},
 }

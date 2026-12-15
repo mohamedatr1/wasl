@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vorio_marketplace/core/config/app_config.dart';
-import 'package:vorio_marketplace/core/utils/formatters.dart';
+import 'package:wasl_marketplace/core/config/app_config.dart';
+import 'package:wasl_marketplace/core/utils/formatters.dart';
 
 void main() {
   group('formatMoneyMinor', () {

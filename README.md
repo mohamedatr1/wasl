@@ -1,8 +1,8 @@
-# VORIO — Multi-vendor Marketplace (Algeria, DZD)
+# WASL — Multi-vendor Marketplace (Algeria, DZD)
 
 *Good finds. Better everyday.*
 
-VORIO is a premium multi-vendor shopping experience for Algeria: customers
+WASL is a premium multi-vendor shopping experience for Algeria: customers
 browse a trilingual (ar/fr/en) catalogue, sellers list products with
 variants, and orders are fulfilled cash-on-delivery across all 58 wilayas.
 
@@ -49,10 +49,10 @@ services\api\.venv\Scripts\python.exe -m scripts.seed_demo
 
 | Role | Email | Password |
 |---|---|---|
-| Customer | `customer@vorio.dz` | `Customer123!` |
-| Seller | `seller@vorio.dz` | `Seller123!` |
-| Admin | `admin@vorio.dz` | `Admin123!` |
-| Super admin | `super_admin@vorio.dz` | `Super123!` — local dev only; auto-created only on loopback-guarded seed |
+| Customer | `customer@wasl.dz` | `Customer123!` |
+| Seller | `seller@wasl.dz` | `Seller123!` |
+| Admin | `admin@wasl.dz` | `Admin123!` |
+| Super admin | `super_admin@wasl.dz` | `Super123!` — local dev only; auto-created only on loopback-guarded seed |
 
 Full guide: `docs/DEMO_GUIDE.md`.
 

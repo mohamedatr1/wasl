@@ -26,7 +26,7 @@ def test_prod_config_fail_closed(monkeypatch):
     monkeypatch.setenv("JWT_SECRET", "short")
     with pytest.raises(Exception):
         Settings()
-    monkeypatch.setenv("JWT_SECRET", "vorio-dev-only-change-in-production-please-rotate")
+    monkeypatch.setenv("JWT_SECRET", "wasl-dev-only-change-in-production-please-rotate")
     with pytest.raises(Exception):
         Settings()
     monkeypatch.setenv("JWT_SECRET", "x" * 48)

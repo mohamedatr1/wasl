@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -86,7 +87,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                     keyboardType: TextInputType.emailAddress,
                     decoration: InputDecoration(
                       labelText: l10n.t('email'),
-                      prefixIcon: const Icon(Icons.mail_outline),
+                      prefixIcon: const Icon(LucideIcons.mail),
                     ),
                   ),
                 ],
@@ -109,7 +110,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                     obscureText: true,
                     decoration: InputDecoration(
                       labelText: l10n.t('new_password'),
-                      prefixIcon: const Icon(Icons.lock_outline),
+                      prefixIcon: const Icon(LucideIcons.lock),
                     ),
                   ),
                 ],
@@ -120,9 +121,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
               content: content,
               actions: <Widget>[
                 TextButton(
-                  onPressed: busy
-                      ? null
-                      : () => Navigator.of(dialogContext).pop(),
+                  onPressed:
+                      busy ? null : () => Navigator.of(dialogContext).pop(),
                   child: Text(l10n.t('cancel')),
                 ),
                 FilledButton(
@@ -131,8 +131,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                       : () async {
                           setDialogState(() => busy = true);
                           try {
-                            final repo =
-                                ref.read(authRepositoryProvider);
+                            final repo = ref.read(authRepositoryProvider);
                             if (step == 0) {
                               if (!isValidEmail(emailCtrl.text)) {
                                 showAppSnack(context, l10n.t('invalid_email'));
@@ -193,7 +192,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          icon: const Icon(LucideIcons.arrowLeft),
           onPressed: () {
             if (context.canPop()) {
               context.pop();
@@ -202,7 +201,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
             }
           },
         ),
-        title: const VorioLogo(compact: true),
+        title: const WaslLogo(compact: true),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -236,7 +235,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                   ButtonSegment<bool>(
                     value: true,
                     label: Text(l10n.t('register')),
-                    icon: const Icon(Icons.person_add_alt, size: 18),
+                    icon: const Icon(LucideIcons.userRoundPlus, size: 18),
                   ),
                 ],
                 selected: <bool>{_isRegister},
@@ -263,7 +262,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                         textInputAction: TextInputAction.next,
                         decoration: InputDecoration(
                           labelText: l10n.t('name'),
-                          prefixIcon: const Icon(Icons.person_outline),
+                          prefixIcon: const Icon(LucideIcons.user),
                         ),
                         validator: (String? v) =>
                             (v == null || v.trim().isEmpty)
@@ -278,12 +277,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                       textInputAction: TextInputAction.next,
                       decoration: InputDecoration(
                         labelText: l10n.t('email'),
-                        prefixIcon: const Icon(Icons.mail_outline),
+                        prefixIcon: const Icon(LucideIcons.mail),
                       ),
-                      validator: (String? v) =>
-                          (v == null || !isValidEmail(v))
-                              ? l10n.t('invalid_email')
-                              : null,
+                      validator: (String? v) => (v == null || !isValidEmail(v))
+                          ? l10n.t('invalid_email')
+                          : null,
                     ),
                     const SizedBox(height: 14),
                     TextFormField(
@@ -293,19 +291,17 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                       onFieldSubmitted: (_) => _submit(),
                       decoration: InputDecoration(
                         labelText: l10n.t('password'),
-                        prefixIcon: const Icon(Icons.lock_outline),
+                        prefixIcon: const Icon(LucideIcons.lock),
                         suffixIcon: IconButton(
                           icon: Icon(_obscure
-                              ? Icons.visibility_outlined
-                              : Icons.visibility_off_outlined),
-                          onPressed: () =>
-                              setState(() => _obscure = !_obscure),
+                              ? LucideIcons.eye
+                              : LucideIcons.eyeOff),
+                          onPressed: () => setState(() => _obscure = !_obscure),
                         ),
                       ),
-                      validator: (String? v) =>
-                          (v == null || v.length < 8)
-                              ? l10n.t('password_too_short')
-                              : null,
+                      validator: (String? v) => (v == null || v.length < 8)
+                          ? l10n.t('password_too_short')
+                          : null,
                     ),
                     if (!_isRegister)
                       Align(

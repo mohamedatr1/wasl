@@ -25,7 +25,7 @@ WEBHOOK_TOLERANCE_SECONDS = 300
 class SandboxProvider:
     name = "sandbox"
 
-    def create_checkout_session(self, amount_minor, currency="DZD", metadata=None, product_name="VORIO order", success_url=None, cancel_url=None):
+    def create_checkout_session(self, amount_minor, currency="DZD", metadata=None, product_name="WASL order", success_url=None, cancel_url=None):
         ref = "sandbox_" + secrets.token_hex(8)
         return {"id": ref, "provider_ref": ref, "url": None, "status": "simulated_paid"}
 
@@ -44,7 +44,7 @@ class StripeProvider:
     def configured(self) -> bool:
         return bool(self.secret_key)
 
-    def create_checkout_session(self, amount_minor, currency="DZD", metadata=None, product_name="VORIO order", success_url=None, cancel_url=None):
+    def create_checkout_session(self, amount_minor, currency="DZD", metadata=None, product_name="WASL order", success_url=None, cancel_url=None):
         if not self.configured:
             raise AppError(503, "payment_provider_not_configured", "Card payments are not configured (STRIPE_SECRET_KEY is not set)")
         data = {

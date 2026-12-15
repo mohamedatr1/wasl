@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 class AppConfig {
   AppConfig._();
 
-  /// Base URL of the VORIO API including the version prefix.
+  /// Base URL of the WASL API including the version prefix.
   ///
   /// Override at build time:
   ///   flutter run --dart-define=API_BASE_URL=http://192.168.1.20:8000/api/v1
@@ -26,8 +26,12 @@ class AppConfig {
 
   /// Release builds must talk to an HTTPS API; plain HTTP is only allowed
   /// for debug/emulator development against 10.0.2.2/localhost.
-  static void assertReleaseBaseUrl(String url, {required bool isRelease}) {
-    if (isRelease && !isHttpsUrl(url)) {
+  static void assertReleaseBaseUrl(
+    String url, {
+    required bool isRelease,
+    bool allowInsecure = false,
+  }) {
+    if (isRelease && !allowInsecure && !isHttpsUrl(url)) {
       throw StateError(
         'Release builds require an https API_BASE_URL (got: $url). '
         'Pass --dart-define=API_BASE_URL=https://…',

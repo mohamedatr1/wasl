@@ -106,7 +106,7 @@ def create_refund(db, order, amount_minor=None, reason=None, actor_id=None, ip=N
         pi = getattr(pay, "provider_payment_intent", None) if pay else None
         if not pi and pay and pay.provider_ref:
             pi = provider.retrieve_payment_intent(pay.provider_ref)
-        accepted = provider.create_refund(pi, amount, idempotency_key=f"vorio-refund-{refund.id}")
+        accepted = provider.create_refund(pi, amount, idempotency_key=f"wasl-refund-{refund.id}")
         provider_refund_id = accepted.get("id")
         refund.status = "completed"  # completed on provider accept
     else:

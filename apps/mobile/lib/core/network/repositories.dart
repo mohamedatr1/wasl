@@ -18,7 +18,8 @@ class CatalogRepository {
   CatalogRepository(this._api);
   final ApiClient _api;
 
-  Future<HomeData> getHome() async => HomeData.fromJson(await _api.get('/home'));
+  Future<HomeData> getHome() async =>
+      HomeData.fromJson(await _api.get('/home'));
 
   Future<List<Category>> getCategories() async {
     final dynamic body = await _api.get('/categories');
@@ -35,8 +36,7 @@ class CatalogRepository {
   }
 
   Future<ProductPage> getProducts(ProductQuery query) async {
-    final dynamic body =
-        await _api.get('/products', query: query.toParams());
+    final dynamic body = await _api.get('/products', query: query.toParams());
     return ProductPage.fromJson(body, page: query.page, limit: query.limit);
   }
 
@@ -87,9 +87,7 @@ class CatalogRepository {
 
   Future<List<Store>> getStores() async {
     final dynamic body = await _api.get('/stores');
-    return extractList(body)
-        .map((dynamic e) => Store.fromJson(_m(e)))
-        .toList();
+    return extractList(body).map((dynamic e) => Store.fromJson(_m(e))).toList();
   }
 
   Future<Store> getStore(String slug) async =>
@@ -109,14 +107,14 @@ class AuthRepository {
     if (tokens == null) {
       throw const ApiFailure(code: 'invalid_response', message: '');
     }
-    await _api.tokenStorage
-        .saveTokens(tokens.accessToken, tokens.refreshToken);
+    await _api.tokenStorage.saveTokens(tokens.accessToken, tokens.refreshToken);
     final dynamic user = _m(body)['user'];
     if (user is Map) lastUser = AppUser.fromJson(_m(user));
     return tokens;
   }
 
-  Future<AppUser> me() async => AppUser.fromJson(_m(await _api.get('/auth/me')));
+  Future<AppUser> me() async =>
+      AppUser.fromJson(_m(await _api.get('/auth/me')));
 
   Future<AuthTokens> login(String email, String password) async {
     final dynamic body = await _api.post('/auth/login', data: <String, dynamic>{
@@ -189,7 +187,8 @@ class CartRepository {
   }
 
   Future<Cart> applyCoupon(String code) async {
-    final dynamic body = await _api.post('/cart/coupon', data: <String, dynamic>{
+    final dynamic body =
+        await _api.post('/cart/coupon', data: <String, dynamic>{
       'code': code.trim().toUpperCase(),
     });
     return Cart.fromJson(body);
@@ -259,9 +258,7 @@ class OrderRepository {
 
   Future<List<Order>> getOrders() async {
     final dynamic body = await _api.get('/orders');
-    return extractList(body)
-        .map((dynamic e) => Order.fromJson(_m(e)))
-        .toList();
+    return extractList(body).map((dynamic e) => Order.fromJson(_m(e))).toList();
   }
 
   Future<Order> getOrder(String id) async =>
@@ -384,8 +381,7 @@ class UserRepository {
   }
 
   Future<Address> updateAddress(Address address) async {
-    final dynamic body = await _api.put(
-        '/users/me/addresses/${address.id}',
+    final dynamic body = await _api.put('/users/me/addresses/${address.id}',
         data: address.toJson());
     return Address.fromJson(_m(body));
   }

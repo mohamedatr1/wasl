@@ -17,7 +17,7 @@ from app.services import now_utc
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
 settings = get_settings()
 
-REFRESH_COOKIE = "vorio_refresh"
+REFRESH_COOKIE = "wasl_refresh"
 
 
 def _cookie_secure() -> bool:
@@ -168,7 +168,7 @@ def password_reset_request(body: PasswordResetRequestIn, request: Request, db: S
         # NEVER returned by default — only when DEV_EXPOSE_RESET_TOKEN explicitly enables it.
         if settings.dev_expose_reset_token:
             import logging as _logging
-            _logging.getLogger("vorio").warning("DEV_EXPOSE_RESET_TOKEN enabled: reset token returned in response (local dev only)", extra={"context": {"user_id": user.id}})
+            _logging.getLogger("wasl").warning("DEV_EXPOSE_RESET_TOKEN enabled: reset token returned in response (local dev only)", extra={"context": {"user_id": user.id}})
             result["reset_token"] = raw
             result["sandbox"] = True
     db.commit()

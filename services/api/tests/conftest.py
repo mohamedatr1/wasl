@@ -30,7 +30,7 @@ def H(token):
 
 
 def register_user(client, prefix="user"):
-    # Fresh client jar: a prior vorio_refresh cookie would make this look like a browser
+    # Fresh client jar: a prior wasl_refresh cookie would make this look like a browser
     # session (cookie-only refresh, no body token). Helpers always use the body/mobile flow.
     try:
         client.cookies.clear()

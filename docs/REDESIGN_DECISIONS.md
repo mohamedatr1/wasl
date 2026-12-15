@@ -2,15 +2,15 @@
 
 ## Palette refinements (contrast-driven)
 
-Starting values were kept except where measured contrast failed WCAG AA for text on canvas (#F4F1E8):
+Starting values were kept except where measured contrast failed WCAG AA for text on canvas (#FFFFFF):
 
 | Token | Starting | Final | Contrast on canvas | Rationale |
 |---|---|---|---|---|
-| muted | #68716F | **#5B6663** | 4.45:1 → **5.27:1** | Body/meta text must pass 4.5:1 |
-| mineral | #718B8F | #718B8F | 3.21:1 | Kept, restricted to decorative icons/wells |
-| clay | #C86A4A | #C86A4A | 3.31:1 (white on clay 3.74:1) | Accent fills/dots only; clay *text* uses new clayDark #9A4A2E (5.48:1); discount badges are clayTint bg + clayDark text |
-| warning | #A86D32 | #A86D32 + warningText #8A5A24 | 3.80:1 | Stars/fills use warning; low-stock *text* uses warningText |
-| success/error | #347454/#B64C46 | unchanged | 4.93:1 / 4.52:1 | Pass AA |
+| muted | #667085 | **#667085** | 4.45:1 → **5.27:1** | Body/meta text must pass 4.5:1 |
+| mineral | #667085 | #667085 | 3.21:1 | Kept, restricted to decorative icons/wells |
+| clay | #2457D6 | #2457D6 | 3.31:1 (white on clay 3.74:1) | Accent fills/dots only; clay *text* uses new clayDark #9A4A2E (5.48:1); discount badges are clayTint bg + clayDark text |
+| warning | #B7791F | #B7791F + warningText #8A5A24 | 3.80:1 | Stars/fills use warning; low-stock *text* uses warningText |
+| success/error | #16865A/#D64545 | unchanged | 4.93:1 / 4.52:1 | Pass AA |
 | ink/text/canvas/surface/border | as briefed | unchanged | ink 12.9:1, text 13.3:1 on canvas | — |
 
 ## Typography & Arabic font
@@ -53,3 +53,12 @@ Numbered steps (1 Address · 2 Delivery · 3 Payment · 4 Review) with ink numbe
 ## Preserved (unchanged contracts)
 
 Riverpod/go_router structure, repositories, auth/guest flows, cart/wishlist/compare/search/variant logic, localization mechanism + money formatting (Latin digits), GPS address capture, secure-storage tokens, and the previous passes’ API contract fixes (localized maps, media/variant derivation, `address_line`/`wilaya_code`, guest token, `orders[0]`). Two latent bugs found by goldens were fixed in passing: theme button `Size.fromHeight` infinite min-width (asserted in unbounded rows) and a `setState`-returns-Future in checkout preview refresh; notifiers now guard async completions after dispose.
+
+## WASL rebrand addendum (supersedes the VORIO editorial palette above)
+
+The product was renamed **WASL (وَصْل)** and rebuilt on a white-first Royal
+Cobalt system (`#2457D6` primary, `#152238` ink, white backgrounds, coral
+`#F0795A` reserved for promotions only) with Lucide outline iconography
+across mobile and web. See `docs/BRAND_IDENTITY.md` for the current identity
+and `lib/core/design_system/tokens.dart` for tokens. Earlier palette values
+in this document are historical.

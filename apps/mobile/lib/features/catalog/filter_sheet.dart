@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -169,14 +170,13 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
     final List<Category> catOptions = <Category>[
       ...categories,
       if (_categoryId.isNotEmpty &&
-          !categories.any((Category c) =>
-              (c.id.isNotEmpty ? c.id : c.slug) == _categoryId))
+          !categories.any(
+              (Category c) => (c.id.isNotEmpty ? c.id : c.slug) == _categoryId))
         Category(id: _categoryId, slug: _categoryId, name: _categoryId),
     ];
     final List<BrandRef> brandOptions = <BrandRef>[
       ...brands,
-      if (_brandId.isNotEmpty &&
-          !brands.any((BrandRef b) => b.id == _brandId))
+      if (_brandId.isNotEmpty && !brands.any((BrandRef b) => b.id == _brandId))
         BrandRef(id: _brandId, name: _brandId),
     ];
 
@@ -200,7 +200,7 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
                         ),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.close),
+                        icon: const Icon(LucideIcons.x),
                         onPressed: () => Navigator.of(context).pop(),
                       ),
                     ],
@@ -300,8 +300,7 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
                       groupValue: _sort,
                       dense: true,
                       title: Text(sortLabel(l10n, s)),
-                      onChanged: (String? v) =>
-                          setState(() => _sort = v ?? ''),
+                      onChanged: (String? v) => setState(() => _sort = v ?? ''),
                     ),
                   ),
                   SwitchListTile(

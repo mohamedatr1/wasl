@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -16,14 +17,14 @@ class NotificationsScreen extends ConsumerWidget {
   IconData _iconFor(String type) {
     final String t = type.toLowerCase();
     if (t.contains('order') || t.contains('ship') || t.contains('track')) {
-      return Icons.local_shipping_outlined;
+      return LucideIcons.truck;
     }
     if (t.contains('price')) return Icons.price_check_outlined;
-    if (t.contains('stock')) return Icons.inventory_2_outlined;
+    if (t.contains('stock')) return LucideIcons.package;
     if (t.contains('offer') || t.contains('promo')) {
       return Icons.local_offer_outlined;
     }
-    return Icons.notifications_outlined;
+    return LucideIcons.bell;
   }
 
   @override
@@ -38,7 +39,7 @@ class NotificationsScreen extends ConsumerWidget {
         actions: <Widget>[
           IconButton(
             tooltip: l10n.t('notification_preferences'),
-            icon: const Icon(Icons.settings_outlined),
+            icon: const Icon(LucideIcons.settings),
             onPressed: () => context.push('/notifications/preferences'),
           ),
           IconButton(
@@ -90,7 +91,7 @@ class NotificationsScreen extends ConsumerWidget {
           data: (List<AppNotification> items) {
             if (items.isEmpty) {
               return EmptyState(
-                icon: Icons.notifications_none_outlined,
+                icon: LucideIcons.bell,
                 title: l10n.t('no_notifications_title'),
                 body: l10n.t('no_notifications_body'),
               );
@@ -109,9 +110,7 @@ class NotificationsScreen extends ConsumerWidget {
                     onTap: () async {
                       if (!n.isRead) {
                         try {
-                          await ref
-                              .read(userRepositoryProvider)
-                              .markRead(n.id);
+                          await ref.read(userRepositoryProvider).markRead(n.id);
                           ref.invalidate(notificationsProvider);
                         } catch (_) {
                           // navigation still proceeds
@@ -279,9 +278,8 @@ class _NotificationPreferencesScreenState
                       return SwitchListTile(
                         title: Text(l10n.t(entry.value)),
                         value: _prefs[entry.key] ?? true,
-                        onChanged: _saving
-                            ? null
-                            : (bool v) => _toggle(entry.key, v),
+                        onChanged:
+                            _saving ? null : (bool v) => _toggle(entry.key, v),
                       );
                     }).toList(),
                   ),

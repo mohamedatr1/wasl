@@ -209,7 +209,7 @@ export function Shell({
 
   useEffect(() => {
     try {
-      if (window.localStorage.getItem("vorio-sidebar-collapsed") === "1") setCollapsed(true);
+      if (window.localStorage.getItem("wasl-sidebar-collapsed") === "1") setCollapsed(true);
     } catch {
       /* storage unavailable */
     }
@@ -228,7 +228,7 @@ export function Shell({
     setCollapsed((v) => {
       const next = !v;
       try {
-        window.localStorage.setItem("vorio-sidebar-collapsed", next ? "1" : "0");
+        window.localStorage.setItem("wasl-sidebar-collapsed", next ? "1" : "0");
       } catch {
         /* ignore */
       }
@@ -251,13 +251,13 @@ export function Shell({
 
   const displayName = user?.name || user?.email || "";
   const roleLabel = user ? user.role.replace(/_/g, " ") : "";
-  const contextLabel = variant === "seller" ? displayName || "My store" : "VORIO Admin";
+  const contextLabel = variant === "seller" ? displayName || "My store" : "WASL Admin";
 
   const sidebarBody = (isCollapsed: boolean, onNavigate?: () => void) => (
     <>
       <div className={cn("border-b border-line px-5 py-3.5", isCollapsed && "px-0")}>
         {isCollapsed ? (
-          <div className="flex justify-center" title="VORIO">
+          <div className="flex justify-center" title="WASL">
             <svg width="26" height="20" viewBox="0 0 34 26" aria-hidden="true">
               <path d="M3 3h8.2L17 16.8 22.8 3H31L19.9 24h-5.8L3 3z" fill="#17493B" />
               <path d="M22.8 3H31l-4.5 10.6-5.7-6.8z" fill="#C9724A" />

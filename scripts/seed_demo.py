@@ -51,31 +51,31 @@ DESC_TAIL = {
 
 CUSTOMERS = [
     # email, full_name, password, locale, phone, wilaya_code, label
-    ("customer@vorio.dz", "Amine Benali", "Customer123!", "fr", "+213550100001", "16", "منزل"),
-    ("customer2@vorio.dz", "Sara Mansouri", "Customer123!", "fr", "+213550100002", "31", "المنزل"),
-    ("customer3@vorio.dz", "Yasmine Khelifi", "Customer123!", "ar", "+213550100003", "25", "البيت"),
-    ("customer4@vorio.dz", "Karim Haddad", "Customer123!", "en", "+213550100004", "19", "Home"),
-    ("customer5@vorio.dz", "Lina Merad", "Customer123!", "fr", "+213550100005", "23", "Maison"),
+    ("customer@wasl.dz", "Amine Benali", "Customer123!", "fr", "+213550100001", "16", "منزل"),
+    ("customer2@wasl.dz", "Sara Mansouri", "Customer123!", "fr", "+213550100002", "31", "المنزل"),
+    ("customer3@wasl.dz", "Yasmine Khelifi", "Customer123!", "ar", "+213550100003", "25", "البيت"),
+    ("customer4@wasl.dz", "Karim Haddad", "Customer123!", "en", "+213550100004", "19", "Home"),
+    ("customer5@wasl.dz", "Lina Merad", "Customer123!", "fr", "+213550100005", "23", "Maison"),
 ]
 EXTRA_ADDRESSES = [  # email, wilaya_code, label, commune
-    ("customer@vorio.dz", "09", "الأهل", "Boufarik"),
-    ("customer5@vorio.dz", "16", "المكتب", "Hydra"),
+    ("customer@wasl.dz", "09", "الأهل", "Boufarik"),
+    ("customer5@wasl.dz", "16", "المكتب", "Hydra"),
 ]
 
 # order_number suffix, buyer email, [(product_slug, variant_index0, qty)], status,
 # coupon code or None, delivery_method, days_ago
 ORDER_SPECS = [
-    (1, "customer@vorio.dz", [("nova-x5-pro-smartphone", 0, 1)], "delivered", "WELCOME10", "standard", 9),
-    (2, "customer2@vorio.dz", [("comfort-3seat-sofa", 0, 1)], "shipped", None, "standard", 3),
-    (3, "customer3@vorio.dz", [("oud-royal-perfume-100ml", 1, 1), ("vitamin-c-serum", 0, 1)], "confirmed", None, "standard", 1),
-    (4, "customer4@vorio.dz", [("nonslip-yoga-mat", 0, 2), ("pro-football-size5", 0, 1)], "processing", None, "standard", 1),
-    (5, "customer5@vorio.dz", [("classics-literature-box-set", 0, 1)], "pending_payment", None, "standard", 0),
-    (6, "customer@vorio.dz", [("street-runner-sneakers", 1, 1)], "delivered", "FREESHIP", "express", 14),
-    (7, "customer2@vorio.dz", [("sonaris-buds-air", 0, 1)], "cancelled", None, "standard", 5),
+    (1, "customer@wasl.dz", [("nova-x5-pro-smartphone", 0, 1)], "delivered", "WELCOME10", "standard", 9),
+    (2, "customer2@wasl.dz", [("comfort-3seat-sofa", 0, 1)], "shipped", None, "standard", 3),
+    (3, "customer3@wasl.dz", [("oud-royal-perfume-100ml", 1, 1), ("vitamin-c-serum", 0, 1)], "confirmed", None, "standard", 1),
+    (4, "customer4@wasl.dz", [("nonslip-yoga-mat", 0, 2), ("pro-football-size5", 0, 1)], "processing", None, "standard", 1),
+    (5, "customer5@wasl.dz", [("classics-literature-box-set", 0, 1)], "pending_payment", None, "standard", 0),
+    (6, "customer@wasl.dz", [("street-runner-sneakers", 1, 1)], "delivered", "FREESHIP", "express", 14),
+    (7, "customer2@wasl.dz", [("sonaris-buds-air", 0, 1)], "cancelled", None, "standard", 5),
 ]
 REVIEWS = [  # order suffix, rating, body, helpful_by_email
-    (1, 5, "Excellent téléphone, livraison rapide à Alger. Merci VORIO !", "customer2@vorio.dz"),
-    (6, 4, "Chaussures confortables, fidèles à la photo. Livraison un peu lente.", "customer4@vorio.dz"),
+    (1, 5, "Excellent téléphone, livraison rapide à Alger. Merci VORIO !", "customer2@wasl.dz"),
+    (6, 4, "Chaussures confortables, fidèles à la photo. Livraison un peu lente.", "customer4@wasl.dz"),
 ]
 
 
@@ -261,8 +261,8 @@ def main(argv=None) -> int:
             return u
         for email, name, pw, locale, phone, _wc, _label in CUSTOMERS:
             make_user(email, name, pw, "customer", locale, phone)
-        admin = make_user("admin@vorio.dz", "VORIO Admin", "Admin123!", "admin", "fr", "+213550900001")
-        make_user("super_admin@vorio.dz", "VORIO Super Admin", "Super123!", "super_admin", "fr", "+213550900002")
+        admin = make_user("admin@wasl.dz", "VORIO Admin", "Admin123!", "admin", "fr", "+213550900001")
+        make_user("super_admin@wasl.dz", "VORIO Super Admin", "Super123!", "super_admin", "fr", "+213550900002")
         db.commit()
 
         # --- addresses -----------------------------------------------------
@@ -435,9 +435,9 @@ def main(argv=None) -> int:
         db.commit()
 
         # --- wishlist + notification preferences --------------------------------
-        for email, pslug in [("customer@vorio.dz", "nova-x5-pro-smartphone"), ("customer@vorio.dz", "sonaris-headphones-plus"),
-                             ("customer@vorio.dz", "oud-royal-perfume-100ml"), ("customer2@vorio.dz", "classic-leather-handbag"),
-                             ("customer2@vorio.dz", "heritage-leather-backpack")]:
+        for email, pslug in [("customer@wasl.dz", "nova-x5-pro-smartphone"), ("customer@wasl.dz", "sonaris-headphones-plus"),
+                             ("customer@wasl.dz", "oud-royal-perfume-100ml"), ("customer2@wasl.dz", "classic-leather-handbag"),
+                             ("customer2@wasl.dz", "heritage-leather-backpack")]:
             upsert(db, models.WishlistItem, {"user_id": users[email].id, "product_id": product_objs[pslug].id}, {})
         for u in users.values():
             if u.role == "customer":
@@ -556,10 +556,10 @@ def main(argv=None) -> int:
             db.commit()
 
             notes = [
-                ("customer@vorio.dz", "Order delivered", "Your demo order VORDEMO000001 was delivered. Thank you!", "order_delivered", 1),
-                ("customer@vorio.dz", "Order shipped", "Your demo order VORDEMO000006 is on its way.", "order_shipped", 6),
-                ("customer2@vorio.dz", "Order shipped", "Your sofa (VORDEMO000002) is in transit to Oran.", "order_shipped", 2),
-                ("customer3@vorio.dz", "Order confirmed", "Your demo order VORDEMO000003 was confirmed by the seller.", "order_confirmed", 3),
+                ("customer@wasl.dz", "Order delivered", "Your demo order VORDEMO000001 was delivered. Thank you!", "order_delivered", 1),
+                ("customer@wasl.dz", "Order shipped", "Your demo order VORDEMO000006 is on its way.", "order_shipped", 6),
+                ("customer2@wasl.dz", "Order shipped", "Your sofa (VORDEMO000002) is in transit to Oran.", "order_shipped", 2),
+                ("customer3@wasl.dz", "Order confirmed", "Your demo order VORDEMO000003 was confirmed by the seller.", "order_confirmed", 3),
             ]
             for email, title, body, ntype, suffix in notes:
                 payload = {"order_number": f"VORDEMO{suffix:06d}", "demo": True}

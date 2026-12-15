@@ -1,4 +1,4 @@
-package com.vorio.marketplace
+package com.wasl.marketplace
 
 import io.flutter.embedding.android.FlutterActivity
 

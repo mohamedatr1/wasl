@@ -7,9 +7,9 @@ import { ApiError } from "@/lib/api";
 import { ErrorBanner, Wordmark, btnPrimary, inputCls, labelCls } from "@/components/ui";
 
 const DEMO_ACCOUNTS = [
-  { label: "Admin", email: "admin@vorio.dz" },
-  { label: "Seller", email: "seller@vorio.dz" },
-  { label: "Customer", email: "customer@vorio.dz" },
+  { label: "Admin", email: "admin@wasl.dz" },
+  { label: "Seller", email: "seller@wasl.dz" },
+  { label: "Customer", email: "customer@wasl.dz" },
 ] as const;
 
 // Demo shortcuts are a development convenience only — never in production builds.
@@ -91,7 +91,7 @@ function LoginForm() {
             ))}
           </ul>
         </div>
-        <p className="relative text-xs text-white/50">VORIO — a premium multi-vendor marketplace.</p>
+        <p className="relative text-xs text-white/50">WASL — a premium multi-vendor marketplace.</p>
       </aside>
 
       {/* Sign-in column */}
@@ -142,7 +142,7 @@ function LoginForm() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className={inputCls}
-                  placeholder="you@vorio.dz"
+                  placeholder="you@wasl.dz"
                 />
               </div>
               <div>
@@ -150,7 +150,7 @@ function LoginForm() {
                   <label htmlFor="password" className={labelCls}>
                     Password
                   </label>
-                  <a href="mailto:support@vorio.dz" className="text-xs font-medium text-terra-dark hover:underline">
+                  <a href="mailto:support@wasl.dz" className="text-xs font-medium text-terra-dark hover:underline">
                     Forgot password?
                   </a>
                 </div>
@@ -178,7 +178,7 @@ function LoginForm() {
                     {showPassword ? "Hide" : "Show"}
                   </button>
                 </div>
-                <p className="mt-1 text-xs text-ink-soft">Forgot it? Email support@vorio.dz and we'll help you back in.</p>
+                <p className="mt-1 text-xs text-ink-soft">Forgot it? Email support@wasl.dz and we'll help you back in.</p>
               </div>
             </div>
 

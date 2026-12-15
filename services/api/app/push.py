@@ -17,7 +17,7 @@ from sqlalchemy import select
 from app.config import get_settings
 from app.models import DeviceToken
 
-logger = logging.getLogger("vorio.push")
+logger = logging.getLogger("wasl.push")
 FCM_BASE = "https://fcm.googleapis.com/v1"
 
 

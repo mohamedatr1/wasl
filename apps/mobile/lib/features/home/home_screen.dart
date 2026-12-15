@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -49,7 +50,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close),
+                    icon: const Icon(LucideIcons.x),
                     onPressed: () => Navigator.of(sheetContext).pop(),
                   ),
                 ],
@@ -63,14 +64,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   final bool selected = wilaya == current;
                   return ListTile(
                     leading: Icon(
-                      selected
-                          ? Icons.location_on
-                          : Icons.location_on_outlined,
+                      selected ? LucideIcons.mapPin : LucideIcons.mapPin,
                       color: selected ? VColors.ink : VColors.mineral,
                     ),
                     title: Text(wilaya),
                     trailing: selected
-                        ? const Icon(Icons.check, color: VColors.ink)
+                        ? const Icon(LucideIcons.check, color: VColors.ink)
                         : null,
                     onTap: () => Navigator.of(sheetContext).pop(wilaya),
                   );
@@ -140,72 +139,73 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: <Widget>[
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                 sliver: SliverToBoxAdapter(
-                  child: Row(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      VorioLogo(
-                        compact: true,
-                        iconOnly:
-                            MediaQuery.sizeOf(context).width < 360,
-                      ),
-                      Expanded(
-                        child: Align(
-                          alignment: AlignmentDirectional.centerEnd,
-                          child: InkWell(
-                        onTap: _openLocationPicker,
-                        borderRadius: BorderRadius.circular(VRadius.button),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 10, vertical: 7),
-                          decoration: BoxDecoration(
-                            color: VColors.surface,
-                            borderRadius:
-                                BorderRadius.circular(VRadius.button),
-                            border: Border.all(color: VColors.border),
+                      Row(
+                        children: <Widget>[
+                          WaslLogo(
+                            compact: true,
+                            iconOnly: MediaQuery.sizeOf(context).width < 360,
                           ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: <Widget>[
-                              const Icon(Icons.location_on_outlined,
-                                  size: 15, color: VColors.ink),
-                              const SizedBox(width: 4),
-                              Flexible(
-                                child: Text(
-                                  wilaya,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w600,
-                                    height: 1.3,
-                                  ),
+                          const Spacer(),
+                          VIconButton(
+                            icon: LucideIcons.bell,
+                            tooltip: l10n.t('notifications'),
+                            onPressed: () => context.push('/notifications'),
+                          ),
+                          const SizedBox(width: 8),
+                          Badge(
+                            isLabelVisible: cartCount > 0,
+                            label: Text('$cartCount'),
+                            backgroundColor: VColors.clay,
+                            child: VIconButton(
+                              icon: LucideIcons.shoppingBag,
+                              tooltip: l10n.t('your_bag'),
+                              filled: true,
+                              onPressed: () => context.push('/cart'),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      InkWell(
+                        onTap: _openLocationPicker,
+                        borderRadius: BorderRadius.circular(8),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            const Icon(LucideIcons.mapPin,
+                                size: 16, color: VColors.clayDark),
+                            const SizedBox(width: 6),
+                            Text(
+                              l10n.t('deliver_to').toUpperCase(),
+                              style: const TextStyle(
+                                fontSize: 10.5,
+                                letterSpacing: 1.2,
+                                fontWeight: FontWeight.w700,
+                                color: VColors.muted,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                wilaya,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w700,
+                                  height: 1.3,
+                                  color: VColors.ink,
                                 ),
                               ),
-                              const Icon(Icons.keyboard_arrow_down,
-                                  size: 15, color: VColors.muted),
-                            ],
-                          ),
-                        ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      VIconButton(
-                        icon: Icons.notifications_outlined,
-                        tooltip: l10n.t('notifications'),
-                        onPressed: () => context.push('/notifications'),
-                      ),
-                      const SizedBox(width: 8),
-                      Badge(
-                        isLabelVisible: cartCount > 0,
-                        label: Text('$cartCount'),
-                        backgroundColor: VColors.clay,
-                        child: VIconButton(
-                          icon: Icons.shopping_bag_outlined,
-                          tooltip: l10n.t('your_bag'),
-                          filled: true,
-                          onPressed: () => context.push('/cart'),
+                            ),
+                            const Icon(LucideIcons.chevronDown,
+                                size: 16, color: VColors.muted),
+                          ],
                         ),
                       ),
                     ],
@@ -219,16 +219,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     onTap: () => context.push('/search'),
                     borderRadius: BorderRadius.circular(VRadius.input),
                     child: Container(
-                      height: 48,
+                      height: 52,
                       padding: const EdgeInsets.symmetric(horizontal: 14),
                       decoration: BoxDecoration(
-                        color: VColors.surfaceAlt,
-                        borderRadius:
-                            BorderRadius.circular(VRadius.input),
+                        color: VColors.surface,
+                        borderRadius: BorderRadius.circular(VRadius.input),
+                        border: Border.all(color: VColors.border),
                       ),
                       child: Row(
                         children: <Widget>[
-                          const Icon(Icons.search,
+                          const Icon(LucideIcons.search,
                               size: 20, color: VColors.mineral),
                           const SizedBox(width: 10),
                           Expanded(
@@ -277,10 +277,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       _buildHero(home),
                       if (home.categories.isNotEmpty)
                         _buildCategories(home.categories),
-                      if (picked.isNotEmpty)
-                        _buildPicked(picked, pickedTitle),
-                      if (limited.isNotEmpty)
-                        _buildLimited(limited),
+                      if (picked.isNotEmpty) _buildPicked(picked, pickedTitle),
+                      if (limited.isNotEmpty) _buildLimited(limited),
                       if (home.collections.isNotEmpty)
                         _buildCollections(home.collections),
                       if (recent.isNotEmpty) _buildRecent(recent),
@@ -301,9 +299,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final List<Promotion> promos = home.promotions;
     if (promos.isEmpty) {
       return Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
         child: SizedBox(
-          height: 248,
+          height: 296,
           child: _heroCard(
             title: home.heroTitle.isNotEmpty
                 ? home.heroTitle
@@ -319,18 +317,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       );
     }
     final int index = _heroIndex.clamp(0, promos.length - 1);
-    return Column(
-      children: <Widget>[
-        SizedBox(
-          height: 248,
-          child: PageView.builder(
+    return SizedBox(
+      height: 296,
+      child: Stack(
+        children: <Widget>[
+          PageView.builder(
             controller: _promoController,
             itemCount: promos.length,
             onPageChanged: (int i) => setState(() => _heroIndex = i),
             itemBuilder: (BuildContext context, int i) {
               final Promotion p = promos[i];
               return Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
                 child: _heroCard(
                   title: p.title,
                   subtitle: p.subtitle,
@@ -341,43 +339,46 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               );
             },
           ),
-        ),
-        if (promos.length > 1)
-          Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: List<Widget>.generate(promos.length, (int i) {
-                final bool active = i == index;
-                return GestureDetector(
-                  onTap: () {
-                    setState(() => _heroIndex = i);
-                    _promoController.animateToPage(
-                      i,
-                      duration: VMotion.base,
-                      curve: VMotion.curve,
-                    );
-                  },
-                  child: SizedBox(
-                    width: 32,
-                    height: 24,
-                    child: Center(
-                      child: AnimatedContainer(
-                        duration: VMotion.fast,
-                        width: active ? 20 : 7,
-                        height: 7,
-                        decoration: BoxDecoration(
-                          color: active ? VColors.clay : VColors.border,
-                          borderRadius: BorderRadius.circular(8),
+          if (promos.length > 1)
+            PositionedDirectional(
+              bottom: 14,
+              end: 20,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: List<Widget>.generate(promos.length, (int i) {
+                  final bool active = i == index;
+                  return GestureDetector(
+                    onTap: () {
+                      setState(() => _heroIndex = i);
+                      _promoController.animateToPage(
+                        i,
+                        duration: VMotion.base,
+                        curve: VMotion.curve,
+                      );
+                    },
+                    child: SizedBox(
+                      width: 24,
+                      height: 24,
+                      child: Center(
+                        child: AnimatedContainer(
+                          duration: VMotion.fast,
+                          width: active ? 18 : 6,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: active
+                                ? VColors.clay
+                                : Colors.white.withOpacity(0.55),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                );
-              }),
+                  );
+                }),
+              ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -388,12 +389,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     required VoidCallback onTap,
     required AppLocalizations l10n,
   }) {
+    final bool rtl = Directionality.of(context) == TextDirection.rtl;
+    final String sub = subtitle.trim();
+    final bool chip = sub.isNotEmpty && sub.length <= 28;
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(VRadius.card),
+      borderRadius: BorderRadius.circular(16),
       child: Container(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(VRadius.card),
+          borderRadius: BorderRadius.circular(16),
           color: VColors.ink,
         ),
         clipBehavior: Clip.antiAlias,
@@ -413,12 +417,37 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   end: Alignment.bottomCenter,
                   colors: <Color>[
                     Colors.transparent,
-                    Color(0xCC0F1F2A),
+                    Color(0xE00F1F2A),
                   ],
-                  stops: <double>[0.35, 1],
+                  stops: <double>[0.32, 1],
                 ),
               ),
             ),
+            if (chip)
+              PositionedDirectional(
+                top: 14,
+                start: 14,
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: VColors.surface.withOpacity(0.92),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    sub.toUpperCase(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: VColors.ink,
+                      fontSize: 10,
+                      letterSpacing: 1.1,
+                      fontWeight: FontWeight.w700,
+                      height: 1.3,
+                    ),
+                  ),
+                ),
+              ),
             PositionedDirectional(
               bottom: 0,
               start: 0,
@@ -435,15 +464,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 20,
+                        fontSize: 25,
                         fontWeight: FontWeight.w800,
-                        height: 1.25,
+                        height: 1.18,
                       ),
                     ),
-                    if (subtitle.isNotEmpty) ...<Widget>[
-                      const SizedBox(height: 6),
+                    if (sub.isNotEmpty && !chip) ...<Widget>[
+                      const SizedBox(height: 7),
                       Text(
-                        subtitle,
+                        sub,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -460,9 +489,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 14, vertical: 9),
                         decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius:
-                              BorderRadius.circular(VRadius.button),
+                          color: VColors.clay,
+                          borderRadius: BorderRadius.circular(VRadius.button),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -473,7 +501,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
-                                  color: VColors.ink,
+                                  color: Colors.white,
                                   fontSize: 13,
                                   fontWeight: FontWeight.w700,
                                   height: 1.3,
@@ -481,10 +509,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               ),
                             ),
                             const SizedBox(width: 6),
-                            const Icon(Icons.arrow_forward,
-                                size: 15,
-                                color: VColors.ink,
-                                ),
+                            Icon(
+                              rtl
+                                  ? LucideIcons.arrowLeft
+                                  : LucideIcons.arrowRight,
+                              size: 15,
+                              color: Colors.white,
+                            ),
                           ],
                         ),
                       ),
@@ -509,7 +540,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           child: SectionHeader(title: l10n.t('shop_by_category')),
         ),
         SizedBox(
-          height: 122,
+          height: 130,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -556,8 +587,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  Widget _horizontalProducts(
-      String title, List<Product> products, {bool limited = false}) {
+  Widget _horizontalProducts(String title, List<Product> products,
+      {bool limited = false}) {
     final AppLocalizations l10n = context.l10n;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -588,7 +619,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         padding: const EdgeInsets.only(bottom: 8),
                         child: Row(
                           children: <Widget>[
-                            const Icon(Icons.timer_outlined,
+                            const Icon(LucideIcons.timer,
                                 size: 15, color: VColors.warningText),
                             const SizedBox(width: 4),
                             Flexible(
@@ -618,90 +649,130 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  Widget _buildLimited(List<Product> products) =>
-      _horizontalProducts(context.l10n.t('limited_offers'), products,
-          limited: true);
-
-  Widget _buildCollections(List<HomeCollection> collections) {
+  Widget _buildLimited(List<Product> products) {
     final AppLocalizations l10n = context.l10n;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: SectionHeader(title: l10n.t('collections')),
+          child: SectionHeader(
+            title: l10n.t('limited_offers'),
+            actionLabel: l10n.t('see_all'),
+            onAction: () => context.go('/explore'),
+          ),
         ),
         SizedBox(
-          height: 196,
+          height: 134,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            itemCount: collections.length,
+            itemCount: products.length,
             separatorBuilder: (BuildContext context, int index) =>
                 const SizedBox(width: 12),
             itemBuilder: (BuildContext context, int index) {
-              final HomeCollection col = collections[index];
-              final bool featured = index == 0;
+              final Product p = products[index];
+              final String? countdown = _offerCountdown(p, l10n);
+              final int pct = p.hasDiscount ? p.discountPercent : 0;
               return InkWell(
-                onTap: () {
-                  if (col.products.isNotEmpty) {
-                    context.push('/collection', extra: <String, dynamic>{
-                      'title': col.title,
-                      'products': col.products,
-                    });
-                  } else if (col.categoryId.isNotEmpty ||
-                      col.categorySlug.isNotEmpty) {
-                    context.push(
-                        '/category/${Uri.encodeComponent(col.categoryId.isNotEmpty ? col.categoryId : col.categorySlug)}?name=${Uri.encodeQueryComponent(col.title)}');
-                  } else if (col.query.isNotEmpty) {
-                    context.push(
-                        '/products?search=${Uri.encodeQueryComponent(col.query)}&title=${Uri.encodeQueryComponent(col.title)}');
-                  } else {
-                    context.go('/explore');
-                  }
-                },
+                onTap: () => context.push('/product/${p.routeId}'),
                 borderRadius: BorderRadius.circular(VRadius.card),
                 child: Container(
-                  width: featured ? 272 : 204,
+                  width: 288,
                   decoration: BoxDecoration(
+                    color: VColors.surface,
                     borderRadius: BorderRadius.circular(VRadius.card),
-                    color: VColors.surfaceAlt,
+                    border: Border.all(color: VColors.border),
                   ),
                   clipBehavior: Clip.antiAlias,
-                  child: Stack(
-                    fit: StackFit.expand,
+                  child: Row(
                     children: <Widget>[
-                      AppNetworkImage(
-                        url: col.imageUrl,
-                        cacheWidth: 800,
-                        fallbackLabel: col.title,
+                      SizedBox(
+                        width: 112,
+                        child: AppNetworkImage(
+                          url: p.imageUrl,
+                          width: 112,
+                          height: 134,
+                          cacheWidth: 400,
+                          fallbackLabel: p.name,
+                        ),
                       ),
-                      PositionedDirectional(
-                        bottom: 0,
-                        start: 0,
-                        end: 0,
-                        child: Container(
-                          padding: const EdgeInsets.fromLTRB(14, 26, 14, 14),
-                          decoration: const BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: <Color>[
-                                Colors.transparent,
-                                Color(0xB30F1F2A),
-                              ],
-                            ),
-                          ),
-                          child: Text(
-                            col.title,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                              height: 1.3,
-                            ),
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              if (countdown != null)
+                                Row(
+                                  children: <Widget>[
+                                    const Icon(LucideIcons.timer,
+                                        size: 13, color: VColors.warningText),
+                                    const SizedBox(width: 4),
+                                    Flexible(
+                                      child: Text(
+                                        countdown,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          height: 1.3,
+                                          fontWeight: FontWeight.w700,
+                                          color: VColors.warningText,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              Text(
+                                p.name,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: VColors.text,
+                                  height: 1.3,
+                                ),
+                              ),
+                              const Spacer(),
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.baseline,
+                                textBaseline: TextBaseline.alphabetic,
+                                children: <Widget>[
+                                  Flexible(
+                                    child: PriceText(
+                                      minor: p.priceMinor,
+                                      oldMinor: p.oldPriceMinor,
+                                      style: const TextStyle(
+                                        fontSize: 15,
+                                        height: 1.3,
+                                        fontWeight: FontWeight.w800,
+                                        color: VColors.ink,
+                                      ),
+                                      oldStyle: const TextStyle(
+                                        fontSize: 12,
+                                        height: 1.3,
+                                        color: VColors.muted,
+                                        decoration: TextDecoration.lineThrough,
+                                      ),
+                                    ),
+                                  ),
+                                  if (pct > 0) ...<Widget>[
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      '-$pct%',
+                                      style: const TextStyle(
+                                        fontSize: 12.5,
+                                        height: 1.3,
+                                        fontWeight: FontWeight.w800,
+                                        color: VColors.clayDark,
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ],
                           ),
                         ),
                       ),
@@ -712,6 +783,128 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             },
           ),
         ),
+      ],
+    );
+  }
+
+  Widget _buildCollections(List<HomeCollection> collections) {
+    final AppLocalizations l10n = context.l10n;
+    final bool rtl = Directionality.of(context) == TextDirection.rtl;
+    void open(HomeCollection col) {
+      if (col.products.isNotEmpty) {
+        context.push('/collection', extra: <String, dynamic>{
+          'title': col.title,
+          'products': col.products,
+        });
+      } else if (col.categoryId.isNotEmpty || col.categorySlug.isNotEmpty) {
+        context.push(
+            '/category/${Uri.encodeComponent(col.categoryId.isNotEmpty ? col.categoryId : col.categorySlug)}?name=${Uri.encodeQueryComponent(col.title)}');
+      } else if (col.query.isNotEmpty) {
+        context.push(
+            '/products?search=${Uri.encodeQueryComponent(col.query)}&title=${Uri.encodeQueryComponent(col.title)}');
+      } else {
+        context.go('/explore');
+      }
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: SectionHeader(title: l10n.t('collections')),
+        ),
+        ...collections.map((HomeCollection col) => Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: InkWell(
+                onTap: () => open(col),
+                borderRadius: BorderRadius.circular(16),
+                child: Container(
+                  height: 164,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    color: VColors.surfaceAlt,
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: <Widget>[
+                      AppNetworkImage(
+                        url: col.imageUrl,
+                        cacheWidth: 1080,
+                        fallbackLabel: col.title,
+                      ),
+                      Container(
+                        decoration: const BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: <Color>[
+                              Colors.transparent,
+                              Color(0xB30F1F2A),
+                            ],
+                            stops: <double>[0.35, 1],
+                          ),
+                        ),
+                      ),
+                      PositionedDirectional(
+                        bottom: 14,
+                        start: 16,
+                        end: 56,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            Text(
+                              col.title,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w700,
+                                height: 1.25,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              l10n.t('products_count', <String, String>{
+                                'count': '${col.products.length}',
+                              }),
+                              maxLines: 1,
+                              style: const TextStyle(
+                                color: Colors.white70,
+                                fontSize: 12,
+                                height: 1.3,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      PositionedDirectional(
+                        bottom: 14,
+                        end: 14,
+                        child: Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            color: VColors.surface,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            rtl
+                                ? LucideIcons.arrowLeft
+                                : LucideIcons.arrowRight,
+                            size: 17,
+                            color: VColors.ink,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            )),
       ],
     );
   }

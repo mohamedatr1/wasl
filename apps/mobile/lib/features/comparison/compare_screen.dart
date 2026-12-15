@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -46,14 +47,14 @@ class _CompareScreenState extends ConsumerState<CompareScreen> {
           if (items.isNotEmpty)
             IconButton(
               tooltip: l10n.t('clear_compare'),
-              icon: const Icon(Icons.delete_outline),
+              icon: const Icon(LucideIcons.trash2),
               onPressed: () => ref.read(compareProvider.notifier).clear(),
             ),
         ],
       ),
       body: items.isEmpty
           ? EmptyState(
-              icon: Icons.compare_arrows,
+              icon: LucideIcons.arrowLeftRight,
               title: l10n.t('compare_empty_title'),
               body: l10n.t('compare_empty_body'),
               actionLabel: l10n.t('explore_products'),
@@ -94,8 +95,9 @@ class _CompareScreenState extends ConsumerState<CompareScreen> {
       ],
       <String>[
         l10n.t('in_stock'),
-        ...items.map((Product p) =>
-            p.inStock ? '${p.stockDeclared ? p.stock : '✓'}' : l10n.t('out_of_stock')),
+        ...items.map((Product p) => p.inStock
+            ? '${p.stockDeclared ? p.stock : '✓'}'
+            : l10n.t('out_of_stock')),
       ],
       <String>[
         l10n.t('seller'),
@@ -155,9 +157,8 @@ class _CompareScreenState extends ConsumerState<CompareScreen> {
                   children: <Widget>[
                     Expanded(
                       child: OutlinedButton(
-                        onPressed: () => ref
-                            .read(compareProvider.notifier)
-                            .remove(p.id),
+                        onPressed: () =>
+                            ref.read(compareProvider.notifier).remove(p.id),
                         style: OutlinedButton.styleFrom(
                           visualDensity: VisualDensity.compact,
                           padding: const EdgeInsets.symmetric(vertical: 6),
@@ -187,8 +188,7 @@ class _CompareScreenState extends ConsumerState<CompareScreen> {
                           visualDensity: VisualDensity.compact,
                           padding: const EdgeInsets.symmetric(vertical: 6),
                         ),
-                        child: const Icon(Icons.shopping_bag_outlined,
-                            size: 16),
+                        child: const Icon(LucideIcons.shoppingBag, size: 16),
                       ),
                     ),
                   ],
@@ -218,12 +218,13 @@ class _CompareScreenState extends ConsumerState<CompareScreen> {
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: rows.asMap().entries.map(
-                    (MapEntry<int, List<String>> entry) {
+                children: rows
+                    .asMap()
+                    .entries
+                    .map((MapEntry<int, List<String>> entry) {
                   final int i = entry.key;
                   final List<String> row = entry.value;
-                  final bool differs =
-                      row.skip(1).toSet().length > 1;
+                  final bool differs = row.skip(1).toSet().length > 1;
                   return Container(
                     width: labelWidth + colWidth * items.length,
                     padding: const EdgeInsets.symmetric(vertical: 10),
@@ -253,13 +254,13 @@ class _CompareScreenState extends ConsumerState<CompareScreen> {
                               (String value) => SizedBox(
                                 width: colWidth,
                                 child: Row(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.start,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: <Widget>[
                                     if (differs) ...<Widget>[
                                       Container(
-                                        margin: const EdgeInsetsDirectional.only(
-                                            top: 5, end: 6),
+                                        margin:
+                                            const EdgeInsetsDirectional.only(
+                                                top: 5, end: 6),
                                         width: 7,
                                         height: 7,
                                         decoration: const BoxDecoration(

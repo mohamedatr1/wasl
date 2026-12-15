@@ -10,7 +10,7 @@ import '../security/token_storage.dart';
 
 typedef SessionExpiredCallback = void Function();
 
-/// Dio wrapper for the VORIO API (`/api/v1`).
+/// Dio wrapper for the WASL API (`/api/v1`).
 ///
 /// - Attaches the Bearer access token from secure storage.
 /// - On a 401 (once per request) silently refreshes via
@@ -134,7 +134,8 @@ class ApiClient {
           '__retried': true,
         };
         try {
-          final Response<dynamic> response = await dio.fetch<dynamic>(retryOptions);
+          final Response<dynamic> response =
+              await dio.fetch<dynamic>(retryOptions);
           _captureGuestToken(response);
           handler.resolve(response);
           return;
@@ -189,7 +190,8 @@ class ApiClient {
         data.map((dynamic k, dynamic v) => MapEntry('$k', v));
     final String access = (m['access_token'] ?? m['access'] ?? '').toString();
     // Refresh token may be absent on rotation responses; keep the old one.
-    final String refresh = (m['refresh_token'] ?? m['refresh'] ?? '').toString();
+    final String refresh =
+        (m['refresh_token'] ?? m['refresh'] ?? '').toString();
     if (access.isEmpty) return null;
     return AuthTokens(accessToken: access, refreshToken: refresh);
   }

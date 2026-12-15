@@ -9,8 +9,8 @@ import '../core/routing/app_router.dart';
 import '../core/theme/app_theme.dart';
 import 'providers.dart';
 
-class VorioApp extends ConsumerWidget {
-  const VorioApp({super.key});
+class WaslApp extends ConsumerWidget {
+  const WaslApp({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -19,7 +19,7 @@ class VorioApp extends ConsumerWidget {
     ApiLocale.code = locale.languageCode;
     final GoRouter router = ref.watch(_routerProvider);
     return MaterialApp.router(
-      title: 'VORIO',
+      title: 'WASL',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.build(locale),
       locale: locale,

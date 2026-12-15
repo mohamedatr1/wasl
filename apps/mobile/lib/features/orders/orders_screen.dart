@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -23,7 +24,7 @@ class OrdersScreen extends ConsumerWidget {
       appBar: AppBar(title: Text(l10n.t('orders'))),
       body: !auth.isLoggedIn && auth.status != AuthStatus.unknown
           ? EmptyState(
-              icon: Icons.inventory_2_outlined,
+              icon: LucideIcons.package,
               title: l10n.t('sign_in_to_view_orders'),
               body: l10n.t('no_orders_body'),
               actionLabel: l10n.t('go_to_login'),
@@ -32,8 +33,9 @@ class OrdersScreen extends ConsumerWidget {
           : RefreshIndicator(
               onRefresh: () async {
                 ref.invalidate(ordersProvider);
-                await ref.read(ordersProvider.future).catchError(
-                    (Object _) => const <Order>[]);
+                await ref
+                    .read(ordersProvider.future)
+                    .catchError((Object _) => const <Order>[]);
               },
               child: ordersAsync.when(
                 loading: () => const _OrdersSkeleton(),
@@ -46,7 +48,7 @@ class OrdersScreen extends ConsumerWidget {
                 data: (List<Order> orders) {
                   if (orders.isEmpty) {
                     return EmptyState(
-                      icon: Icons.inventory_2_outlined,
+                      icon: LucideIcons.package,
                       title: l10n.t('no_orders_title'),
                       body: l10n.t('no_orders_body'),
                       actionLabel: l10n.t('start_shopping'),
@@ -111,8 +113,8 @@ class OrdersScreen extends ConsumerWidget {
                         ),
                         Text(
                           l10n.t('ordered_on', <String, String>{
-                            'date': formatDate(
-                                order.createdAt, l10n.languageCode),
+                            'date':
+                                formatDate(order.createdAt, l10n.languageCode),
                           }),
                           style: const TextStyle(
                               color: AppColors.muted, fontSize: 12.5),
@@ -121,8 +123,8 @@ class OrdersScreen extends ConsumerWidget {
                     ),
                   ),
                   Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 10, vertical: 5),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                     decoration: BoxDecoration(
                       color: statusColor.withOpacity(0.12),
                       borderRadius: BorderRadius.circular(20),
@@ -158,7 +160,7 @@ class OrdersScreen extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(width: 4),
-                  const Icon(Icons.chevron_right, color: AppColors.muted),
+                  const Icon(LucideIcons.chevronRight, color: AppColors.muted),
                 ],
               ),
             ],
@@ -177,14 +179,15 @@ class OrderDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = context.l10n;
-    final AsyncValue<Order> orderAsync = ref.watch(orderDetailProvider(orderId));
+    final AsyncValue<Order> orderAsync =
+        ref.watch(orderDetailProvider(orderId));
     final AsyncValue<List<OrderEvent>> trackingAsync =
         ref.watch(trackingProvider(orderId));
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.t('order_number',
-            <String, String>{'number': orderId})),
+        title:
+            Text(l10n.t('order_number', <String, String>{'number': orderId})),
       ),
       body: orderAsync.when(
         loading: () => const _OrdersSkeleton(),
@@ -200,8 +203,8 @@ class OrderDetailScreen extends ConsumerWidget {
             Row(
               children: <Widget>[
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 12, vertical: 6),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   decoration: BoxDecoration(
                     color: orderStatusColor(order.status).withOpacity(0.12),
                     borderRadius: BorderRadius.circular(20),
@@ -217,8 +220,8 @@ class OrderDetailScreen extends ConsumerWidget {
                 if (order.paymentStatus.isNotEmpty) ...<Widget>[
                   const SizedBox(width: 8),
                   Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 10, vertical: 5),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                     decoration: BoxDecoration(
                       color: AppColors.imageBackground,
                       borderRadius: BorderRadius.circular(20),
@@ -226,8 +229,7 @@ class OrderDetailScreen extends ConsumerWidget {
                     ),
                     child: Text(
                       () {
-                        final String key =
-                            'pay_status_${order.paymentStatus}';
+                        final String key = 'pay_status_${order.paymentStatus}';
                         final String label = l10n.t(key);
                         return label == key ? order.paymentStatus : label;
                       }(),
@@ -353,9 +355,7 @@ class OrderDetailScreen extends ConsumerWidget {
                       ),
                     ),
                     const Divider(height: 24),
-                    _row(
-                        l10n.t('subtotal'),
-                        order.subtotalMinor,
+                    _row(l10n.t('subtotal'), order.subtotalMinor,
                         l10n.languageCode),
                     if (order.discountMinor > 0)
                       _row(l10n.t('discount'), -order.discountMinor,
@@ -445,8 +445,8 @@ class OrderDetailScreen extends ConsumerWidget {
     ];
   }
 
-  Widget _timeline(BuildContext context, Order order,
-      List<OrderEvent> events, AppLocalizations l10n) {
+  Widget _timeline(BuildContext context, Order order, List<OrderEvent> events,
+      AppLocalizations l10n) {
     if (events.isEmpty) {
       return Text(
         orderStatusLabel(l10n, order.status),
@@ -477,7 +477,7 @@ class OrderDetailScreen extends ConsumerWidget {
                         color: orderStatusColor(event.status),
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(Icons.check,
+                      child: const Icon(LucideIcons.check,
                           size: 15, color: Colors.white),
                     ),
                     if (!isLast)
@@ -558,8 +558,7 @@ class OrderDetailScreen extends ConsumerWidget {
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            style: FilledButton.styleFrom(
-                backgroundColor: AppColors.error),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
             child: Text(l10n.t('cancel_order')),
           ),
         ],
@@ -709,7 +708,9 @@ class OrderDetailScreen extends ConsumerWidget {
     ctrl.dispose();
     if (reason == null || reason.trim().isEmpty) return;
     try {
-      await ref.read(orderRepositoryProvider).requestReturn(orderId, reason.trim());
+      await ref
+          .read(orderRepositoryProvider)
+          .requestReturn(orderId, reason.trim());
       ref.invalidate(orderDetailProvider(orderId));
       if (context.mounted) showAppSnack(context, l10n.t('return_submitted'));
     } catch (e) {

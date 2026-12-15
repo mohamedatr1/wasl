@@ -24,7 +24,7 @@ const FEE_KEY = "default_delivery_fee_minor";
 const GROUPS: { title: string; hint: string; keys: string[] }[] = [
   {
     title: "General",
-    hint: "How VORIO presents itself to shoppers.",
+    hint: "How WASL presents itself to shoppers.",
     keys: ["platform_name", "tagline", "currency", "support_email"],
   },
   {

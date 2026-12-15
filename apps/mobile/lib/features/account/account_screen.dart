@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -73,11 +74,9 @@ class AccountScreen extends ConsumerWidget {
                                   style: const TextStyle(
                                       color: AppColors.muted, fontSize: 13),
                                 ),
-                              if (user != null &&
-                                  user.createdAt != null)
+                              if (user != null && user.createdAt != null)
                                 Text(
-                                  formatDate(
-                                      user.createdAt, l10n.languageCode),
+                                  formatDate(user.createdAt, l10n.languageCode),
                                   style: const TextStyle(
                                       color: AppColors.muted, fontSize: 12),
                                 ),
@@ -94,7 +93,7 @@ class AccountScreen extends ConsumerWidget {
                             const CircleAvatar(
                               radius: 28,
                               backgroundColor: AppColors.imageBackground,
-                              child: Icon(Icons.person_outline,
+                              child: Icon(LucideIcons.user,
                                   size: 28, color: AppColors.muted),
                             ),
                             const SizedBox(width: 14),
@@ -138,58 +137,58 @@ class AccountScreen extends ConsumerWidget {
           Card(
             child: Column(
               children: <Widget>[
-          _tile(
-            context,
-            icon: Icons.location_on_outlined,
-            title: l10n.t('my_addresses'),
-            subtitle: l10n.t('delivery_address'),
-            onTap: () {
-              if (auth.isLoggedIn) {
-                context.push('/addresses');
-              } else {
-                showLoginRequired(context);
-              }
-            },
-          ),
-          const Divider(height: 1, indent: 18, endIndent: 18),
-          _tile(
-            context,
-            icon: Icons.notifications_outlined,
-            title: l10n.t('notifications'),
-            subtitle: l10n.t('notification_preferences'),
-            onTap: () => context.push('/notifications'),
-          ),
-          const Divider(height: 1, indent: 18, endIndent: 18),
-          _tile(
-            context,
-            icon: Icons.price_change_outlined,
-            title: l10n.t('alerts'),
-            subtitle:
-                '${l10n.t('price_alerts')} · ${l10n.t('stock_alerts')}',
-            onTap: () {
-              if (auth.isLoggedIn) {
-                context.push('/alerts');
-              } else {
-                showLoginRequired(context);
-              }
-            },
-          ),
-          const Divider(height: 1, indent: 18, endIndent: 18),
-          _tile(
-            context,
-            icon: Icons.compare_arrows,
-            title: l10n.t('compare_title'),
-            subtitle: l10n.t('compare_empty_body'),
-            onTap: () => context.push('/compare'),
-          ),
-          const Divider(height: 1, indent: 18, endIndent: 18),
-          _tile(
-            context,
-            icon: Icons.history,
-            title: l10n.t('recently_viewed'),
-            subtitle: l10n.t('clear_recently_viewed'),
-            onTap: () => context.push('/recently-viewed'),
-          ),
+                _tile(
+                  context,
+                  icon: LucideIcons.mapPin,
+                  title: l10n.t('my_addresses'),
+                  subtitle: l10n.t('delivery_address'),
+                  onTap: () {
+                    if (auth.isLoggedIn) {
+                      context.push('/addresses');
+                    } else {
+                      showLoginRequired(context);
+                    }
+                  },
+                ),
+                const Divider(height: 1, indent: 18, endIndent: 18),
+                _tile(
+                  context,
+                  icon: LucideIcons.bell,
+                  title: l10n.t('notifications'),
+                  subtitle: l10n.t('notification_preferences'),
+                  onTap: () => context.push('/notifications'),
+                ),
+                const Divider(height: 1, indent: 18, endIndent: 18),
+                _tile(
+                  context,
+                  icon: Icons.price_change_outlined,
+                  title: l10n.t('alerts'),
+                  subtitle:
+                      '${l10n.t('price_alerts')} · ${l10n.t('stock_alerts')}',
+                  onTap: () {
+                    if (auth.isLoggedIn) {
+                      context.push('/alerts');
+                    } else {
+                      showLoginRequired(context);
+                    }
+                  },
+                ),
+                const Divider(height: 1, indent: 18, endIndent: 18),
+                _tile(
+                  context,
+                  icon: LucideIcons.arrowLeftRight,
+                  title: l10n.t('compare_title'),
+                  subtitle: l10n.t('compare_empty_body'),
+                  onTap: () => context.push('/compare'),
+                ),
+                const Divider(height: 1, indent: 18, endIndent: 18),
+                _tile(
+                  context,
+                  icon: LucideIcons.history,
+                  title: l10n.t('recently_viewed'),
+                  subtitle: l10n.t('clear_recently_viewed'),
+                  onTap: () => context.push('/recently-viewed'),
+                ),
               ],
             ),
           ),
@@ -200,10 +199,10 @@ class AccountScreen extends ConsumerWidget {
             child: Column(
               children: <Widget>[
                 ListTile(
-                  leading: const Icon(Icons.language),
+                  leading: const Icon(LucideIcons.languages),
                   title: Text(l10n.t('language')),
                   subtitle: Text(_localeName(locale.languageCode)),
-                  trailing: const Icon(Icons.chevron_right,
+                  trailing: const Icon(LucideIcons.chevronRight,
                       color: AppColors.muted),
                   onTap: () => _pickLanguage(context, ref, locale, l10n),
                 ),
@@ -233,7 +232,7 @@ class AccountScreen extends ConsumerWidget {
                   showAppSnack(context, l10n.t('done'));
                 }
               },
-              icon: const Icon(Icons.logout, size: 19),
+              icon: const Icon(LucideIcons.logOut, size: 19),
               label: Text(l10n.t('logout')),
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.error,
@@ -247,8 +246,11 @@ class AccountScreen extends ConsumerWidget {
   }
 
   String _initials(String name) {
-    final List<String> parts =
-        name.trim().split(RegExp(r'\s+')).where((String s) => s.isNotEmpty).toList();
+    final List<String> parts = name
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((String s) => s.isNotEmpty)
+        .toList();
     if (parts.isEmpty) return '?';
     if (parts.length == 1) return parts.first.characters.first.toUpperCase();
     return '${parts[0].characters.first}${parts[1].characters.first}'
@@ -284,12 +286,15 @@ class AccountScreen extends ConsumerWidget {
                 ),
               ),
             ),
-            ...<Locale>[const Locale('ar'), const Locale('fr'), const Locale('en')]
-                .map(
+            ...<Locale>[
+              const Locale('ar'),
+              const Locale('fr'),
+              const Locale('en')
+            ].map(
               (Locale l) => ListTile(
                 title: Text(_localeName(l.languageCode)),
                 trailing: l.languageCode == current.languageCode
-                    ? const Icon(Icons.check, color: AppColors.primary)
+                    ? const Icon(LucideIcons.check, color: AppColors.primary)
                     : null,
                 onTap: () => Navigator.of(sheetContext).pop(l),
               ),
@@ -310,7 +315,9 @@ class AccountScreen extends ConsumerWidget {
       child: Text(
         text,
         style: const TextStyle(
-            fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.charcoal),
+            fontSize: 15,
+            fontWeight: FontWeight.w800,
+            color: AppColors.charcoal),
       ),
     );
   }
@@ -340,8 +347,7 @@ class AccountScreen extends ConsumerWidget {
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(fontSize: 12.5, height: 1.35)),
-      trailing: const Icon(Icons.chevron_right,
-          color: AppColors.muted),
+      trailing: const Icon(LucideIcons.chevronRight, color: AppColors.muted),
       onTap: onTap,
     );
   }
@@ -361,7 +367,7 @@ class AddressesScreen extends ConsumerWidget {
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
-        icon: const Icon(Icons.add_location_alt_outlined),
+        icon: const Icon(LucideIcons.mapPinPlus),
         label: Text(l10n.t('add_address')),
         onPressed: () => _editAddress(context, ref, l10n),
       ),
@@ -376,7 +382,7 @@ class AddressesScreen extends ConsumerWidget {
         data: (List<Address> addresses) {
           if (addresses.isEmpty) {
             return EmptyState(
-              icon: Icons.location_on_outlined,
+              icon: LucideIcons.mapPin,
               title: l10n.t('no_address_body'),
               body: l10n.t('add_address'),
               actionLabel: l10n.t('add_address'),
@@ -393,8 +399,8 @@ class AddressesScreen extends ConsumerWidget {
               return Card(
                 margin: EdgeInsets.zero,
                 child: ListTile(
-                  leading: const Icon(Icons.home_outlined,
-                      color: AppColors.primary),
+                  leading:
+                      const Icon(LucideIcons.house, color: AppColors.primary),
                   title: Text(
                     a.label.isNotEmpty ? a.label : a.fullName,
                     style: const TextStyle(fontWeight: FontWeight.w700),
@@ -413,7 +419,7 @@ class AddressesScreen extends ConsumerWidget {
                       ),
                       IconButton(
                         tooltip: l10n.t('delete'),
-                        icon: const Icon(Icons.delete_outline, size: 20),
+                        icon: const Icon(LucideIcons.trash2, size: 20),
                         onPressed: () => _deleteAddress(context, ref, l10n, a),
                       ),
                     ],
@@ -427,8 +433,8 @@ class AddressesScreen extends ConsumerWidget {
     );
   }
 
-  Future<void> _editAddress(BuildContext context, WidgetRef ref,
-      AppLocalizations l10n,
+  Future<void> _editAddress(
+      BuildContext context, WidgetRef ref, AppLocalizations l10n,
       {Address? initial}) async {
     await showModalBottomSheet<void>(
       context: context,
@@ -550,7 +556,7 @@ class AlertsScreen extends ConsumerWidget {
         data: (List<ProductAlert> alerts) {
           if (alerts.isEmpty) {
             return EmptyState(
-              icon: Icons.notifications_outlined,
+              icon: LucideIcons.bell,
               title: l10n.t('no_alerts_title'),
               body: l10n.t('no_alerts_body'),
               actionLabel: l10n.t('explore_products'),
@@ -589,12 +595,15 @@ class AlertsScreen extends ConsumerWidget {
                           child: Icon(
                             isPrice
                                 ? Icons.price_change_outlined
-                                : Icons.inventory_2_outlined,
+                                : LucideIcons.package,
                             color: AppColors.primary,
                           ),
                         ),
                   title: Text(
-                    p?.name ?? (isPrice ? l10n.t('price_alert') : l10n.t('stock_alert')),
+                    p?.name ??
+                        (isPrice
+                            ? l10n.t('price_alert')
+                            : l10n.t('stock_alert')),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontWeight: FontWeight.w700),
@@ -606,7 +615,7 @@ class AlertsScreen extends ConsumerWidget {
                   ),
                   trailing: IconButton(
                     tooltip: l10n.t('delete'),
-                    icon: const Icon(Icons.delete_outline),
+                    icon: const Icon(LucideIcons.trash2),
                     onPressed: () async {
                       try {
                         await ref
@@ -656,14 +665,14 @@ class RecentlyViewedScreen extends ConsumerWidget {
           if (items.isNotEmpty)
             IconButton(
               tooltip: l10n.t('clear_recently_viewed'),
-              icon: const Icon(Icons.delete_outline),
+              icon: const Icon(LucideIcons.trash2),
               onPressed: () => ref.read(recentProvider.notifier).clear(),
             ),
         ],
       ),
       body: items.isEmpty
           ? EmptyState(
-              icon: Icons.history,
+              icon: LucideIcons.history,
               title: l10n.t('empty_title'),
               body: l10n.t('no_results_body'),
               actionLabel: l10n.t('explore_products'),

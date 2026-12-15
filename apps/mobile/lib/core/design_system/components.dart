@@ -1,7 +1,7 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 
 import '../models/market_models.dart';
-import '../theme/app_theme.dart';
 import '../widgets/category_icon.dart';
 import '../widgets/common_widgets.dart';
 import 'tokens.dart';
@@ -37,8 +37,8 @@ class VButton extends StatelessWidget {
         ? const SizedBox(
             width: 18,
             height: 18,
-            child: CircularProgressIndicator(
-                strokeWidth: 2, color: Colors.white))
+            child:
+                CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
         : (icon != null
             ? Row(
                 mainAxisSize: MainAxisSize.min,
@@ -54,7 +54,7 @@ class VButton extends StatelessWidget {
             : Text(label, maxLines: 1, overflow: TextOverflow.ellipsis));
 
     final ButtonStyle primaryStyle = ElevatedButton.styleFrom(
-      backgroundColor: VColors.ink,
+      backgroundColor: VColors.primary,
       foregroundColor: Colors.white,
       elevation: 0,
       minimumSize: Size(expand ? double.infinity : 0, small ? 42 : 50),
@@ -70,7 +70,7 @@ class VButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(VRadius.button)),
     );
     final ButtonStyle ghostStyle = TextButton.styleFrom(
-      foregroundColor: VColors.ink,
+      foregroundColor: VColors.primary,
       minimumSize: Size(expand ? double.infinity : 0, small ? 40 : 48),
       shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(VRadius.button)),
@@ -180,11 +180,11 @@ class _VSearchFieldState extends State<VSearchField> {
       onSubmitted: widget.onSubmitted,
       decoration: InputDecoration(
         hintText: widget.hint,
-        prefixIcon: const Icon(Icons.search, size: 20),
+        prefixIcon: const Icon(LucideIcons.search, size: 20),
         suffixIcon: _controller.text.isEmpty
             ? null
             : IconButton(
-                icon: const Icon(Icons.close, size: 18),
+                icon: const Icon(LucideIcons.x, size: 18),
                 onPressed: () {
                   _controller.clear();
                   setState(() {});
@@ -205,8 +205,7 @@ class _VSearchFieldState extends State<VSearchField> {
           borderRadius: BorderRadius.circular(VRadius.input),
           borderSide: const BorderSide(color: VColors.ink, width: 1.2),
         ),
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
       ),
     );
   }
@@ -259,15 +258,16 @@ class CategoryRailItem extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(VRadius.card),
       child: SizedBox(
-        width: 92,
+        width: 88,
         child: Column(
           children: <Widget>[
             Container(
-              width: 60,
-              height: 60,
+              width: 64,
+              height: 64,
               decoration: BoxDecoration(
-                color: VColors.mineralTint,
+                color: VColors.surface,
                 borderRadius: BorderRadius.circular(VRadius.card),
+                border: Border.all(color: VColors.border),
               ),
               clipBehavior: Clip.antiAlias,
               child: category.imageUrl.isNotEmpty
@@ -281,7 +281,7 @@ class CategoryRailItem extends StatelessWidget {
                         slug: category.slug,
                         name: category.name,
                         iconSlug: category.icon,
-                        size: 27,
+                        size: 28,
                         color: VColors.ink,
                       ),
                     ),
@@ -297,7 +297,7 @@ class CategoryRailItem extends StatelessWidget {
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
                 height: 1.25,
-                color: AppColors.charcoal,
+                color: VColors.text,
               ),
             ),
           ],

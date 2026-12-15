@@ -1,97 +1,76 @@
-# VORIO — Brand Identity
+# WASL — Brand Identity
 
-## 1. Name
+WASL (وَصْل — "connection") is the marketplace name across the mobile app,
+seller/admin dashboards, and API platform settings. Tagline: **Connect ·
+Discover · Shop** (AR display name: وَصْل).
 
-**VORIO** — short, light, and pronounceable in Arabic, French and English
-(vor-ee-oh / فُوريو / vorio). The initial **V** gives a strong, ownable
-monogram; the soft ending keeps it friendly rather than industrial. The
-`.dz` domain (`vorio.dz`) anchors it to Algeria and the demo accounts use
-the `*@vorio.dz` namespace.
+> This document supersedes the previous VORIO identity (warm canvas / forest
+> green / terracotta). The rename was applied to the Flutter app (package
+> `wasl_marketplace`, application id `com.wasl.marketplace`), the Next.js
+> dashboards, backend platform settings, demo accounts (`@wasl.dz`), and
+> launcher icons. Internal-only identifiers that are not brand-facing
+> (database name `vorio`, DB user `vorio`) were intentionally left unchanged.
 
-Tagline: **“Good finds. Better everyday.”** — as in the storefront showcase
-(`VORIO Premium Shopping App Showcase.png` at the repo root) and the mobile app.
+## Symbol
 
-## 2. Logo & icon concept
+A geometric **W** built from a single ribbon path (two overlapping chevrons):
+Royal Cobalt on light surfaces, white on cobalt/midnight surfaces. It renders
+through `CustomPaint` in Flutter (`_WMarkPainter`), inline SVG in the web
+dashboards, and generated PNG launcher icons (cobalt rounded square, white W).
 
-Assets (concept / demo-ready, vector):
+## Wordmark
 
-| Asset | Path | Use |
+- Latin: **WASL** — extrabold, slight positive tracking, Midnight Ink
+  (`#152238`), or white on dark surfaces.
+- Arabic: **وَصْل** in IBM Plex Sans Arabic extrabold-equivalent weight,
+  tracking 0 (Arabic must never be letter-spaced).
+- Symbol + wordmark lockup is used in app headers, login, splash, and
+  dashboard sidebar/login.
+
+## Palette (tokens are the source of truth)
+
+| Token | Value | Role |
 |---|---|---|
-| App icon | `assets/brand/vorio-icon.svg` | App icon, favicon source, social avatar |
-| Horizontal lockup | `assets/brand/vorio-logo.svg` | Headers, splash, docs |
-| Design tokens | `assets/brand/design-tokens.json` | Machine-readable tokens for clients |
+| Primary (Royal Cobalt) | `#2457D6` | Primary actions, active states, links |
+| Primary Hover/Pressed | `#1D48B5` | Pressed/hover |
+| Primary Light | `#EEF3FF` | Selected chips, active nav pill, tints |
+| Midnight Ink | `#152238` | Headings, wordmark, important text |
+| Background | `#FFFFFF` | Main background (white-first) |
+| Secondary Background | `#F6F8FB` | Secondary regions, image placeholders |
+| Subtle Surface | `#F1F4F8` | Quiet fills |
+| Text Primary | `#101828` | Body text |
+| Text Secondary | `#667085` | Supporting text (muted) |
+| Text Tertiary | `#98A2B3` | Hints, placeholders, meta |
+| Border | `#E6EAF0` | Default borders |
+| Strong Border | `#D5DCE6` | Emphasized borders |
+| Divider | `#EDF0F4` | Hairlines |
+| Coral | `#F0795A` | Promotions/discounts ONLY |
+| Coral Light | `#FFF1EB` | Promotion tints |
+| Success | `#16865A` on `#EAF7F0` | Genuine success states only |
+| Warning | `#B7791F` on `#FFF6E5` | Warnings (text uses darker `#8A5A12`) |
+| Error | `#D64545` on `#FFF0F0` | Errors |
 
-The mark is a **double-chevron V** inside a rounded square ("tile"):
+Coral is never a primary button color; cobalt is the primary action color.
+Green appears only for genuine success semantics.
 
-- The outer white V is the letterform — open at the top, like a valley /
-  a basket / a route pin arriving.
-- The inner terracotta chevron is the "second seller" / the spark — VORIO is a
-  multi-vendor marketplace, so the mark deliberately reads as *two Vs
-  nested*: many sellers, one storefront.
-- Rounded corners (56/256 ≈ 22%) match the app's large-radius card system.
+## Typography
 
-Rules:
+- Latin: **Inter** (bundled OFL statics: Regular/Medium/SemiBold/Bold/ExtraBold)
+- Arabic: **IBM Plex Sans Arabic** (bundled OFL statics), line-height ≥1.5
+- Scale: display 30, page title 24, section 20, product name 15, body 14–16,
+  metadata 12–12.5, labels 11–12. Prices emphasized (17px extrabold ink) but
+  subordinate to the product name.
 
-- Clear space = height of the terracotta chevron on all sides.
-- Minimum icon size: 24 px digital (below that use a plain terracotta V).
-- Never recolour the tile to a gradient, never add drop shadows, never
-  stretch the lockup. On dark backgrounds use the tile version; on forest
-  green backgrounds use the white/terracotta V without the tile.
-- The SVG wordmark uses the Inter fallback stack (to match the mobile app).
-  For production, outline the wordmark paths and ship the outlined asset.
+## Iconography
 
-## 3. Colour
+One family everywhere: **Lucide** outline icons (`lucide_icons_flutter` on
+mobile, `lucide-react` on web dashboards), consistent ~2px stroke language.
+Navigation 22–24px, actions 20–22px, categories 22–28px, small context 16–18px.
+Rating stars are the one deliberate exception (filled Material stars, because
+ratings are a filled-star convention).
 
-| Token | Hex | Role |
-|---|---|---|
-Canonical palette, per the showcase reference
-(`VORIO Premium Shopping App Showcase.png`) and the mobile app tokens:
+## Voice
 
-| Token | Hex | Role |
-|---|---|---|
-| `vorio-background` | `#FAF4EA` | App background — warm off-white |
-| `vorio-primary` | `#17493B` | Primary brand — deep forest green; headers, logo tile |
-| `vorio-accent` | `#C9724A` | Accent — terracotta; CTAs' highlight, prices, the inner chevron. Use sparingly |
-| `vorio-star` | `#E8A33D` | Star / amber — ratings, highlights |
-| `vorio-text` | `#1F2A24` | Primary text — charcoal |
-| `vorio-muted` | `#6B7670` | Secondary text — muted |
-| `vorio-border` | `#E9E2D6` | Borders / dividers on warm off-white |
-| `vorio-surface-product` | `#F3EFE7` | Product surface — cards and product imagery backgrounds |
-
-Deep forest green + terracotta on warm off-white: grounded, premium and
-everyday — the palette of the reference storefront, not flag imagery.
-
-## 4. Typography
-
-| Role | Stack | Weights |
-|---|---|---|
-Typography follows the mobile app: **Inter** for Latin scripts and
-**Noto Sans Arabic** for Arabic.
-
-| Role | Stack | Weights |
-|---|---|---|
-| Display / headings | `Inter, sans-serif` | 700–800 |
-| Body / UI | `Inter, sans-serif` | 400–700 |
-| Arabic | `'Noto Sans Arabic', Inter, sans-serif` | 400–700 |
-
-Scale (px): caption 12 · body 14 · subtitle 16 · title 20 · headline 28 ·
-display 40. Arabic text uses Noto Sans Arabic (matching the mobile app)
-and the client must mirror layout for RTL (handled by the client apps,
-not by tokens).
-
-## 5. Voice (en / fr / ar)
-
-- Plain, helpful, price-honest: state the wilaya, the fee and the total
-  before checkout. Never invent countdowns or fake discounts.
-- French is the default commerce language in much of Algeria; Arabic
-  compliments it. English is the third, technical locale.
-- Money is always shown as **DZD amounts** (e.g. `6 900 DA` / `٦٬٩٠٠ دج`)
-  even though storage is integer centimes.
-
-## 6. Motion & shape tokens
-
-Radius: sm 8 · md 12 · lg 16 · xl 24 · pill 999. Spacing: 4/8/16/24/32.
-Motion: 150 ms hover, 250 ms page transitions; short and functional only,
-and clients should respect reduced-motion preferences.
-
-Full token set: `assets/brand/design-tokens.json`.
+Calm, commercial, specific. Prices in DZD with grouped digits, honest
+availability/discount/delivery copy in EN/FR/AR. No fake urgency, no
+invented claims — promotional surfaces always bind to real campaigns.

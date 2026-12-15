@@ -8,8 +8,8 @@ class AppColors {
   AppColors._();
 
   static const Color background = VColors.canvas;
-  static const Color primary = VColors.ink;
-  static const Color primaryDark = VColors.inkDeep;
+  static const Color primary = VColors.primary;
+  static const Color primaryDark = VColors.primaryHover;
   static const Color accent = VColors.clay;
   static const Color amber = VColors.warning;
   static const Color charcoal = VColors.text;
@@ -19,7 +19,7 @@ class AppColors {
   static const Color surface = VColors.surface;
   static const Color success = VColors.success;
   static const Color error = VColors.error;
-  static const Color softGreen = VColors.mineralTint;
+  static const Color softGreen = VColors.successBg;
   static const Color softAmber = VColors.clayTint;
 
   // Direct token accessors for new code.
@@ -42,9 +42,9 @@ class AppTheme {
     final String fontFamily = isArabic ? 'IBM Plex Sans Arabic' : 'Inter';
 
     const ColorScheme scheme = ColorScheme.light(
-      primary: VColors.ink,
+      primary: VColors.primary,
       onPrimary: Colors.white,
-      primaryContainer: VColors.mineralTint,
+      primaryContainer: VColors.primaryLight,
       onPrimaryContainer: VColors.ink,
       secondary: VColors.clay,
       onSecondary: Colors.white,
@@ -106,7 +106,7 @@ class AppTheme {
         enabledBorder: inputBorder,
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(VRadius.input),
-          borderSide: const BorderSide(color: VColors.ink, width: 1.4),
+          borderSide: const BorderSide(color: VColors.primary, width: 1.4),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(VRadius.input),
@@ -174,7 +174,7 @@ class AppTheme {
       ),
       chipTheme: ChipThemeData(
         backgroundColor: VColors.surface,
-        selectedColor: VColors.mineralTint,
+        selectedColor: VColors.primaryLight,
         side: const BorderSide(color: VColors.border),
         labelStyle: TextStyle(
             fontFamily: fontFamily,
@@ -186,21 +186,22 @@ class AppTheme {
             fontSize: 13,
             fontWeight: FontWeight.w600,
             color: VColors.text),
-        shape: const StadiumBorder(),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: VColors.surface,
-        indicatorColor: VColors.ink,
+        indicatorColor: VColors.primaryLight,
         elevation: 0,
         height: 64,
         labelTextStyle: WidgetStateProperty.resolveWith(
           (Set<WidgetState> states) => TextStyle(
             fontFamily: fontFamily,
             fontSize: 11,
-            fontWeight:
-                states.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
+            fontWeight: states.contains(WidgetState.selected)
+                ? FontWeight.w700
+                : FontWeight.w500,
             color: states.contains(WidgetState.selected)
-                ? Colors.white
+                ? VColors.ink
                 : VColors.muted,
           ),
         ),
@@ -208,7 +209,7 @@ class AppTheme {
           (Set<WidgetState> states) => IconThemeData(
             size: 22,
             color: states.contains(WidgetState.selected)
-                ? Colors.white
+                ? VColors.primary
                 : VColors.muted,
           ),
         ),
@@ -218,10 +219,9 @@ class AppTheme {
           (Set<WidgetState> states) => Colors.white,
         ),
         trackColor: WidgetStateProperty.resolveWith(
-          (Set<WidgetState> states) =>
-              states.contains(WidgetState.selected)
-                  ? VColors.ink
-                  : VColors.mineralTint,
+          (Set<WidgetState> states) => states.contains(WidgetState.selected)
+              ? VColors.primary
+              : VColors.subtleSurface,
         ),
         trackOutlineColor: WidgetStateProperty.resolveWith(
           (Set<WidgetState> states) => VColors.border,
@@ -229,10 +229,9 @@ class AppTheme {
       ),
       checkboxTheme: CheckboxThemeData(
         fillColor: WidgetStateProperty.resolveWith(
-          (Set<WidgetState> states) =>
-              states.contains(WidgetState.selected)
-                  ? VColors.ink
-                  : Colors.transparent,
+          (Set<WidgetState> states) => states.contains(WidgetState.selected)
+              ? VColors.primary
+              : Colors.transparent,
         ),
         checkColor: WidgetStateProperty.all(Colors.white),
         side: const BorderSide(color: VColors.mineral),
@@ -240,10 +239,9 @@ class AppTheme {
       ),
       radioTheme: RadioThemeData(
         fillColor: WidgetStateProperty.resolveWith(
-          (Set<WidgetState> states) =>
-              states.contains(WidgetState.selected)
-                  ? VColors.ink
-                  : VColors.mineral,
+          (Set<WidgetState> states) => states.contains(WidgetState.selected)
+              ? VColors.primary
+              : VColors.mineral,
         ),
       ),
       snackBarTheme: SnackBarThemeData(
@@ -267,7 +265,7 @@ class AppTheme {
         ),
       ),
       progressIndicatorTheme:
-          const ProgressIndicatorThemeData(color: VColors.clayDark),
+          const ProgressIndicatorThemeData(color: VColors.primary),
     );
   }
 }

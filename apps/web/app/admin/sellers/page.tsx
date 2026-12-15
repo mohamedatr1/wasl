@@ -205,7 +205,7 @@ function AdminSellersInner() {
               {pending.action === "approve" ? "Approve" : "Suspend"}{" "}
               <span className="font-semibold text-ink">“{storeName(pending.seller)}”</span>
               {pending.action === "approve"
-                ? ". They will be able to publish products and trade on VORIO."
+                ? ". They will be able to publish products and trade on WASL."
                 : ". They will no longer be able to publish products or trade until reactivated."}
             </>
           ) : null

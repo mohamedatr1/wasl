@@ -205,15 +205,15 @@ def test_admin_settings_defaults_put_audit_and_rbac(client):
     r = client.get("/api/v1/admin/settings", headers=H(admin["token"]))
     assert r.status_code == 200, r.text
     s = r.json()
-    assert s["platform_name"] == "VORIO" and s["currency"] == "DZD"
+    assert s["platform_name"] == "WASL" and s["currency"] == "DZD"
     assert s["sandbox_payments_enabled"] is True and s["default_delivery_fee_minor"] == 50000
     # PUT flat dict (web shape), including a brand-new key and a typed number
-    r = client.put("/api/v1/admin/settings", headers=H(admin["token"]), json={"platform_name": "VORIO Markets", "commission_percent": 15, "sandbox_payments_enabled": False})
-    assert r.status_code == 200 and r.json()["platform_name"] == "VORIO Markets"
+    r = client.put("/api/v1/admin/settings", headers=H(admin["token"]), json={"platform_name": "WASL Markets", "commission_percent": 15, "sandbox_payments_enabled": False})
+    assert r.status_code == 200 and r.json()["platform_name"] == "WASL Markets"
     assert r.json()["commission_percent"] == 15 and r.json()["sandbox_payments_enabled"] is False
     # persisted + PATCH alias
     r = client.patch("/api/v1/admin/settings", headers=H(admin["token"]), json={"tagline": "New tagline"})
-    assert r.status_code == 200 and r.json()["tagline"] == "New tagline" and r.json()["platform_name"] == "VORIO Markets"
+    assert r.status_code == 200 and r.json()["tagline"] == "New tagline" and r.json()["platform_name"] == "WASL Markets"
     # RBAC: seller/customer cannot write
     assert client.put("/api/v1/admin/settings", headers=H(seller["token"]), json={"platform_name": "Hax"}).status_code == 403
     assert client.put("/api/v1/admin/settings", headers=H(cust["token"]), json={"platform_name": "Hax"}).status_code == 403

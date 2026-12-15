@@ -40,16 +40,46 @@ String formatRating(double rating) {
 
 const Map<String, List<String>> _months = <String, List<String>>{
   'en': <String>[
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
   ],
   'fr': <String>[
-    'janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin',
-    'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.',
+    'janv.',
+    'févr.',
+    'mars',
+    'avr.',
+    'mai',
+    'juin',
+    'juil.',
+    'août',
+    'sept.',
+    'oct.',
+    'nov.',
+    'déc.',
   ],
   'ar': <String>[
-    'يناير', 'فبراير', 'مارس', 'أفريل', 'ماي', 'جوان',
-    'جويلية', 'أوت', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر',
+    'يناير',
+    'فبراير',
+    'مارس',
+    'أفريل',
+    'ماي',
+    'جوان',
+    'جويلية',
+    'أوت',
+    'سبتمبر',
+    'أكتوبر',
+    'نوفمبر',
+    'ديسمبر',
   ],
 };
 
@@ -64,10 +94,8 @@ String formatDate(DateTime? date, String languageCode) {
 /// Parses a user-entered price in DA (e.g. "24 900" or "24,900.50")
 /// into minor units. Returns null when unparseable.
 int? parsePriceToMinor(String raw) {
-  String s = raw
-      .replaceAll(' ', '')
-      .replaceAll('\u202F', '')
-      .replaceAll('\u00A0', '');
+  String s =
+      raw.replaceAll(' ', '').replaceAll('\u202F', '').replaceAll('\u00A0', '');
   if (s.contains(',') && s.contains('.')) {
     // "24,900.50" — comma is a thousands separator.
     s = s.replaceAll(',', '');
