@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/providers.dart';
 import '../../features/account/account_screen.dart';
 import '../../features/authentication/auth_screen.dart';
+import '../../features/account/legal_screen.dart';
 import '../../features/cart/cart_screen.dart';
 import '../../features/catalog/catalog_screen.dart';
 import '../../features/checkout/checkout_screen.dart';
@@ -256,6 +257,12 @@ GoRouter createAppRouter() {
         pageBuilder: (BuildContext context, GoRouterState state) =>
             _fadeSlidePage(context, state,
                 OrderDetailScreen(orderId: state.pathParameters['id'] ?? '')),
+      ),
+      GoRoute(
+        path: '/legal',
+        name: 'legal',
+        pageBuilder: (BuildContext context, GoRouterState state) =>
+            _fadeSlidePage(context, state, const LegalScreen()),
       ),
       GoRoute(
         path: '/notifications',

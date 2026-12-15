@@ -41,3 +41,7 @@ htmlcov/
 
 # Built APK artifacts (deliverables live at repo root, not versioned)
 *.apk
+RELEASE_SIGNING.local.md
+*.jks
+**/keystore.properties
+backups/

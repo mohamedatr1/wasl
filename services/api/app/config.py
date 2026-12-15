@@ -1,5 +1,6 @@
 import os
 import secrets as _secrets
+import warnings as _warnings
 from functools import lru_cache
 from pathlib import Path
 
@@ -84,6 +85,18 @@ class Settings(BaseSettings):
     fcm_access_token: str = ""
     fcm_project_id: str = ""
     fcm_service_account_path: str = ""
+    # Transactional email (password reset). Empty SMTP_HOST = console provider (dev only).
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    smtp_from: str = "no-reply@wasl.dz"
+    smtp_tls: bool = True
+    # Shared rate limiting across instances (optional; empty = in-process).
+    redis_url: str = ""
+    # Protect GET /metrics with this token (X-Metrics-Token header) in production.
+    metrics_token: str = ""
+    sentry_dsn: str = ""
     # Directory served at /assets (seed demo images). Env override: DEMO_ASSETS_DIR.
     demo_assets_dir: str = ""
     # When set, relative media URLs are absolutized against this origin
@@ -102,6 +115,14 @@ class Settings(BaseSettings):
             secret = self.jwt_secret or ""
             if not secret or secret == DEFAULT_JWT_SECRET or len(secret) < 32:
                 raise ValueError("JWT_SECRET must be set to a strong (>=32 chars) non-default value when APP_ENV=production")
+            if "localhost" in self.cors_origins or "127.0.0.1" in self.cors_origins:
+                _warnings.warn("CORS_ORIGINS contains localhost origins in production", UserWarning)
+            if not self.smtp_host:
+                _warnings.warn("SMTP_HOST not set: password-reset emails will not be delivered", UserWarning)
+            if not self.stripe_secret_key:
+                _warnings.warn("STRIPE_SECRET_KEY not set: card payments disabled (COD only)", UserWarning)
+            if not self.metrics_token:
+                _warnings.warn("METRICS_TOKEN not set: /metrics is unauthenticated", UserWarning)
         return self
 
 

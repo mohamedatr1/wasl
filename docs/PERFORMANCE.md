@@ -14,9 +14,12 @@ lower bound, not production capacity. Rate limiter was disabled via
 only, then restored.
 
 Concurrent mixed load (500 requests, 10 workers, weighted
-products/home/suggestions/categories — 500/500 HTTP 200, 34.2s,
-14.6 rps): p50 227ms, p95 2116ms, p99 3633ms. The tail is dominated by
-`/home` and CPU contention on the shared box.
+products/home/suggestions/categories — 500/500 HTTP 200, 26.4s,
+19.0 rps, p50 458ms, p95 1050ms, p99 2752ms; final WASL code with the
+`/home` cache, measured 2026-12-15 evening on the same shared box).
+The tail remains dominated by CPU contention on this shared dev machine
+with multiple services and build tooling running; treat it as a
+pessimistic lower bound, not production capacity.
 
 Sequential per-endpoint medians (8 requests each, limiter on):
 

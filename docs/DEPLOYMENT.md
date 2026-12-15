@@ -163,3 +163,63 @@ Repo-root `.env.example` mirrors this table for seed tooling
 | `Database tables missing` | Run `alembic upgrade head` in `services/api` with `DATABASE_URL` pointing at the target DB |
 | Images 404 in app | Mount `assets/demo-images/` at `/assets/demo-images/` on the host serving the client |
 | `validate_demo_assets` FAIL on downloads | Re-run `scripts/fetch_demo_images.py` (records failures honestly in the manifest), then validate again |
+
+
+## Production operations addendum (WASL)
+
+### Environment
+Copy `.env.production.example` (repo root) to `services/api/.env` on the
+server and fill every secret. `APP_ENV=production` fails closed on a
+missing/default/short `JWT_SECRET` and warns on localhost CORS origins,
+missing SMTP, missing Stripe keys, and an unprotected `/metrics`.
+
+### Email (password reset)
+Set `SMTP_HOST/PORT/USER/PASSWORD/FROM/TLS`. Without SMTP the console
+provider logs undelivered mail (dev only) and reset emails are NOT
+delivered — reset tokens are never returned in API responses unless
+`DEV_EXPOSE_RESET_TOKEN=true` (dev/tests only).
+
+### Backups & restore (drill executed)
+- Backup: `powershell -File scripts\backup_db.ps1` (pg_dump custom format
+  to `backups/`, keeps last 14). Schedule with Task Scheduler/cron +
+  copy off-box.
+- Restore drill: `powershell -File scripts\restore_db.ps1 -File <dump>`
+  restores into `vorio_restore_test` by default and prints row counts.
+  Verified 2026-12-15: backup → restore → 18 users / 132 products /
+  18 orders, scratch DB dropped. Run quarterly and after major migrations.
+
+### Demo accounts — disable before shared deployment
+`python scripts\disable_demo_accounts.py` (dry-run) then `--execute` to
+deactivate all `@wasl.dz` demo accounts and revoke their sessions.
+The seed script itself refuses non-loopback/production targets.
+
+### Metrics & error tracking
+- `GET /metrics` emits Prometheus counters (`wasl_http_requests_total`,
+  `wasl_uptime_seconds`). Set `METRICS_TOKEN` and scrape with header
+  `X-Metrics-Token` in production.
+- Set `SENTRY_DSN` to enable Sentry (initialised lazily; failures to init
+  are logged, never fatal). Database query errors remain in structured logs.
+
+### Scaling
+- API: run `--workers 2`+ (see `infra/systemd/wasl-api.service`) and set
+  `REDIS_URL` so rate limiting is shared across workers (fixed-window
+  Redis counters with in-process fallback). Home/recommendation caches are
+  per-process TTL caches — correct but not shared; Redis is the next step
+  if you scale beyond a small fleet.
+- Reverse proxy: `infra/nginx/wasl.conf` (TLS, `/assets` served from disk
+  with 30-day immutable caching, dashboards on apex, API on `api.`).
+
+### Security verification (repeatable)
+`python scripts\security_check.py --prod-base-url http://127.0.0.1:8010`
+runs live checks: unauthenticated/customer admin rejection, evil-CORS
+non-echo, security headers, reset-token non-exposure, SQLi-shaped input
+handling, cross-user order IDOR (full checkout flow), and — against a
+production-mode instance — sandbox-payment rejection. All checks passed
+2026-12-15.
+
+### Mobile release
+Android signing keystore is generated locally (gitignored
+`android/keystore.properties` + `RELEASE_SIGNING.local.md` at repo root —
+back up both offline). Signed release APK verified with `apksigner`.
+Store builds must use a real HTTPS `API_BASE_URL` and must NOT set
+`ALLOW_INSECURE_API`. iOS: see `docs/IOS_RELEASE.md`.

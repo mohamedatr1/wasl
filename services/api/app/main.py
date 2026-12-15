@@ -36,6 +36,16 @@ logger.handlers = [handler]
 logger.setLevel(logging.INFO)
 logger.propagate = False
 
+if settings.sentry_dsn:
+    try:
+        import sentry_sdk
+        sentry_sdk.init(dsn=settings.sentry_dsn, environment=settings.app_env, traces_sample_rate=0.0)
+        logger.info("sentry initialized", extra={"context": {"environment": settings.app_env}})
+    except Exception as _exc:
+        logger.warning("sentry init failed", extra={"context": {"error": str(_exc)}})
+
+_METRICS = {"counts": {}, "started_at": time.time()}
+
 
 @asynccontextmanager
 async def lifespan(_app):
@@ -49,9 +59,9 @@ app.add_exception_handler(StarletteHTTPException, http_error_handler)
 app.add_exception_handler(RequestValidationError, validation_handler)
 
 if settings.rate_limit_enabled:
-    from app.rate_limit import RateLimitMiddleware
+    from app.rate_limit import RateLimitMiddleware, build_limiter
 
-    app.add_middleware(RateLimitMiddleware, global_limit=settings.rate_limit_per_minute, auth_limit=settings.auth_rate_limit_per_minute, trusted_proxy_count=settings.trusted_proxy_count)
+    app.add_middleware(RateLimitMiddleware, limiter=build_limiter(settings), trusted_proxy_count=settings.trusted_proxy_count)
 
 from app.rate_limit import BodySizeLimitMiddleware
 
@@ -76,6 +86,8 @@ async def request_middleware(request: Request, call_next):
     response.headers["X-Frame-Options"] = "DENY"
     if request.url.path.startswith("/api/v1/auth/"):
         response.headers["Cache-Control"] = "no-store"
+    _mkey = (request.method, "/" + "/".join(request.url.path.strip("/").split("/")[:3]), response.status_code)
+    _METRICS["counts"][_mkey] = _METRICS["counts"].get(_mkey, 0) + 1
     logger.info("request", extra={"context": {"request_id": rid, "method": request.method, "path": request.url.path, "status": response.status_code, "duration_ms": round((time.time() - start) * 1000, 2)}})
     return response
 
@@ -95,6 +107,22 @@ def ready():
         logger.warning("readiness check failed", extra={"context": {"error": str(exc)}})
         from fastapi.responses import JSONResponse
         return JSONResponse(status_code=503, content={"error": {"code": "not_ready", "message": "database unavailable"}})
+
+
+@app.get("/metrics", tags=["system"])
+def metrics(request: Request):
+    if settings.metrics_token and request.headers.get("X-Metrics-Token") != settings.metrics_token:
+        from fastapi.responses import JSONResponse
+        return JSONResponse(status_code=401, content={"error": {"code": "unauthorized", "message": "Invalid metrics token"}})
+    lines = [
+        "# HELP wasl_http_requests_total HTTP requests by method, path prefix and status",
+        "# TYPE wasl_http_requests_total counter",
+    ]
+    for (method, path, status), count in sorted(_METRICS["counts"].items()):
+        lines.append(f'wasl_http_requests_total{{method="{method}",path="{path}",status="{status}"}} {count}')
+    lines.append(f"wasl_uptime_seconds {int(time.time() - _METRICS['started_at'])}")
+    from fastapi.responses import PlainTextResponse
+    return PlainTextResponse("\n".join(lines) + "\n")
 
 
 # routers last

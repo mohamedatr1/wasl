@@ -208,7 +208,7 @@ class AccountScreen extends ConsumerWidget {
                 ),
                 const Divider(height: 1),
                 ListTile(
-                  leading: const Icon(Icons.manage_search_outlined),
+                  leading: const Icon(LucideIcons.history),
                   title: Text(l10n.t('clear_history')),
                   onTap: () async {
                     await ref.read(searchHistoryProvider.notifier).clear();
@@ -217,6 +217,15 @@ class AccountScreen extends ConsumerWidget {
                       showAppSnack(context, l10n.t('done'));
                     }
                   },
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(LucideIcons.shieldCheck),
+                  title: Text(l10n.t('legal_title')),
+                  subtitle: Text(l10n.t('privacy_policy')),
+                  trailing: const Icon(LucideIcons.chevronRight,
+                      color: AppColors.muted),
+                  onTap: () => context.push('/legal'),
                 ),
               ],
             ),

@@ -70,6 +70,50 @@ class RateLimiter:
             self.cleanup(now)
 
 
+class RedisRateLimiter:
+    """Shared fixed-window limiter backed by Redis (multi-instance deploys).
+
+    Counter key includes the current minute window; batches reset each minute
+    (max burst 2x at window edges — same practical profile as the in-process
+    token bucket). Falls back to the in-process limiter if Redis errors.
+    """
+
+    def __init__(self, client, global_limit: int = 120, auth_limit: int = 20):
+        self.client = client
+        self.global_limit = max(1, int(global_limit))
+        self.auth_limit = max(1, int(auth_limit))
+        self.fallback = RateLimiter(global_limit=global_limit, auth_limit=auth_limit)
+
+    def check(self, key: str, limit: int, now: float = None):
+        try:
+            ts = int(time.time())
+            rkey = f"wasl:rl:{key}:{ts // 60}"
+            count = int(self.client.incr(rkey))
+            if count == 1:
+                self.client.expire(rkey, 70)
+            if count <= int(limit):
+                return True, 0
+            return False, max(1, 60 - (ts % 60))
+        except Exception:
+            logger.warning("redis rate limiter unavailable, falling back to in-process", extra={"context": {}})
+            return self.fallback.check(key, limit, now=now)
+
+
+def build_limiter(settings):
+    """Pick Redis-backed limiter when REDIS_URL is set (and reachable), else in-process."""
+    redis_url = getattr(settings, "redis_url", "") or ""
+    if redis_url:
+        try:
+            import redis as _redis
+            client = _redis.Redis.from_url(redis_url, socket_connect_timeout=2, decode_responses=True)
+            client.ping()
+            logger.info("rate limiter: redis backend", extra={"context": {}})
+            return RedisRateLimiter(client, settings.rate_limit_per_minute, settings.auth_rate_limit_per_minute)
+        except Exception as exc:
+            logger.warning("redis rate limiter unavailable at startup, using in-process", extra={"context": {"error": str(exc)}})
+    return RateLimiter(global_limit=settings.rate_limit_per_minute, auth_limit=settings.auth_rate_limit_per_minute)
+
+
 def _client_ip(scope, headers: dict, trusted_proxy_count: int = 0) -> str:
     # Only trust X-Forwarded-For behind a known number of proxies (take the hop
     # from the right); otherwise any client could spoof its IP by header.

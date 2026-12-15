@@ -1,0 +1,22 @@
+[Unit]
+Description=WASL API (FastAPI/uvicorn)
+After=network.target postgresql.service redis.service
+Wants=postgresql.service
+
+[Service]
+Type=simple
+User=wasl
+WorkingDirectory=/srv/wasl/services/api
+EnvironmentFile=/srv/wasl/services/api/.env
+ExecStart=/srv/wasl/services/api/.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 2
+Restart=always
+RestartSec=3
+# Rate limiting is shared via REDIS_URL in production (see .env.production.example);
+# without Redis each worker keeps its own buckets (limits multiply by worker count).
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ReadWritePaths=/srv/wasl/assets
+
+[Install]
+WantedBy=multi-user.target

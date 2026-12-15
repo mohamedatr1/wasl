@@ -12,6 +12,7 @@ from app.helpers import user_out, audit, as_utc
 from app.models import User, RefreshSession, PasswordResetToken
 from app.schemas import RegisterIn, LoginIn, RefreshIn, LogoutIn, PasswordResetRequestIn, PasswordResetConfirmIn
 from app.security import hash_password, verify_password, create_access_token, new_refresh_token, hash_token, needs_rehash
+from app.emailer import send_password_reset_email
 from app.services import now_utc
 
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
@@ -172,6 +173,10 @@ def password_reset_request(body: PasswordResetRequestIn, request: Request, db: S
             result["reset_token"] = raw
             result["sandbox"] = True
     db.commit()
+    if user:
+        # Deliver out-of-band (email). Failures are logged inside the provider
+        # and never change the non-enumerating response.
+        send_password_reset_email(user.email, raw)
     return result
 
 
