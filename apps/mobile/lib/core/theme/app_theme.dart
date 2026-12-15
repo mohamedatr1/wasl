@@ -1,25 +1,35 @@
 import 'package:flutter/material.dart';
 
-/// Design tokens from the VORIO showcase:
-/// warm off-white bg, deep forest green primary, terracotta accent,
-/// amber stars, charcoal text, warm borders / image backgrounds.
+import '../design_system/tokens.dart';
+
+/// Semantic color aliases kept for existing call sites; values now resolve
+/// to the Editorial Commerce tokens in `core/design_system/tokens.dart`.
 class AppColors {
   AppColors._();
 
-  static const Color background = Color(0xFFFAF4EA);
-  static const Color primary = Color(0xFF17493B);
-  static const Color primaryDark = Color(0xFF0F352A);
-  static const Color accent = Color(0xFFC9724A);
-  static const Color amber = Color(0xFFE8A33D);
-  static const Color charcoal = Color(0xFF1F2A24);
-  static const Color muted = Color(0xFF6B7670);
-  static const Color border = Color(0xFFE9E2D6);
-  static const Color imageBackground = Color(0xFFF3EFE7);
-  static const Color surface = Color(0xFFFFFFFF);
-  static const Color success = Color(0xFF2E7D52);
-  static const Color error = Color(0xFFB3261E);
-  static const Color softGreen = Color(0xFFE4EFE8);
-  static const Color softAmber = Color(0xFFFBEED3);
+  static const Color background = VColors.canvas;
+  static const Color primary = VColors.ink;
+  static const Color primaryDark = VColors.inkDeep;
+  static const Color accent = VColors.clay;
+  static const Color amber = VColors.warning;
+  static const Color charcoal = VColors.text;
+  static const Color muted = VColors.muted;
+  static const Color border = VColors.border;
+  static const Color imageBackground = VColors.surfaceAlt;
+  static const Color surface = VColors.surface;
+  static const Color success = VColors.success;
+  static const Color error = VColors.error;
+  static const Color softGreen = VColors.mineralTint;
+  static const Color softAmber = VColors.clayTint;
+
+  // Direct token accessors for new code.
+  static const Color ink = VColors.ink;
+  static const Color canvas = VColors.canvas;
+  static const Color mineral = VColors.mineral;
+  static const Color clay = VColors.clay;
+  static const Color clayDark = VColors.clayDark;
+  static const Color clayTint = VColors.clayTint;
+  static const Color mineralTint = VColors.mineralTint;
 }
 
 class AppTheme {
@@ -27,190 +37,162 @@ class AppTheme {
 
   static ThemeData build(Locale locale) {
     final bool isArabic = locale.languageCode == 'ar';
-    // Bundled local fonts only (assets/fonts, OFL): Inter for en/fr,
-    // Noto Sans Arabic for ar, each with the other as fallback.
-    final String fontFamily = isArabic ? 'NotoSansArabic' : 'Inter';
-    final TextTheme textTheme = TextTheme(
-      headlineSmall: TextStyle(
-        fontFamily: fontFamily,
-        fontSize: 22,
-        fontWeight: FontWeight.w700,
-        color: AppColors.charcoal,
-      ),
-      titleLarge: TextStyle(
-        fontFamily: fontFamily,
-        fontSize: 18,
-        fontWeight: FontWeight.w700,
-        color: AppColors.charcoal,
-      ),
-      titleMedium: TextStyle(
-        fontFamily: fontFamily,
-        fontSize: 15,
-        fontWeight: FontWeight.w600,
-        color: AppColors.charcoal,
-      ),
-      titleSmall: TextStyle(
-        fontFamily: fontFamily,
-        fontSize: 14,
-        fontWeight: FontWeight.w600,
-        color: AppColors.charcoal,
-      ),
-      bodyLarge: TextStyle(
-        fontFamily: fontFamily,
-        fontSize: 16,
-        color: AppColors.charcoal,
-      ),
-      bodyMedium: TextStyle(
-        fontFamily: fontFamily,
-        fontSize: 14,
-        color: AppColors.charcoal,
-      ),
-      bodySmall: TextStyle(
-        fontFamily: fontFamily,
-        fontSize: 12,
-        color: AppColors.muted,
-      ),
-      labelLarge: TextStyle(
-        fontFamily: fontFamily,
-        fontSize: 14,
-        fontWeight: FontWeight.w600,
-        color: AppColors.charcoal,
-      ),
-      labelMedium: TextStyle(
-        fontFamily: fontFamily,
-        fontSize: 12,
-        fontWeight: FontWeight.w600,
-        color: AppColors.charcoal,
-      ),
-      labelSmall: TextStyle(
-        fontFamily: fontFamily,
-        fontSize: 11,
-        color: AppColors.muted,
-      ),
-    );
+    // Bundled local fonts only: Inter (en/fr), IBM Plex Sans Arabic (ar),
+    // each with the other as fallback.
+    final String fontFamily = isArabic ? 'IBM Plex Sans Arabic' : 'Inter';
 
     const ColorScheme scheme = ColorScheme.light(
-      primary: AppColors.primary,
+      primary: VColors.ink,
       onPrimary: Colors.white,
-      primaryContainer: AppColors.softGreen,
-      onPrimaryContainer: AppColors.primaryDark,
-      secondary: AppColors.accent,
+      primaryContainer: VColors.mineralTint,
+      onPrimaryContainer: VColors.ink,
+      secondary: VColors.clay,
       onSecondary: Colors.white,
-      surface: AppColors.surface,
-      onSurface: AppColors.charcoal,
-      error: AppColors.error,
-      outline: AppColors.border,
+      surface: VColors.surface,
+      onSurface: VColors.text,
+      error: VColors.error,
+      outline: VColors.border,
     );
 
     final RoundedRectangleBorder cardBorder = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(16),
-      side: const BorderSide(color: AppColors.border),
+      borderRadius: BorderRadius.circular(VRadius.card),
+      side: const BorderSide(color: VColors.border),
+    );
+
+    final OutlineInputBorder inputBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(VRadius.input),
+      borderSide: const BorderSide(color: VColors.border),
     );
 
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
-      scaffoldBackgroundColor: AppColors.background,
+      scaffoldBackgroundColor: VColors.canvas,
       fontFamily: fontFamily,
       fontFamilyFallback: <String>[
-        if (isArabic) 'Inter' else 'NotoSansArabic',
+        if (isArabic) 'Inter' else 'IBM Plex Sans Arabic',
       ],
-      textTheme: textTheme,
+      textTheme: VType.textTheme(fontFamily, arabic: isArabic),
       appBarTheme: AppBarTheme(
-        backgroundColor: AppColors.background,
-        foregroundColor: AppColors.charcoal,
+        backgroundColor: VColors.canvas,
+        foregroundColor: VColors.text,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
         titleTextStyle: TextStyle(
           fontFamily: fontFamily,
-          fontSize: 19,
+          fontSize: 18,
           fontWeight: FontWeight.w700,
-          color: AppColors.charcoal,
+          height: 1.3,
+          color: VColors.text,
         ),
-        iconTheme: const IconThemeData(color: AppColors.charcoal, size: 24),
+        iconTheme: const IconThemeData(color: VColors.text, size: 24),
       ),
       cardTheme: CardTheme(
-        color: AppColors.surface,
+        color: VColors.surface,
         elevation: 0,
         shape: cardBorder,
         margin: EdgeInsets.zero,
       ),
-      dividerTheme: const DividerThemeData(color: AppColors.border, thickness: 1),
+      dividerTheme: const DividerThemeData(color: VColors.border, thickness: 1),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.surface,
-        prefixIconColor: AppColors.muted,
+        fillColor: VColors.surface,
+        prefixIconColor: VColors.mineral,
+        suffixIconColor: VColors.mineral,
         hintStyle: TextStyle(
-            fontFamily: fontFamily, color: AppColors.muted, fontSize: 14),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(28),
-          borderSide: const BorderSide(color: AppColors.border),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(28),
-          borderSide: const BorderSide(color: AppColors.border),
-        ),
+            fontFamily: fontFamily, color: VColors.muted, fontSize: 14),
+        border: inputBorder,
+        enabledBorder: inputBorder,
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(28),
-          borderSide: const BorderSide(color: AppColors.primary, width: 1.4),
+          borderRadius: BorderRadius.circular(VRadius.input),
+          borderSide: const BorderSide(color: VColors.ink, width: 1.4),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(28),
-          borderSide: const BorderSide(color: AppColors.error),
+          borderRadius: BorderRadius.circular(VRadius.input),
+          borderSide: const BorderSide(color: VColors.error),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(VRadius.input),
+          borderSide: const BorderSide(color: VColors.error, width: 1.4),
         ),
         contentPadding:
-            const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primary,
+          backgroundColor: VColors.ink,
           foregroundColor: Colors.white,
           elevation: 0,
-          minimumSize: const Size.fromHeight(52),
+          minimumSize: const Size(0, 50),
           textStyle: TextStyle(
               fontFamily: fontFamily,
               fontSize: 15,
-              fontWeight: FontWeight.w700),
+              fontWeight: FontWeight.w600),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(28),
+            borderRadius: BorderRadius.circular(VRadius.button),
           ),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: AppColors.primary,
+          backgroundColor: VColors.ink,
           foregroundColor: Colors.white,
+          elevation: 0,
+          textStyle: TextStyle(
+              fontFamily: fontFamily,
+              fontSize: 15,
+              fontWeight: FontWeight.w600),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(28),
+            borderRadius: BorderRadius.circular(VRadius.button),
           ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.primary,
-          side: const BorderSide(color: AppColors.border),
+          foregroundColor: VColors.ink,
+          side: const BorderSide(color: VColors.border),
+          elevation: 0,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(28),
+            borderRadius: BorderRadius.circular(VRadius.button),
           ),
-          minimumSize: const Size.fromHeight(48),
+          minimumSize: const Size(0, 48),
+          textStyle: TextStyle(
+              fontFamily: fontFamily,
+              fontSize: 14,
+              fontWeight: FontWeight.w600),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: VColors.ink,
+          textStyle: TextStyle(
+              fontFamily: fontFamily,
+              fontSize: 14,
+              fontWeight: FontWeight.w600),
         ),
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: AppColors.surface,
-        selectedColor: AppColors.primary,
-        side: const BorderSide(color: AppColors.border),
+        backgroundColor: VColors.surface,
+        selectedColor: VColors.mineralTint,
+        side: const BorderSide(color: VColors.border),
         labelStyle: TextStyle(
             fontFamily: fontFamily,
             fontSize: 13,
-            fontWeight: FontWeight.w600),
+            fontWeight: FontWeight.w600,
+            color: VColors.text),
+        secondaryLabelStyle: TextStyle(
+            fontFamily: fontFamily,
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: VColors.text),
         shape: const StadiumBorder(),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: AppColors.surface,
-        indicatorColor: AppColors.softGreen,
+        backgroundColor: VColors.surface,
+        indicatorColor: VColors.ink,
         elevation: 0,
-        height: 68,
+        height: 64,
         labelTextStyle: WidgetStateProperty.resolveWith(
           (Set<WidgetState> states) => TextStyle(
             fontFamily: fontFamily,
@@ -218,38 +200,74 @@ class AppTheme {
             fontWeight:
                 states.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
             color: states.contains(WidgetState.selected)
-                ? AppColors.primary
-                : AppColors.muted,
+                ? Colors.white
+                : VColors.muted,
           ),
         ),
         iconTheme: WidgetStateProperty.resolveWith(
           (Set<WidgetState> states) => IconThemeData(
-            size: 24,
+            size: 22,
             color: states.contains(WidgetState.selected)
-                ? AppColors.primary
-                : AppColors.muted,
+                ? Colors.white
+                : VColors.muted,
           ),
         ),
       ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith(
+          (Set<WidgetState> states) => Colors.white,
+        ),
+        trackColor: WidgetStateProperty.resolveWith(
+          (Set<WidgetState> states) =>
+              states.contains(WidgetState.selected)
+                  ? VColors.ink
+                  : VColors.mineralTint,
+        ),
+        trackOutlineColor: WidgetStateProperty.resolveWith(
+          (Set<WidgetState> states) => VColors.border,
+        ),
+      ),
+      checkboxTheme: CheckboxThemeData(
+        fillColor: WidgetStateProperty.resolveWith(
+          (Set<WidgetState> states) =>
+              states.contains(WidgetState.selected)
+                  ? VColors.ink
+                  : Colors.transparent,
+        ),
+        checkColor: WidgetStateProperty.all(Colors.white),
+        side: const BorderSide(color: VColors.mineral),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+      ),
+      radioTheme: RadioThemeData(
+        fillColor: WidgetStateProperty.resolveWith(
+          (Set<WidgetState> states) =>
+              states.contains(WidgetState.selected)
+                  ? VColors.ink
+                  : VColors.mineral,
+        ),
+      ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: AppColors.charcoal,
+        backgroundColor: VColors.ink,
         contentTextStyle: TextStyle(
             fontFamily: fontFamily, color: Colors.white, fontSize: 14),
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(VRadius.card)),
       ),
       dialogTheme: DialogTheme(
-        backgroundColor: AppColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        backgroundColor: VColors.surface,
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(VRadius.card)),
       ),
       bottomSheetTheme: const BottomSheetThemeData(
-        backgroundColor: AppColors.surface,
+        backgroundColor: VColors.surface,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+          borderRadius:
+              BorderRadius.vertical(top: Radius.circular(VRadius.sheet)),
         ),
       ),
       progressIndicatorTheme:
-          const ProgressIndicatorThemeData(color: AppColors.primary),
+          const ProgressIndicatorThemeData(color: VColors.clayDark),
     );
   }
 }

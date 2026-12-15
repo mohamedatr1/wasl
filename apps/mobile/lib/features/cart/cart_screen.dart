@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
+import '../../core/design_system/components.dart';
+import '../../core/design_system/tokens.dart';
 import '../../core/localization/app_localizations.dart';
 import '../../core/models/market_models.dart';
 import '../../core/theme/app_theme.dart';
@@ -275,39 +277,66 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                     ),
                   ),
                   const SizedBox(height: 20),
-                  _totalRow(l10n.t('subtotal'), subtotal, l10n.languageCode),
-                  if (totals.discountMinor > 0)
-                    _totalRow(
-                      l10n.t('discount'),
-                      -totals.discountMinor,
-                      l10n.languageCode,
-                      valueColor: AppColors.success,
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: VColors.surface,
+                      borderRadius: BorderRadius.circular(VRadius.card),
+                      border: Border.all(color: VColors.border),
                     ),
-                  _totalRow(
-                    l10n.t('delivery'),
-                    totals.shippingMinor,
-                    l10n.languageCode,
-                  ),
-                  const Divider(height: 28),
-                  Row(
-                    children: <Widget>[
-                      Text(
-                        l10n.t('total'),
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
+                    child: Column(
+                      children: <Widget>[
+                        _totalRow(
+                            l10n.t('subtotal'), subtotal, l10n.languageCode),
+                        if (totals.discountMinor > 0)
+                          _totalRow(
+                            l10n.t('discount'),
+                            -totals.discountMinor,
+                            l10n.languageCode,
+                            valueColor: VColors.success,
+                          ),
+                        _totalRow(
+                          l10n.t('delivery'),
+                          totals.shippingMinor,
+                          l10n.languageCode,
                         ),
-                      ),
-                      const Spacer(),
-                      Text(
-                        formatMoneyMinor(displayTotal, l10n.languageCode),
-                        style: const TextStyle(
-                          fontSize: 19,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.primary,
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Text(
+                            l10n.t('delivery_at_checkout'),
+                            style: const TextStyle(
+                                fontSize: 12,
+                                height: 1.35,
+                                color: VColors.muted),
+                          ),
                         ),
-                      ),
-                    ],
+                        const Divider(height: 24),
+                        Row(
+                          children: <Widget>[
+                            Text(
+                              l10n.t('total'),
+                              style: const TextStyle(
+                                fontSize: 16,
+                                height: 1.3,
+                                fontWeight: FontWeight.w800,
+                                color: VColors.text,
+                              ),
+                            ),
+                            const Spacer(),
+                            Text(
+                              formatMoneyMinor(
+                                  displayTotal, l10n.languageCode),
+                              style: const TextStyle(
+                                fontSize: 20,
+                                height: 1.3,
+                                fontWeight: FontWeight.w800,
+                                color: VColors.ink,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 14),
                   Container(
@@ -331,10 +360,11 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                     ),
                   ),
                   const SizedBox(height: 20),
-                  ElevatedButton.icon(
+                  VButton(
+                    label: l10n.t('continue_to_checkout'),
+                    icon: Icons.arrow_forward,
+                    loading: state.busy,
                     onPressed: state.busy ? null : _goCheckout,
-                    icon: const Icon(Icons.arrow_forward, size: 19),
-                    label: Text(l10n.t('continue_to_checkout')),
                   ),
                 ],
               ),
@@ -348,6 +378,17 @@ class _CartScreenState extends ConsumerState<CartScreen> {
     final int lineTotal = item.lineTotalMinor > 0
         ? item.lineTotalMinor
         : item.computedLineTotal;
+    String variantLabel = '';
+    if (product != null && item.variantId.isNotEmpty) {
+      for (final ProductVariant v in product.variants) {
+        if (v.id == item.variantId) {
+          variantLabel = v.name.isNotEmpty
+              ? v.name
+              : v.attributes.values.join(' · ');
+          break;
+        }
+      }
+    }
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
       child: Padding(
@@ -380,8 +421,20 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                        fontWeight: FontWeight.w700, fontSize: 14),
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14,
+                        height: 1.3),
                   ),
+                  if (variantLabel.isNotEmpty)
+                    Text(
+                      variantLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontSize: 12.5,
+                          height: 1.35,
+                          color: VColors.muted),
+                    ),
                   const SizedBox(height: 4),
                   Text(
                     formatMoneyMinor(
@@ -391,9 +444,30 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                         lang),
                     style: const TextStyle(
                       fontWeight: FontWeight.w800,
-                      color: AppColors.primary,
+                      height: 1.3,
+                      color: VColors.ink,
                     ),
                   ),
+                  if (!item.inStock)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Row(
+                        children: <Widget>[
+                          const Icon(Icons.warning_amber,
+                              size: 14, color: VColors.warningText),
+                          const SizedBox(width: 4),
+                          Text(
+                            l10n.t('out_of_stock'),
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              height: 1.3,
+                              fontWeight: FontWeight.w600,
+                              color: VColors.warningText,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   const SizedBox(height: 8),
                   Row(
                     children: <Widget>[

@@ -34,10 +34,10 @@ dependency_overrides:
 
 flutter:
   uses-material-design: true
-  # Bundled OFL fonts (see assets/fonts/OFL.txt). Static instances were
-  # generated from the official google/fonts variable fonts:
-  #   ofl/inter/Inter[opsz,wght].ttf
-  #   ofl/notosansarabic/NotoSansArabic[wdth,wght].ttf
+  # Bundled OFL fonts (see assets/fonts/OFL*.txt). Inter static instances
+  # were generated from the official google/fonts variable font
+  # ofl/inter/Inter[opsz,wght].ttf; IBM Plex Sans Arabic statics are the
+  # official ofl/ibmplexsansarabic TTFs from google/fonts.
   fonts:
     - family: Inter
       fonts:
@@ -51,13 +51,13 @@ flutter:
           weight: 700
         - asset: assets/fonts/Inter-ExtraBold.ttf
           weight: 800
-    - family: NotoSansArabic
+    - family: IBM Plex Sans Arabic
       fonts:
-        - asset: assets/fonts/NotoSansArabic-Regular.ttf
+        - asset: assets/fonts/IBMPlexSansArabic-Regular.ttf
           weight: 400
-        - asset: assets/fonts/NotoSansArabic-Medium.ttf
+        - asset: assets/fonts/IBMPlexSansArabic-Medium.ttf
           weight: 500
-        - asset: assets/fonts/NotoSansArabic-SemiBold.ttf
+        - asset: assets/fonts/IBMPlexSansArabic-SemiBold.ttf
           weight: 600
-        - asset: assets/fonts/NotoSansArabic-Bold.ttf
+        - asset: assets/fonts/IBMPlexSansArabic-Bold.ttf
           weight: 700

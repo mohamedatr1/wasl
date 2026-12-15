@@ -797,6 +797,7 @@ class CartItem {
     this.lineTotalMinor = 0,
     this.sellerId = '',
     this.sellerName = '',
+    this.inStock = true,
   });
 
   final String id;
@@ -808,6 +809,9 @@ class CartItem {
   final int lineTotalMinor;
   final String sellerId;
   final String sellerName;
+
+  /// Backend per-line availability (`in_stock` in cart_out).
+  final bool inStock;
 
   String get name => product?.name ?? '';
   String get imageUrl => product?.imageUrl ?? '';
@@ -850,6 +854,7 @@ class CartItem {
           : (sellerNameFromProduct.isNotEmpty
               ? sellerNameFromProduct
               : _str(json['seller_name'])),
+      inStock: json['in_stock'] == null ? true : _bool(json['in_stock']),
     );
   }
 }
@@ -1375,6 +1380,7 @@ class Order {
     this.createdAt,
     this.deliveryMethod = '',
     this.paymentMethod = '',
+    this.paymentStatus = '',
     this.trackingNumber = '',
     this.addressSummary = '',
     this.events = const <OrderEvent>[],
@@ -1391,6 +1397,7 @@ class Order {
   final DateTime? createdAt;
   final String deliveryMethod;
   final String paymentMethod;
+  final String paymentStatus;
   final String trackingNumber;
   final String addressSummary;
   final List<OrderEvent> events;
@@ -1449,6 +1456,7 @@ class Order {
       createdAt: _date(json['created_at']),
       deliveryMethod: _str(json['delivery_method']),
       paymentMethod: _str(json['payment_method']),
+      paymentStatus: _str(json['payment_status']).toLowerCase(),
       trackingNumber: tracking,
       addressSummary: addressSummary,
       events: eventList

@@ -135,6 +135,9 @@ class AccountScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 20),
+          Card(
+            child: Column(
+              children: <Widget>[
           _tile(
             context,
             icon: Icons.location_on_outlined,
@@ -148,6 +151,7 @@ class AccountScreen extends ConsumerWidget {
               }
             },
           ),
+          const Divider(height: 1, indent: 18, endIndent: 18),
           _tile(
             context,
             icon: Icons.notifications_outlined,
@@ -155,6 +159,7 @@ class AccountScreen extends ConsumerWidget {
             subtitle: l10n.t('notification_preferences'),
             onTap: () => context.push('/notifications'),
           ),
+          const Divider(height: 1, indent: 18, endIndent: 18),
           _tile(
             context,
             icon: Icons.price_change_outlined,
@@ -169,6 +174,7 @@ class AccountScreen extends ConsumerWidget {
               }
             },
           ),
+          const Divider(height: 1, indent: 18, endIndent: 18),
           _tile(
             context,
             icon: Icons.compare_arrows,
@@ -176,12 +182,16 @@ class AccountScreen extends ConsumerWidget {
             subtitle: l10n.t('compare_empty_body'),
             onTap: () => context.push('/compare'),
           ),
+          const Divider(height: 1, indent: 18, endIndent: 18),
           _tile(
             context,
             icon: Icons.history,
             title: l10n.t('recently_viewed'),
             subtitle: l10n.t('clear_recently_viewed'),
             onTap: () => context.push('/recently-viewed'),
+          ),
+              ],
+            ),
           ),
           const SizedBox(height: 16),
           _sectionLabel(l10n.t('settings')),
@@ -312,24 +322,27 @@ class AccountScreen extends ConsumerWidget {
     required String subtitle,
     required VoidCallback onTap,
   }) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 10),
-      child: ListTile(
-        leading: Container(
-          width: 42,
-          height: 42,
-          decoration: const BoxDecoration(
-            color: AppColors.softGreen,
-            shape: BoxShape.circle,
-          ),
-          child: Icon(icon, color: AppColors.primary, size: 20),
+    return ListTile(
+      leading: Container(
+        width: 42,
+        height: 42,
+        decoration: BoxDecoration(
+          color: AppColors.softGreen,
+          borderRadius: BorderRadius.circular(10),
         ),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-        subtitle: Text(subtitle, style: const TextStyle(fontSize: 12.5)),
-        trailing:
-            const Icon(Icons.chevron_right, color: AppColors.muted),
-        onTap: onTap,
+        child: Icon(icon, color: AppColors.primary, size: 20),
       ),
+      title: Text(title,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontWeight: FontWeight.w700, height: 1.3)),
+      subtitle: Text(subtitle,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 12.5, height: 1.35)),
+      trailing: const Icon(Icons.chevron_right,
+          color: AppColors.muted),
+      onTap: onTap,
     );
   }
 }
@@ -658,13 +671,7 @@ class RecentlyViewedScreen extends ConsumerWidget {
             )
           : GridView.builder(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-              gridDelegate:
-                  const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
-                childAspectRatio: 0.68,
-              ),
+              gridDelegate: productGridDelegate(context, footer: false),
               itemCount: items.length,
               itemBuilder: (BuildContext context, int index) =>
                   ProductCard(product: items[index]),

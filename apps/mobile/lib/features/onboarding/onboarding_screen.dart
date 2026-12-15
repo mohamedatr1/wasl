@@ -139,36 +139,37 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 itemBuilder: (BuildContext context, int index) {
                   final _OnboardingPage page = _pages[index];
                   return Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 32),
+                    padding: const EdgeInsets.symmetric(horizontal: 28),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
                         Container(
-                          width: 150,
-                          height: 150,
+                          width: 76,
+                          height: 76,
                           decoration: BoxDecoration(
-                            color: page.color.withOpacity(0.10),
-                            shape: BoxShape.circle,
+                            color: page.color.withOpacity(0.12),
+                            borderRadius: BorderRadius.circular(18),
                           ),
-                          child: Icon(page.icon, size: 72, color: page.color),
+                          child: Icon(page.icon, size: 38, color: page.color),
                         ),
-                        const SizedBox(height: 36),
+                        const SizedBox(height: 28),
                         Text(
                           l10n.t(page.titleKey),
-                          textAlign: TextAlign.center,
+                          textAlign: TextAlign.start,
                           style: Theme.of(context)
                               .textTheme
                               .headlineSmall
                               ?.copyWith(
-                                fontSize: 27,
-                                height: 1.25,
+                                fontSize: 30,
+                                height: 1.2,
                                 fontWeight: FontWeight.w800,
                               ),
                         ),
                         const SizedBox(height: 14),
                         Text(
                           l10n.t(page.bodyKey),
-                          textAlign: TextAlign.center,
+                          textAlign: TextAlign.start,
                           style: const TextStyle(
                             color: AppColors.muted,
                             fontSize: 15,

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
+import '../design_system/tokens.dart';
 import '../localization/app_localizations.dart';
 import '../models/market_models.dart';
 import '../theme/app_theme.dart';
@@ -110,6 +111,86 @@ class RatingStars extends StatelessWidget {
   }
 }
 
+/// Rating presentation: with no reviews shows a muted localized
+/// "No reviews yet" (never "0.0" with five empty stars); otherwise
+/// stars + average + compact count.
+class RatingView extends StatelessWidget {
+  const RatingView({
+    super.key,
+    required this.rating,
+    required this.count,
+    this.size = 13,
+  });
+
+  final double rating;
+  final int count;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = context.l10n;
+    if (count <= 0) {
+      return Text(
+        l10n.t('no_reviews_yet'),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(
+          fontSize: 12,
+          height: 1.3,
+          color: VColors.muted,
+        ),
+      );
+    }
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        RatingStars(rating: rating, size: size),
+        const SizedBox(width: 4),
+        Text(
+          formatRating(rating),
+          style: const TextStyle(
+            fontSize: 12,
+            height: 1.3,
+            fontWeight: FontWeight.w700,
+            color: VColors.text,
+          ),
+        ),
+        Flexible(
+          child: Text(
+            ' (${formatCompactCount(count)})',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 12,
+              height: 1.3,
+              color: VColors.muted,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Responsive product-grid delegate. The aspect is derived from the
+/// v2 card's intrinsic layout (4/5-ish image + fixed text block) so
+/// cells neither overflow nor leave dead space — this replaces the old
+/// fixed 0.68 aspect that clipped prices at common widths.
+SliverGridDelegateWithFixedCrossAxisCount productGridDelegate(
+  BuildContext context, {
+  bool footer = false,
+}) {
+  final double w = MediaQuery.sizeOf(context).width;
+  final double aspect =
+      w < 360 ? (footer ? 0.49 : 0.58) : (footer ? 0.46 : 0.53);
+  return SliverGridDelegateWithFixedCrossAxisCount(
+    crossAxisCount: 2,
+    mainAxisSpacing: 12,
+    crossAxisSpacing: 12,
+    childAspectRatio: aspect,
+  );
+}
+
 class _StarClipper extends CustomClipper<Rect> {
   const _StarClipper(this.fill);
   final double fill;
@@ -170,9 +251,10 @@ class PriceText extends StatelessWidget {
 }
 
 class VorioLogo extends StatelessWidget {
-  const VorioLogo({super.key, this.compact = false});
+  const VorioLogo({super.key, this.compact = false, this.iconOnly = false});
 
   final bool compact;
+  final bool iconOnly;
 
   @override
   Widget build(BuildContext context) {
@@ -185,16 +267,26 @@ class VorioLogo extends StatelessWidget {
           height: compact ? 26 : 32,
           child: CustomPaint(painter: _VMarkPainter()),
         ),
-        const SizedBox(width: 8),
-        Text(
-          'VORIO',
-          style: TextStyle(
-            fontSize: compact ? 17 : 22,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 0.5,
-            color: AppColors.primary,
+        if (!iconOnly) ...<Widget>[
+          const SizedBox(width: 8),
+        RichText(
+          text: TextSpan(
+            style: TextStyle(
+              fontSize: compact ? 17 : 22,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1.2,
+              color: VColors.ink,
+            ),
+            children: const <TextSpan>[
+              TextSpan(text: 'VORIO'),
+              TextSpan(
+                text: '.',
+                style: TextStyle(color: VColors.clay),
+              ),
+            ],
           ),
         ),
+        ],
       ],
     );
   }
@@ -241,6 +333,7 @@ class ProductCard extends ConsumerWidget {
     this.isComparedOverride,
     this.onCompareToggle,
     this.width,
+    this.showSeller = false,
   });
 
   final Product product;
@@ -251,6 +344,10 @@ class ProductCard extends ConsumerWidget {
   final bool? isComparedOverride;
   final VoidCallback? onCompareToggle;
   final double? width;
+
+  /// Seller line is noisy in discovery grids; enable in list contexts
+  /// (wishlist) where seller identity helps the purchase decision.
+  final bool showSeller;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -280,7 +377,7 @@ class ProductCard extends ConsumerWidget {
               Stack(
                 children: <Widget>[
                   AspectRatio(
-                    aspectRatio: compact ? 1.6 : 1.3,
+                    aspectRatio: compact ? 1.05 : 0.85,
                     child: AppNetworkImage(
                       url: product.imageUrl,
                       width: double.infinity,
@@ -296,7 +393,7 @@ class ProductCard extends ConsumerWidget {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
-                          color: AppColors.accent,
+                          color: VColors.clayTint,
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
@@ -304,29 +401,49 @@ class ProductCard extends ConsumerWidget {
                             'percent': '${product.discountPercent}',
                           }),
                           style: const TextStyle(
-                            color: Colors.white,
+                            color: VColors.clayDark,
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
+                            height: 1.2,
                           ),
                         ),
                       ),
                     ),
                   PositionedDirectional(
-                    top: 4,
-                    end: 4,
-                    child: IconButton(
-                      tooltip: isFav
-                          ? l10n.t('remove_from_saved')
-                          : l10n.t('add_to_saved'),
-                      icon: Icon(
-                        isFav ? Icons.favorite : Icons.favorite_border,
-                        color: isFav ? AppColors.accent : AppColors.charcoal,
-                        size: 22,
+                    top: 8,
+                    end: 8,
+                    child: Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: VColors.surface,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: VColors.border),
                       ),
-                      onPressed: onFavouriteToggle ??
-                          () => ref
-                              .read(wishlistProvider.notifier)
-                              .toggle(product),
+                      child: IconButton(
+                        tooltip: isFav
+                            ? l10n.t('remove_from_saved')
+                            : l10n.t('add_to_saved'),
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(
+                            minWidth: 36, minHeight: 36),
+                        icon: AnimatedScale(
+                          scale: isFav ? 1.12 : 1.0,
+                          duration: VMotion.fast,
+                          curve: VMotion.curve,
+                          child: Icon(
+                            isFav ? Icons.favorite : Icons.favorite_border,
+                            color: isFav
+                                ? VColors.clayDark
+                                : VColors.ink,
+                            size: 19,
+                          ),
+                        ),
+                        onPressed: onFavouriteToggle ??
+                            () => ref
+                                .read(wishlistProvider.notifier)
+                                .toggle(product),
+                      ),
                     ),
                   ),
                   if (!product.inStock)
@@ -337,7 +454,7 @@ class ProductCard extends ConsumerWidget {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
-                          color: AppColors.charcoal.withOpacity(0.85),
+                          color: VColors.ink.withOpacity(0.88),
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
@@ -346,6 +463,33 @@ class ProductCard extends ConsumerWidget {
                             color: Colors.white,
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
+                            height: 1.2,
+                          ),
+                        ),
+                      ),
+                    )
+                  else if (product.stockDeclared &&
+                      product.stock > 0 &&
+                      product.stock <= 5)
+                    PositionedDirectional(
+                      bottom: 8,
+                      start: 8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: VColors.clayTint,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          l10n.t('only_left', <String, String>{
+                            'count': '${product.stock}',
+                          }),
+                          style: const TextStyle(
+                            color: VColors.warningText,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            height: 1.2,
                           ),
                         ),
                       ),
@@ -360,7 +504,7 @@ class ProductCard extends ConsumerWidget {
                   children: <Widget>[
                     Text(
                       product.name,
-                      maxLines: compact ? 1 : 2,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: compact ? 12.5 : 13.5,
@@ -370,33 +514,11 @@ class ProductCard extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Row(
-                      children: <Widget>[
-                        RatingStars(rating: product.rating, size: 13),
-                        const SizedBox(width: 4),
-                        Text(
-                          formatRating(product.rating),
-                          style: const TextStyle(
-                              fontSize: 12,
-                              height: 1.3,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.charcoal),
-                        ),
-                        if (product.ratingCount > 0)
-                          Flexible(
-                            child: Text(
-                              ' (${formatCompactCount(product.ratingCount)})',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                  fontSize: 12,
-                                  height: 1.3,
-                                  color: AppColors.muted),
-                            ),
-                          ),
-                      ],
+                    RatingView(
+                      rating: product.rating,
+                      count: product.ratingCount,
                     ),
-                    if (!compact && product.seller.name.isNotEmpty) ...<Widget>[
+                    if (showSeller && product.seller.name.isNotEmpty) ...<Widget>[
                       const SizedBox(height: 2),
                       Row(
                         children: <Widget>[
@@ -422,9 +544,15 @@ class ProductCard extends ConsumerWidget {
                     ],
                     SizedBox(height: compact ? 3 : 6),
                     PriceText(
-                        minor: product.priceMinor,
-                        oldMinor:
-                            compact ? 0 : product.oldPriceMinor),
+                      minor: product.priceMinor,
+                      oldMinor: compact ? 0 : product.oldPriceMinor,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        height: 1.3,
+                        fontWeight: FontWeight.w800,
+                        color: VColors.ink,
+                      ),
+                    ),
                     if (showCompareToggle) ...<Widget>[
                       const SizedBox(height: 6),
                       InkWell(
@@ -478,35 +606,68 @@ class SectionHeader extends StatelessWidget {
   const SectionHeader({
     super.key,
     required this.title,
+    this.kicker,
     this.actionLabel,
     this.onAction,
   });
 
   final String title;
+  final String? kicker;
   final String? actionLabel;
   final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsetsDirectional.only(top: 24, bottom: 12),
+      padding: const EdgeInsetsDirectional.only(top: 28, bottom: 14),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
         children: <Widget>[
           Expanded(
-            child: Text(
-              title,
-              style: Theme.of(context).textTheme.titleLarge,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                if (kicker != null && kicker!.isNotEmpty) ...<Widget>[
+                  Text(
+                    kicker!.toUpperCase(),
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: VColors.clayDark,
+                      letterSpacing: 1.4,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                ],
+                Text(
+                  title,
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w700,
+                    height: 1.25,
+                  ),
+                ),
+              ],
             ),
           ),
           if (actionLabel != null)
             TextButton(
               onPressed: onAction,
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                minimumSize: const Size(48, 40),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  Text(actionLabel!),
+                  Flexible(
+                    child: Text(actionLabel!,
+                        maxLines: 1, overflow: TextOverflow.ellipsis),
+                  ),
                   const SizedBox(width: 2),
-                  const Icon(Icons.arrow_forward, size: 16),
+                  const Icon(Icons.arrow_forward,
+                      size: 16),
                 ],
               ),
             ),
@@ -654,21 +815,24 @@ class ProductGridSkeleton extends StatelessWidget {
         crossAxisCount: 2,
         mainAxisSpacing: 12,
         crossAxisSpacing: 12,
-        childAspectRatio: 0.68,
+        childAspectRatio: 0.55,
       ),
       itemCount: count,
       itemBuilder: (BuildContext context, int index) => const Card(
         child: Padding(
-          padding: EdgeInsets.all(10),
+          padding: EdgeInsets.fromLTRB(10, 10, 10, 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Expanded(child: SkeletonBox(height: double.infinity, radius: 12)),
-              SizedBox(height: 10),
+              AspectRatio(
+                aspectRatio: 0.85,
+                child: SkeletonBox(height: double.infinity, radius: 12),
+              ),
+              SizedBox(height: 12),
               SkeletonBox(height: 14),
               SizedBox(height: 6),
-              SkeletonBox(width: 90, height: 14),
-              SizedBox(height: 6),
+              SkeletonBox(width: 90, height: 13),
+              SizedBox(height: 8),
               SkeletonBox(width: 70, height: 16),
             ],
           ),
@@ -702,7 +866,8 @@ class QtyStepper extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           IconButton(
-            visualDensity: VisualDensity.compact,
+            constraints:
+                const BoxConstraints(minWidth: 48, minHeight: 48),
             icon: const Icon(Icons.remove, size: 18),
             onPressed: enabled && quantity > 1
                 ? () => onChanged(quantity - 1)
@@ -718,7 +883,8 @@ class QtyStepper extends StatelessWidget {
             ),
           ),
           IconButton(
-            visualDensity: VisualDensity.compact,
+            constraints:
+                const BoxConstraints(minWidth: 48, minHeight: 48),
             icon: const Icon(Icons.add, size: 18),
             onPressed: enabled ? () => onChanged(quantity + 1) : null,
           ),
@@ -769,16 +935,20 @@ String orderStatusLabel(AppLocalizations l10n, String status) {
 Color orderStatusColor(String status) {
   switch (status.toLowerCase()) {
     case 'delivered':
-      return AppColors.success;
+      return VColors.success;
     case 'cancelled':
+    case 'returned':
     case 'refunded':
-      return AppColors.error;
+      return VColors.error;
+    case 'pending_payment':
+    case 'pending':
+      return VColors.warningText;
     case 'shipped':
     case 'out_for_delivery':
-      return AppColors.primary;
-    case 'returned':
-      return AppColors.accent;
+    case 'processing':
+    case 'confirmed':
+      return VColors.ink;
     default:
-      return AppColors.amber;
+      return VColors.warningText;
   }
 }

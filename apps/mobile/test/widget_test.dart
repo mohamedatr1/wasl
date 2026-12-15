@@ -49,7 +49,8 @@ void main() {
 
   group('ProductCard', () {
     testWidgets('renders name, rating and formatted price', (tester) async {
-      await tester.pumpWidget(_wrap(const ProductCard(product: _sample)));
+      await tester.pumpWidget(
+          _wrap(const ProductCard(product: _sample, showSeller: true)));
       await tester.pump();
 
       expect(find.text('Studio Wireless Headphones'), findsOneWidget);
@@ -115,6 +116,7 @@ void main() {
             homeProvider.overrideWith(
               (_) async => const HomeData(
                 pickedForYou: <Product>[_sample],
+                trending: <Product>[_sample],
               ),
             ),
           ],

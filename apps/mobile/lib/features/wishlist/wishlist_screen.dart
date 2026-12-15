@@ -53,6 +53,11 @@ class WishlistScreen extends ConsumerWidget {
 
   Widget _buildBody(BuildContext context, WidgetRef ref,
       WishlistState state, AppLocalizations l10n) {
+    final Set<String> alertProductIds = <String>{
+      for (final ProductAlert a
+          in ref.watch(alertsProvider).valueOrNull ?? const <ProductAlert>[])
+        if (a.product != null) a.product!.id,
+    };
     if (state.loading && state.items.isEmpty) {
       return const Padding(
         padding: EdgeInsets.all(16),
@@ -76,18 +81,36 @@ class WishlistScreen extends ConsumerWidget {
     }
     return GridView.builder(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        mainAxisSpacing: 12,
-        crossAxisSpacing: 12,
-        childAspectRatio: 0.58,
-      ),
+      gridDelegate: productGridDelegate(context, footer: true),
       itemCount: state.items.length,
       itemBuilder: (BuildContext context, int index) {
         final Product p = state.items[index];
         return Column(
           children: <Widget>[
-            ProductCard(product: p),
+            ProductCard(product: p, showSeller: true),
+            if (alertProductIds.contains(p.id))
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Row(
+                  children: <Widget>[
+                    const Icon(Icons.notifications_active_outlined,
+                        size: 14, color: AppColors.accent),
+                    const SizedBox(width: 4),
+                    Flexible(
+                      child: Text(
+                        l10n.t('alerts'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            fontSize: 12,
+                            height: 1.3,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.accent),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             const SizedBox(height: 8),
             Row(
               children: <Widget>[

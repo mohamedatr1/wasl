@@ -279,13 +279,7 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
             GridView.builder(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              gridDelegate:
-                  const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
-                childAspectRatio: 0.68,
-              ),
+              gridDelegate: productGridDelegate(context, footer: false),
               itemCount: _items.length,
               itemBuilder: (BuildContext context, int index) =>
                   ProductCard(product: _items[index]),

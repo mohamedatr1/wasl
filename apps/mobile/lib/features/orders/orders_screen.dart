@@ -214,6 +214,32 @@ class OrderDetailScreen extends ConsumerWidget {
                     ),
                   ),
                 ),
+                if (order.paymentStatus.isNotEmpty) ...<Widget>[
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: AppColors.imageBackground,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: Text(
+                      () {
+                        final String key =
+                            'pay_status_${order.paymentStatus}';
+                        final String label = l10n.t(key);
+                        return label == key ? order.paymentStatus : label;
+                      }(),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        height: 1.3,
+                        color: AppColors.charcoal,
+                      ),
+                    ),
+                  ),
+                ],
                 const Spacer(),
                 Text(
                   l10n.t('ordered_on', <String, String>{
@@ -447,8 +473,8 @@ class OrderDetailScreen extends ConsumerWidget {
                     Container(
                       width: 26,
                       height: 26,
-                      decoration: const BoxDecoration(
-                        color: AppColors.primary,
+                      decoration: BoxDecoration(
+                        color: orderStatusColor(event.status),
                         shape: BoxShape.circle,
                       ),
                       child: const Icon(Icons.check,

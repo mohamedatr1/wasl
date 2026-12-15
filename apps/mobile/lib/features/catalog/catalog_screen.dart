@@ -3,10 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
+import '../../core/design_system/tokens.dart';
 import '../../core/errors/api_error.dart';
 import '../../core/localization/app_localizations.dart';
 import '../../core/models/market_models.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/formatters.dart';
 import '../../core/widgets/category_icon.dart';
 import '../../core/widgets/common_widgets.dart';
 import 'filter_sheet.dart';
@@ -318,13 +320,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                 return GridView.builder(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
-                  gridDelegate:
-                      const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    mainAxisSpacing: 12,
-                    crossAxisSpacing: 12,
-                    childAspectRatio: 0.68,
-                  ),
+                  gridDelegate: productGridDelegate(context, footer: false),
                   itemCount: items.length,
                   itemBuilder: (BuildContext context, int index) =>
                       ProductCard(product: items[index]),
@@ -458,6 +454,88 @@ class _CatalogProductsScreenState
     }
   }
 
+  Future<void> _applyQuery(ProductQuery q) async {
+    setState(() => _query = q.copyWith(page: 1));
+    await _load(reset: true);
+  }
+
+  ProductQuery _patched({
+    String? search,
+    String? brandId,
+    String? sort,
+    bool clearPrices = false,
+    bool clearRating = false,
+    bool? inStock,
+  }) {
+    return ProductQuery(
+      search: search ?? _query.search,
+      categoryId: _query.categoryId,
+      brandId: brandId ?? _query.brandId,
+      sellerId: _query.sellerId,
+      minPriceMinor: clearPrices ? null : _query.minPriceMinor,
+      maxPriceMinor: clearPrices ? null : _query.maxPriceMinor,
+      minRating: clearRating ? null : _query.minRating,
+      inStock: inStock ?? _query.inStock,
+      sort: sort ?? _query.sort,
+      page: 1,
+      limit: _query.limit,
+    );
+  }
+
+  List<Widget> _activeChips(AppLocalizations l10n) {
+    final List<BrandRef> brands =
+        ref.watch(brandsProvider).value ?? const <BrandRef>[];
+    String brandName(String id) {
+      for (final BrandRef b in brands) {
+        if (b.id == id) return b.name;
+      }
+      return id;
+    }
+
+    Widget chip(String label, VoidCallback onClear) {
+      return Chip(
+        label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+        deleteIcon: const Icon(Icons.close, size: 16),
+        onDeleted: onClear,
+        visualDensity: VisualDensity.compact,
+      );
+    }
+
+    final List<Widget> chips = <Widget>[];
+    if (_query.search.isNotEmpty) {
+      chips.add(chip(_query.search,
+          () => _applyQuery(_patched(search: ''))));
+    }
+    if (_query.brandId.isNotEmpty) {
+      chips.add(chip(brandName(_query.brandId),
+          () => _applyQuery(_patched(brandId: ''))));
+    }
+    if (_query.minPriceMinor != null || _query.maxPriceMinor != null) {
+      final String lang = l10n.languageCode;
+      final List<String> parts = <String>[
+        if (_query.minPriceMinor != null)
+          '≥ ${formatMoneyMinor(_query.minPriceMinor!, lang)}',
+        if (_query.maxPriceMinor != null)
+          '≤ ${formatMoneyMinor(_query.maxPriceMinor!, lang)}',
+      ];
+      chips.add(chip(parts.join(' '),
+          () => _applyQuery(_patched(clearPrices: true))));
+    }
+    if (_query.minRating != null) {
+      chips.add(chip('${_query.minRating!.round()}★+',
+          () => _applyQuery(_patched(clearRating: true))));
+    }
+    if (_query.inStock) {
+      chips.add(chip(l10n.t('in_stock_only'),
+          () => _applyQuery(_patched(inStock: false))));
+    }
+    if (_query.sort.isNotEmpty) {
+      chips.add(chip(sortLabel(l10n, _query.sort),
+          () => _applyQuery(_patched(sort: ''))));
+    }
+    return chips;
+  }
+
   Future<void> _openFilters() async {
     final ProductQuery? result = await FilterSheet.show(context, _query);
     if (result == null || !mounted) return;
@@ -493,42 +571,62 @@ class _CatalogProductsScreenState
           ),
         ],
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(52),
+          preferredSize: Size.fromHeight(_activeChips(l10n).isEmpty ? 52 : 98),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Expanded(
-                  child: Text(
-                    _loading
-                        ? '…'
-                        : l10n.t('results_found',
-                            <String, String>{'count': '$_total'}),
-                    style: const TextStyle(
-                        color: AppColors.muted, fontSize: 13),
-                  ),
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Text(
+                        _loading
+                            ? '…'
+                            : l10n.t('results_found',
+                                <String, String>{'count': '$_total'}),
+                        style: const TextStyle(
+                            color: VColors.muted, fontSize: 13),
+                      ),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: _openSort,
+                      icon: const Icon(Icons.sort, size: 17),
+                      label: Text(sortLabel(l10n, _query.sort),
+                          style: const TextStyle(fontSize: 13)),
+                      style: OutlinedButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    OutlinedButton.icon(
+                      onPressed: _openFilters,
+                      icon: const Icon(Icons.tune, size: 17),
+                      label: Text(l10n.t('filter'),
+                          style: const TextStyle(fontSize: 13)),
+                      style: OutlinedButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                      ),
+                    ),
+                  ],
                 ),
-                OutlinedButton.icon(
-                  onPressed: _openSort,
-                  icon: const Icon(Icons.sort, size: 17),
-                  label: Text(sortLabel(l10n, _query.sort),
-                      style: const TextStyle(fontSize: 13)),
-                  style: OutlinedButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                if (_activeChips(l10n).isNotEmpty) ...<Widget>[
+                  const SizedBox(height: 8),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: _activeChips(l10n)
+                          .map((Widget c) => Padding(
+                                padding:
+                                    const EdgeInsetsDirectional.only(end: 8),
+                                child: c,
+                              ))
+                          .toList(),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                OutlinedButton.icon(
-                  onPressed: _openFilters,
-                  icon: const Icon(Icons.tune, size: 17),
-                  label: Text(l10n.t('filter'),
-                      style: const TextStyle(fontSize: 13)),
-                  style: OutlinedButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                  ),
-                ),
+                ],
               ],
             ),
           ),
@@ -576,12 +674,7 @@ class _CatalogProductsScreenState
     return GridView.builder(
       controller: _scrollController,
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        mainAxisSpacing: 12,
-        crossAxisSpacing: 12,
-        childAspectRatio: 0.68,
-      ),
+      gridDelegate: productGridDelegate(context, footer: false),
       itemCount: _items.length + (_loadingMore ? 1 : 0),
       itemBuilder: (BuildContext context, int index) {
         if (index >= _items.length) {

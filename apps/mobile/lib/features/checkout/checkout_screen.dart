@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
+import '../../core/design_system/tokens.dart';
 import '../../core/config/app_config.dart';
 import '../../core/errors/api_error.dart';
 import '../../core/localization/app_localizations.dart';
@@ -281,6 +282,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       GlobalKey<AddressEditorFormState>();
   // AddressEditorForm exposes its state through a public type alias below.
   String? _selectedAddressId;
+  bool _addressBootstrapScheduled = false;
   bool _useNewAddress = false;
   Address? _newAddressDraft;
   String _deliveryMethod = 'standard';
@@ -312,7 +314,11 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   }
 
   void _refreshPreview() {
-    setState(() => _previewFuture = _fetchPreview());
+    final Future<CheckoutPreview> future = _fetchPreview();
+    if (!mounted) return;
+    setState(() {
+      _previewFuture = future;
+    });
   }
 
   Future<void> _saveNewAddress(Address address) async {
@@ -404,28 +410,33 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     final AsyncValue<List<Address>> addressesAsync = ref.watch(addressesProvider);
     final CartState cartState = ref.watch(cartProvider);
 
-    // Default-select the default address once loaded.
-    addressesAsync.whenData((List<Address> list) {
-      if (_selectedAddressId == null && list.isNotEmpty && !_useNewAddress) {
+    // Default-select the default address once loaded (one-shot, deferred
+    // to a microtask so no setState happens during build).
+    if (_selectedAddressId == null && !_addressBootstrapScheduled) {
+      final List<Address>? list = addressesAsync.valueOrNull;
+      if (list != null && list.isNotEmpty && !_useNewAddress) {
+        _addressBootstrapScheduled = true;
         final Address chosen = list.firstWhere(
           (Address a) => a.isDefault,
           orElse: () => list.first,
         );
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted && _selectedAddressId == null) {
-            setState(() => _selectedAddressId = chosen.id);
-            _refreshPreview();
+        Future<void>.microtask(() {
+          if (!mounted || _selectedAddressId != null || _useNewAddress) {
+            return;
           }
+          setState(() => _selectedAddressId = chosen.id);
+          _refreshPreview();
         });
       }
-    });
+    }
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.t('checkout'))),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        padding: EdgeInsets.fromLTRB(
+            16, 8, 16, 32 + MediaQuery.of(context).viewInsets.bottom),
         children: <Widget>[
-          _sectionTitle(l10n.t('delivery_address')),
+          _sectionTitle(l10n.t('delivery_address'), step: 1),
           addressesAsync.when(
             loading: () => const Padding(
               padding: EdgeInsets.symmetric(vertical: 16),
@@ -520,7 +531,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  _sectionTitle(l10n.t('delivery_method')),
+                  _sectionTitle(l10n.t('delivery_method'), step: 2),
                   if (snapshot.connectionState == ConnectionState.waiting)
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 12),
@@ -555,7 +566,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                       ),
                     ),
                   const SizedBox(height: 20),
-                  _sectionTitle(l10n.t('payment_method')),
+                  _sectionTitle(l10n.t('payment_method'), step: 3),
                   RadioListTile<String>(
                     value: 'cod',
                     groupValue: _paymentMethod,
@@ -577,7 +588,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                         setState(() => _paymentMethod = v ?? 'sandbox'),
                   ),
                   const SizedBox(height: 20),
-                  _sectionTitle(l10n.t('order_summary')),
+                  _sectionTitle(l10n.t('order_summary'), step: 4),
                   if (snapshot.hasError)
                     Text(
                       snapshot.error is ApiFailure
@@ -728,15 +739,36 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     );
   }
 
-  Widget _sectionTitle(String title) {
+  Widget _sectionTitle(String title, {int? step}) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Text(
-        title,
-        style: Theme.of(context)
-            .textTheme
-            .titleLarge
-            ?.copyWith(fontSize: 17),
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        children: <Widget>[
+          if (step != null) ...<Widget>[
+            CircleAvatar(
+              radius: 12,
+              backgroundColor: VColors.ink,
+              child: Text(
+                '$step',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+          ],
+          Text(
+            title,
+            style: Theme.of(context)
+                .textTheme
+                .titleLarge
+                ?.copyWith(fontSize: 17),
+          ),
+          const SizedBox(width: 12),
+          const Expanded(child: Divider(height: 1)),
+        ],
       ),
     );
   }

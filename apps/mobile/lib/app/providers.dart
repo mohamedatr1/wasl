@@ -69,6 +69,7 @@ class LocaleNotifier extends StateNotifier<Locale> {
 
   Future<void> _init() async {
     final SharedPreferences prefs = await _prefs();
+    if (!mounted) return;
     final String? saved = prefs.getString(_localeKey);
     if (saved != null && saved.isNotEmpty) {
       state = Locale(saved);
@@ -97,6 +98,7 @@ class WilayaNotifier extends StateNotifier<String> {
 
   Future<void> _init() async {
     final SharedPreferences prefs = await _prefs();
+    if (!mounted) return;
     final String? saved = prefs.getString(_wilayaKey);
     if (saved != null && saved.isNotEmpty) state = saved;
   }
@@ -146,18 +148,26 @@ class AuthNotifier extends StateNotifier<AuthState> {
   final TokenStorage _tokens;
 
   Future<void> _init() async {
-    final String? token = await _tokens.accessToken();
+    String? token;
+    try {
+      token = await _tokens.accessToken();
+    } catch (_) {
+      token = null;
+    }
+    if (!mounted) return;
     if (token == null || token.isEmpty) {
       state = const AuthState(status: AuthStatus.guest);
       return;
     }
     try {
       final AppUser user = await _repo.me();
+      if (!mounted) return;
       state = AuthState(status: AuthStatus.authenticated, user: user);
     } catch (_) {
       // Never remain authenticated without a user: drop the stored
       // session and fall back to guest.
       await _tokens.clear();
+      if (!mounted) return;
       state = const AuthState(status: AuthStatus.guest);
     }
   }
@@ -176,10 +186,13 @@ class AuthNotifier extends StateNotifier<AuthState> {
       } catch (_) {
         user = _repo.lastUser;
       }
+      if (!mounted) return true;
       state = AuthState(status: AuthStatus.authenticated, user: user);
       return true;
     } on ApiFailure catch (e) {
-      state = AuthState(status: AuthStatus.guest, failure: e);
+      if (mounted) {
+        state = AuthState(status: AuthStatus.guest, failure: e);
+      }
       return false;
     }
   }
@@ -194,10 +207,13 @@ class AuthNotifier extends StateNotifier<AuthState> {
       } catch (_) {
         user = _repo.lastUser;
       }
+      if (!mounted) return true;
       state = AuthState(status: AuthStatus.authenticated, user: user);
       return true;
     } on ApiFailure catch (e) {
-      state = AuthState(status: AuthStatus.guest, failure: e);
+      if (mounted) {
+        state = AuthState(status: AuthStatus.guest, failure: e);
+      }
       return false;
     }
   }
@@ -206,6 +222,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
     if (!state.isLoggedIn) return;
     try {
       final AppUser user = await _repo.me();
+      if (!mounted) return;
       state = AuthState(status: AuthStatus.authenticated, user: user);
     } catch (_) {
       // Keep current state on transient errors.
@@ -214,6 +231,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   Future<void> logout() async {
     await _repo.logout();
+    if (!mounted) return;
     state = const AuthState(status: AuthStatus.guest);
   }
 }
@@ -263,11 +281,15 @@ class WishlistNotifier extends StateNotifier<WishlistState> {
     try {
       if (await _isLoggedIn) {
         final List<Product> items = await _repo.getWishlist();
+        if (!mounted) return;
         state = WishlistState(items: items);
       } else {
-        state = WishlistState(items: await _loadGuest());
+        final List<Product> guestItems = await _loadGuest();
+        if (!mounted) return;
+        state = WishlistState(items: guestItems);
       }
     } on ApiFailure catch (e) {
+      if (!mounted) return;
       state = WishlistState(items: state.items, failure: e);
     }
   }
@@ -316,6 +338,7 @@ class WishlistNotifier extends StateNotifier<WishlistState> {
       }
     } on ApiFailure catch (e) {
       // Roll back the optimistic toggle on server failure.
+      if (!mounted) return;
       state = WishlistState(items: previous, failure: e);
     }
   }
@@ -379,6 +402,7 @@ class CompareNotifier extends StateNotifier<CompareState> {
 
   Future<void> _init() async {
     final SharedPreferences prefs = await _prefs();
+    if (!mounted) return;
     final String? raw = prefs.getString(_compareKey);
     if (raw == null || raw.isEmpty) return;
     try {
@@ -455,6 +479,7 @@ class CompareNotifier extends StateNotifier<CompareState> {
               ? sp
               : local;
         }).toList();
+        if (!mounted) return;
         state = CompareState(items: merged);
         await _persist();
         return;
@@ -475,6 +500,7 @@ class CompareNotifier extends StateNotifier<CompareState> {
         }
       }
       if (fetched.length >= 2) {
+        if (!mounted) return;
         state = CompareState(items: fetched);
         await _persist();
       }
@@ -529,8 +555,10 @@ class CartNotifier extends StateNotifier<CartState> {
       // Works for signed-in users and for anonymous carts when the
       // backend supports them; a 401 simply leaves the bag empty.
       final Cart cart = await _repo.getCart();
+      if (!mounted) return;
       state = CartState(cart: cart);
     } on ApiFailure catch (e) {
+      if (!mounted) return;
       state = CartState(
         cart: state.cart,
         failure: e.isUnauthorized ? null : e,
@@ -627,6 +655,7 @@ class RecentNotifier extends StateNotifier<List<Product>> {
 
   Future<void> _init() async {
     final SharedPreferences prefs = await _prefs();
+    if (!mounted) return;
     final String? raw = prefs.getString(_recentKey);
     if (raw == null || raw.isEmpty) return;
     try {
@@ -671,6 +700,7 @@ class SearchHistoryNotifier extends StateNotifier<List<String>> {
 
   Future<void> _init() async {
     final SharedPreferences prefs = await _prefs();
+    if (!mounted) return;
     state = prefs.getStringList(_searchHistoryKey) ?? const <String>[];
   }
 

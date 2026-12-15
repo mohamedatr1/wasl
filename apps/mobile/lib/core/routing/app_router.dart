@@ -23,6 +23,36 @@ import '../theme/app_theme.dart';
 
 final rootNavigatorKey = GlobalKey<NavigatorState>();
 
+
+/// Subtle fade+slide page transition (200ms), skipped when the user
+/// has disabled animations in system settings.
+Page<void> _fadeSlidePage(
+    BuildContext context, GoRouterState state, Widget child) {
+  final bool reduceMotion = MediaQuery.of(context).disableAnimations;
+  return CustomTransitionPage<void>(
+    key: state.pageKey,
+    child: child,
+    transitionDuration:
+        reduceMotion ? Duration.zero : const Duration(milliseconds: 200),
+    transitionsBuilder: (BuildContext context, Animation<double> animation,
+        Animation<double> secondaryAnimation, Widget child) {
+      if (reduceMotion) return child;
+      final Animation<double> curved =
+          CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
+      return FadeTransition(
+        opacity: Tween<double>(begin: 0, end: 1).animate(curved),
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0, 0.04),
+            end: Offset.zero,
+          ).animate(curved),
+          child: child,
+        ),
+      );
+    },
+  );
+}
+
 GoRouter createAppRouter() {
   return GoRouter(
     navigatorKey: rootNavigatorKey,
@@ -43,8 +73,8 @@ GoRouter createAppRouter() {
       GoRoute(
         path: '/auth',
         name: 'auth',
-        builder: (BuildContext context, GoRouterState state) =>
-            const AuthScreen(),
+        pageBuilder: (BuildContext context, GoRouterState state) =>
+            _fadeSlidePage(context, state, const AuthScreen()),
       ),
       StatefulShellRoute.indexedStack(
         builder: (BuildContext context, GoRouterState state,
@@ -107,25 +137,29 @@ GoRouter createAppRouter() {
       GoRoute(
         path: '/search',
         name: 'search',
-        builder: (BuildContext context, GoRouterState state) =>
-            const SearchScreen(),
+        pageBuilder: (BuildContext context, GoRouterState state) =>
+            _fadeSlidePage(context, state, const SearchScreen()),
       ),
       GoRoute(
         path: '/category/:id',
         name: 'category',
-        builder: (BuildContext context, GoRouterState state) {
+        pageBuilder: (BuildContext context, GoRouterState state) {
           final String id = state.pathParameters['id'] ?? '';
           final String name = state.uri.queryParameters['name'] ?? '';
-          return CatalogProductsScreen(
-            title: name,
-            initialQuery: ProductQuery(categoryId: id),
+          return _fadeSlidePage(
+            context,
+            state,
+            CatalogProductsScreen(
+              title: name,
+              initialQuery: ProductQuery(categoryId: id),
+            ),
           );
         },
       ),
       GoRoute(
         path: '/collection',
         name: 'collection',
-        builder: (BuildContext context, GoRouterState state) {
+        pageBuilder: (BuildContext context, GoRouterState state) {
           final Object? extra = state.extra;
           String title = '';
           List<Product> products = <Product>[];
@@ -136,27 +170,35 @@ GoRouter createAppRouter() {
             final dynamic raw = data['products'];
             if (raw is List<Product>) products = raw;
           }
-          return CatalogProductsScreen(
-            title: title.isNotEmpty ? title : null,
-            initialQuery: const ProductQuery(),
-            seededItems: products.isEmpty ? null : products,
+          return _fadeSlidePage(
+            context,
+            state,
+            CatalogProductsScreen(
+              title: title.isNotEmpty ? title : null,
+              initialQuery: const ProductQuery(),
+              seededItems: products.isEmpty ? null : products,
+            ),
           );
         },
       ),
       GoRoute(
         path: '/products',
         name: 'products',
-        builder: (BuildContext context, GoRouterState state) {
+        pageBuilder: (BuildContext context, GoRouterState state) {
           final Map<String, String> q = state.uri.queryParameters;
-          return CatalogProductsScreen(
-            title: q['title'],
-            initialQuery: ProductQuery(
-              search: q['search'] ?? '',
-              categoryId: q['category_id'] ?? '',
-              brandId: q['brand_id'] ?? '',
-              sellerId: q['seller_id'] ?? '',
-              sort: q['sort'] ?? '',
-              inStock: q['in_stock'] == '1',
+          return _fadeSlidePage(
+            context,
+            state,
+            CatalogProductsScreen(
+              title: q['title'],
+              initialQuery: ProductQuery(
+                search: q['search'] ?? '',
+                categoryId: q['category_id'] ?? '',
+                brandId: q['brand_id'] ?? '',
+                sellerId: q['seller_id'] ?? '',
+                sort: q['sort'] ?? '',
+                inStock: q['in_stock'] == '1',
+              ),
             ),
           );
         },
@@ -164,79 +206,83 @@ GoRouter createAppRouter() {
       GoRoute(
         path: '/product/:id',
         name: 'product',
-        builder: (BuildContext context, GoRouterState state) =>
-            ProductScreen(productId: state.pathParameters['id'] ?? ''),
+        pageBuilder: (BuildContext context, GoRouterState state) =>
+            _fadeSlidePage(context, state, ProductScreen(productId: state.pathParameters['id'] ?? '')),
       ),
       GoRoute(
         path: '/store/:slug',
         name: 'store',
-        builder: (BuildContext context, GoRouterState state) =>
-            StoreScreen(slug: state.pathParameters['slug'] ?? ''),
+        pageBuilder: (BuildContext context, GoRouterState state) =>
+            _fadeSlidePage(context, state, StoreScreen(slug: state.pathParameters['slug'] ?? '')),
       ),
       GoRoute(
         path: '/cart',
         name: 'cart',
-        builder: (BuildContext context, GoRouterState state) =>
-            const CartScreen(),
+        pageBuilder: (BuildContext context, GoRouterState state) =>
+            _fadeSlidePage(context, state, const CartScreen()),
       ),
       GoRoute(
         path: '/compare',
         name: 'compare',
-        builder: (BuildContext context, GoRouterState state) =>
-            const CompareScreen(),
+        pageBuilder: (BuildContext context, GoRouterState state) =>
+            _fadeSlidePage(context, state, const CompareScreen()),
       ),
       GoRoute(
         path: '/checkout',
         name: 'checkout',
-        builder: (BuildContext context, GoRouterState state) =>
-            const CheckoutScreen(),
+        pageBuilder: (BuildContext context, GoRouterState state) =>
+            _fadeSlidePage(context, state, const CheckoutScreen()),
       ),
       GoRoute(
         path: '/order-confirmation',
         name: 'orderConfirmation',
-        builder: (BuildContext context, GoRouterState state) {
+        pageBuilder: (BuildContext context, GoRouterState state) {
           final Object? extra = state.extra;
           final Map<String, dynamic> data = extra is Map
               ? extra.map((dynamic k, dynamic v) => MapEntry('$k', v))
               : <String, dynamic>{};
-          return OrderConfirmationScreen(orderData: data);
+          return _fadeSlidePage(
+            context,
+            state,
+            OrderConfirmationScreen(orderData: data),
+          );
         },
       ),
       GoRoute(
         path: '/order/:id',
         name: 'orderDetail',
-        builder: (BuildContext context, GoRouterState state) =>
-            OrderDetailScreen(orderId: state.pathParameters['id'] ?? ''),
+        pageBuilder: (BuildContext context, GoRouterState state) =>
+            _fadeSlidePage(context, state, OrderDetailScreen(orderId: state.pathParameters['id'] ?? '')),
       ),
       GoRoute(
         path: '/notifications',
         name: 'notifications',
-        builder: (BuildContext context, GoRouterState state) =>
-            const NotificationsScreen(),
+        pageBuilder: (BuildContext context, GoRouterState state) =>
+            _fadeSlidePage(context, state, const NotificationsScreen()),
       ),
       GoRoute(
         path: '/notifications/preferences',
         name: 'notificationPreferences',
-        builder: (BuildContext context, GoRouterState state) =>
-            const NotificationPreferencesScreen(),
+        pageBuilder: (BuildContext context, GoRouterState state) =>
+            _fadeSlidePage(context, state, const NotificationPreferencesScreen()),
       ),
       GoRoute(
         path: '/addresses',
         name: 'addresses',
-        builder: (BuildContext context, GoRouterState state) =>
-            const AddressesScreen(),
+        pageBuilder: (BuildContext context, GoRouterState state) =>
+            _fadeSlidePage(context, state, const AddressesScreen()),
       ),
       GoRoute(
         path: '/alerts',
         name: 'alerts',
-        builder: (BuildContext context, GoRouterState state) =>
-            const AlertsScreen(),
+        pageBuilder: (BuildContext context, GoRouterState state) =>
+            _fadeSlidePage(context, state, const AlertsScreen()),
       ),
       GoRoute(
         path: '/recently-viewed',
         name: 'recentlyViewed',
-        builder: (BuildContext context, GoRouterState state) =>
-            const RecentlyViewedScreen(),
+        pageBuilder: (BuildContext context, GoRouterState state) =>
+            _fadeSlidePage(context, state, const RecentlyViewedScreen()),
       ),
     ],
   );

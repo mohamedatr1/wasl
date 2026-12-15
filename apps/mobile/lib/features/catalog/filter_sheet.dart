@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers.dart';
+import '../../core/design_system/components.dart';
+import '../../core/design_system/tokens.dart';
 import '../../core/localization/app_localizations.dart';
 import '../../core/models/market_models.dart';
-import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
 
 const List<String> kSortOptions = <String>[
@@ -35,7 +36,7 @@ String sortLabel(AppLocalizations l10n, String sort) {
   }
 }
 
-/// Sort dropdown chip used on search & catalog screens.
+/// Sort picker (grouped radio list in a bottom sheet).
 Future<String?> showSortPicker(BuildContext context, String current) {
   final AppLocalizations l10n = context.l10n;
   return showModalBottomSheet<String>(
@@ -45,7 +46,7 @@ Future<String?> showSortPicker(BuildContext context, String current) {
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 8),
             child: Align(
               alignment: AlignmentDirectional.centerStart,
               child: Text(
@@ -54,14 +55,22 @@ Future<String?> showSortPicker(BuildContext context, String current) {
               ),
             ),
           ),
-          for (final String option in kSortOptions)
-            ListTile(
-              title: Text(sortLabel(l10n, option)),
-              trailing: option == current
-                  ? const Icon(Icons.check, color: AppColors.primary)
-                  : null,
-              onTap: () => Navigator.of(sheetContext).pop(option),
+          Flexible(
+            child: ListView(
+              shrinkWrap: true,
+              children: kSortOptions
+                  .map(
+                    (String option) => RadioListTile<String>(
+                      value: option,
+                      groupValue: current,
+                      title: Text(sortLabel(l10n, option)),
+                      onChanged: (String? v) =>
+                          Navigator.of(sheetContext).pop(v ?? ''),
+                    ),
+                  )
+                  .toList(),
             ),
+          ),
           const SizedBox(height: 12),
         ],
       ),
@@ -120,7 +129,6 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
   }
 
   ProductQuery _result() {
-    // Constructed directly so cleared price/rating fields really clear.
     return ProductQuery(
       search: widget.initial.search,
       categoryId: _categoryId,
@@ -136,206 +144,215 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
     );
   }
 
+  void _clearAll() {
+    setState(() {
+      _categoryId = '';
+      _brandId = '';
+      _minRating = null;
+      _inStock = false;
+      _sort = '';
+      _minPrice.clear();
+      _maxPrice.clear();
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = context.l10n;
-    final AsyncValue<List<Category>> categories = ref.watch(categoriesProvider);
-    final AsyncValue<List<BrandRef>> brands = ref.watch(brandsProvider);
+    final List<Category> categories =
+        ref.watch(categoriesProvider).value ?? const <Category>[];
+    final List<BrandRef> brands =
+        ref.watch(brandsProvider).value ?? const <BrandRef>[];
 
-    String categoryName(String id) {
-      if (id.isEmpty) return l10n.t('any');
-      final List<Category> list = categories.value ?? const <Category>[];
-      for (final Category c in list) {
-        if (c.id == id || c.slug == id) return c.name;
-      }
-      return id;
-    }
-
-    String brandName(String id) {
-      if (id.isEmpty) return l10n.t('any');
-      final List<BrandRef> list = brands.value ?? const <BrandRef>[];
-      for (final BrandRef b in list) {
-        if (b.id == id) return b.name;
-      }
-      return id;
-    }
+    // Include the active value as an extra row when the server list has
+    // not loaded it (e.g. deep-linked by slug).
+    final List<Category> catOptions = <Category>[
+      ...categories,
+      if (_categoryId.isNotEmpty &&
+          !categories.any((Category c) =>
+              (c.id.isNotEmpty ? c.id : c.slug) == _categoryId))
+        Category(id: _categoryId, slug: _categoryId, name: _categoryId),
+    ];
+    final List<BrandRef> brandOptions = <BrandRef>[
+      ...brands,
+      if (_brandId.isNotEmpty &&
+          !brands.any((BrandRef b) => b.id == _brandId))
+        BrandRef(id: _brandId, name: _brandId),
+    ];
 
     return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Row(
-              children: <Widget>[
-                Expanded(
-                  child: Text(
-                    l10n.t('filters'),
-                    style: Theme.of(context).textTheme.titleLarge,
+      top: false,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Flexible(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: Text(
+                          l10n.t('filters'),
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.close),
+                        onPressed: () => Navigator.of(context).pop(),
+                      ),
+                    ],
                   ),
-                ),
-                TextButton(
-                  onPressed: () {
-                    setState(() {
-                      _categoryId = '';
-                      _brandId = '';
-                      _minRating = null;
-                      _inStock = false;
-                      _sort = '';
-                      _minPrice.clear();
-                      _maxPrice.clear();
-                    });
-                  },
-                  child: Text(l10n.t('clear_all')),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            _label(l10n.t('category')),
-            DropdownButtonFormField<String>(
-              value: _categoryId,
-              decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.category_outlined),
-              ),
-              items: <DropdownMenuItem<String>>[
-                DropdownMenuItem<String>(
-                    value: '', child: Text(l10n.t('any'))),
-                if (_categoryId.isNotEmpty &&
-                    !(categories.value ?? const <Category>[]).any(
-                        (Category c) =>
-                            (c.id.isNotEmpty ? c.id : c.slug) == _categoryId))
-                  DropdownMenuItem<String>(
-                    value: _categoryId,
-                    child: Text(categoryName(_categoryId)),
-                  ),
-                ...(categories.value ?? const <Category>[]).map(
-                  (Category c) => DropdownMenuItem<String>(
-                    value: c.id.isNotEmpty ? c.id : c.slug,
-                    child: Text(c.name),
-                  ),
-                ),
-              ],
-              onChanged: (String? v) =>
-                  setState(() => _categoryId = v ?? ''),
-            ),
-            Text(
-              categoryName(_categoryId),
-              style: const TextStyle(fontSize: 11, color: AppColors.muted),
-            ),
-            const SizedBox(height: 16),
-            _label(l10n.t('brand')),
-            DropdownButtonFormField<String>(
-              value: _brandId,
-              decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.branding_watermark_outlined),
-              ),
-              items: <DropdownMenuItem<String>>[
-                DropdownMenuItem<String>(
-                    value: '', child: Text(l10n.t('any'))),
-                if (_brandId.isNotEmpty &&
-                    !(brands.value ?? const <BrandRef>[])
-                        .any((BrandRef b) => b.id == _brandId))
-                  DropdownMenuItem<String>(
-                    value: _brandId,
-                    child: Text(brandName(_brandId)),
-                  ),
-                ...(brands.value ?? const <BrandRef>[]).map(
-                  (BrandRef b) => DropdownMenuItem<String>(
-                    value: b.id,
-                    child: Text(b.name),
-                  ),
-                ),
-              ],
-              onChanged: (String? v) => setState(() => _brandId = v ?? ''),
-            ),
-            Text(
-              brandName(_brandId),
-              style: const TextStyle(fontSize: 11, color: AppColors.muted),
-            ),
-            const SizedBox(height: 16),
-            _label(l10n.t('price_range')),
-            Row(
-              children: <Widget>[
-                Expanded(
-                  child: TextField(
-                    controller: _minPrice,
-                    keyboardType: TextInputType.number,
-                    decoration: InputDecoration(
-                      labelText: l10n.t('min_price'),
-                      prefixIcon: const Icon(Icons.attach_money),
+                  const SizedBox(height: 8),
+                  _sectionLabel(l10n.t('category')),
+                  ...<Widget>[
+                    RadioListTile<String>(
+                      value: '',
+                      groupValue: _categoryId,
+                      dense: true,
+                      title: Text(l10n.t('any')),
+                      onChanged: (String? v) =>
+                          setState(() => _categoryId = v ?? ''),
                     ),
+                    ...catOptions.map(
+                      (Category c) => RadioListTile<String>(
+                        value: c.id.isNotEmpty ? c.id : c.slug,
+                        groupValue: _categoryId,
+                        dense: true,
+                        title: Text(c.name, maxLines: 2),
+                        onChanged: (String? v) =>
+                            setState(() => _categoryId = v ?? ''),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  _sectionLabel(l10n.t('brand')),
+                  RadioListTile<String>(
+                    value: '',
+                    groupValue: _brandId,
+                    dense: true,
+                    title: Text(l10n.t('any')),
+                    onChanged: (String? v) =>
+                        setState(() => _brandId = v ?? ''),
+                  ),
+                  ...brandOptions.map(
+                    (BrandRef b) => RadioListTile<String>(
+                      value: b.id,
+                      groupValue: _brandId,
+                      dense: true,
+                      title: Text(b.name, maxLines: 2),
+                      onChanged: (String? v) =>
+                          setState(() => _brandId = v ?? ''),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  _sectionLabel(l10n.t('price_range')),
+                  Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: TextField(
+                          controller: _minPrice,
+                          keyboardType: TextInputType.number,
+                          decoration: InputDecoration(
+                            labelText: l10n.t('min_price'),
+                            prefixIcon: const Icon(Icons.attach_money),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: TextField(
+                          controller: _maxPrice,
+                          keyboardType: TextInputType.number,
+                          decoration: InputDecoration(
+                            labelText: l10n.t('max_price'),
+                            prefixIcon: const Icon(Icons.attach_money),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  _sectionLabel(l10n.t('rating')),
+                  Wrap(
+                    spacing: 8,
+                    children: <Widget>[
+                      ChoiceChip(
+                        label: Text(l10n.t('any')),
+                        selected: _minRating == null,
+                        onSelected: (_) => setState(() => _minRating = null),
+                      ),
+                      for (final double r in <double>[3.0, 4.0, 4.5])
+                        ChoiceChip(
+                          label: Text('${r.round()}★+'),
+                          selected: _minRating == r,
+                          onSelected: (_) => setState(() => _minRating = r),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  _sectionLabel(l10n.t('sort')),
+                  ...kSortOptions.map(
+                    (String s) => RadioListTile<String>(
+                      value: s,
+                      groupValue: _sort,
+                      dense: true,
+                      title: Text(sortLabel(l10n, s)),
+                      onChanged: (String? v) =>
+                          setState(() => _sort = v ?? ''),
+                    ),
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(l10n.t('in_stock_only')),
+                    value: _inStock,
+                    onChanged: (bool v) => setState(() => _inStock = v),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+            decoration: const BoxDecoration(
+              color: VColors.surface,
+              border: Border(top: BorderSide(color: VColors.border)),
+            ),
+            child: Row(
+              children: <Widget>[
+                Expanded(
+                  child: VButton(
+                    kind: VButtonKind.secondary,
+                    label: l10n.t('clear_all'),
+                    onPressed: _clearAll,
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: TextField(
-                    controller: _maxPrice,
-                    keyboardType: TextInputType.number,
-                    decoration: InputDecoration(
-                      labelText: l10n.t('max_price'),
-                      prefixIcon: const Icon(Icons.attach_money),
-                    ),
+                  child: VButton(
+                    label: l10n.t('apply_filters'),
+                    onPressed: () => Navigator.of(context).pop(_result()),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 16),
-            _label(l10n.t('rating')),
-            Wrap(
-              spacing: 8,
-              children: <Widget>[
-                ChoiceChip(
-                  label: Text(l10n.t('any')),
-                  selected: _minRating == null,
-                  onSelected: (_) => setState(() => _minRating = null),
-                ),
-                for (final double r in <double>[3.0, 4.0, 4.5])
-                  ChoiceChip(
-                    label: Text('${r.round()}★+'),
-                    selected: _minRating == r,
-                    onSelected: (_) => setState(() => _minRating = r),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            _label(l10n.t('sort')),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: kSortOptions
-                  .map(
-                    (String s) => ChoiceChip(
-                      label: Text(sortLabel(l10n, s)),
-                      selected: _sort == s,
-                      onSelected: (_) => setState(() => _sort = s),
-                    ),
-                  )
-                  .toList(),
-            ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(l10n.t('in_stock_only')),
-              value: _inStock,
-              onChanged: (bool v) => setState(() => _inStock = v),
-            ),
-            const SizedBox(height: 16),
-            ElevatedButton(
-              onPressed: () => Navigator.of(context).pop(_result()),
-              child: Text(l10n.t('apply_filters')),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _label(String text) => Padding(
-        padding: const EdgeInsets.only(bottom: 8),
+  Widget _sectionLabel(String text) => Padding(
+        padding: const EdgeInsets.only(bottom: 6),
         child: Text(
           text,
           style: const TextStyle(
-              fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.charcoal),
+              fontSize: 14,
+              height: 1.3,
+              fontWeight: FontWeight.w700,
+              color: VColors.text),
         ),
       );
 }

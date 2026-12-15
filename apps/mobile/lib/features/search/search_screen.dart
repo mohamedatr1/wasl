@@ -186,13 +186,28 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               onSubmitted: _submitSearch,
               decoration: InputDecoration(
                 hintText: l10n.t('search_hint'),
-                prefixIcon: const Icon(Icons.search),
+                prefixIcon: const Icon(Icons.search, size: 20),
                 suffixIcon: _controller.text.isEmpty
                     ? null
                     : IconButton(
-                        icon: const Icon(Icons.close),
+                        icon: const Icon(Icons.close, size: 18),
                         onPressed: _clearSearch,
                       ),
+                filled: true,
+                fillColor: AppColors.imageBackground,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: BorderSide.none,
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: BorderSide.none,
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide:
+                      const BorderSide(color: AppColors.primary, width: 1.2),
+                ),
               ),
             ),
           ),
@@ -386,12 +401,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     return GridView.builder(
       controller: _scrollController,
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        mainAxisSpacing: 12,
-        crossAxisSpacing: 12,
-        childAspectRatio: 0.68,
-      ),
+      gridDelegate: productGridDelegate(context, footer: false),
       itemCount: _items.length + (_loadingMore ? 1 : 0),
       itemBuilder: (BuildContext context, int index) {
         if (index >= _items.length) {

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers.dart';
+import '../../core/design_system/tokens.dart';
 import '../../core/errors/api_error.dart';
 import '../../core/localization/app_localizations.dart';
 import '../../core/models/market_models.dart';
@@ -29,16 +30,11 @@ class ReviewSection extends ConsumerWidget {
           l10n.t('reviews'),
           style: Theme.of(context).textTheme.titleLarge,
         ),
-        const SizedBox(height: 4),
-        Row(
-          children: <Widget>[
-            RatingStars(rating: product.rating, size: 18),
-            const SizedBox(width: 8),
-            Text(
-              '${formatRating(product.rating)} · ${l10n.t('reviews_count', <String, String>{'count': '${product.ratingCount}'})}',
-              style: const TextStyle(color: AppColors.muted, fontSize: 13),
-            ),
-          ],
+        const SizedBox(height: 6),
+        RatingView(
+          rating: product.rating,
+          count: product.ratingCount,
+          size: 17,
         ),
         const SizedBox(height: 12),
         reviewsAsync.when(
@@ -78,68 +74,80 @@ class ReviewSection extends ConsumerWidget {
     final String initials = r.userName.trim().isEmpty
         ? '?'
         : r.userName.trim().characters.first;
-    return Card(
-      margin: const EdgeInsets.only(bottom: 10),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Row(
-              children: <Widget>[
-                CircleAvatar(
-                  radius: 18,
-                  backgroundColor: AppColors.softGreen,
-                  child: Text(
-                    initials,
-                    style: const TextStyle(
-                      color: AppColors.primary,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        r.userName.isEmpty ? '—' : r.userName,
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                      Text(
-                        formatDate(r.createdAt, l10n.languageCode),
-                        style: const TextStyle(
-                            fontSize: 12, color: AppColors.muted),
-                      ),
-                    ],
-                  ),
-                ),
-                RatingStars(rating: r.rating, size: 15),
-              ],
-            ),
-            if (r.comment.isNotEmpty) ...<Widget>[
-              const SizedBox(height: 10),
-              Text(r.comment, style: const TextStyle(height: 1.45)),
-            ],
-            if (r.verifiedPurchase) ...<Widget>[
-              const SizedBox(height: 8),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
               Row(
                 children: <Widget>[
-                  const Icon(Icons.verified,
-                      size: 14, color: AppColors.success),
-                  const SizedBox(width: 4),
-                  Text(
-                    l10n.t('verified'),
-                    style: const TextStyle(
-                        fontSize: 12, color: AppColors.success),
+                  CircleAvatar(
+                    radius: 18,
+                    backgroundColor: VColors.mineralTint,
+                    child: Text(
+                      initials,
+                      style: const TextStyle(
+                        color: VColors.ink,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          r.userName.isEmpty ? '—' : r.userName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              fontWeight: FontWeight.w700, height: 1.3),
+                        ),
+                        Text(
+                          formatDate(r.createdAt, l10n.languageCode),
+                          style: const TextStyle(
+                              fontSize: 12,
+                              height: 1.3,
+                              color: VColors.muted),
+                        ),
+                      ],
+                    ),
+                  ),
+                  RatingStars(rating: r.rating, size: 15),
                 ],
               ),
+              if (r.comment.isNotEmpty) ...<Widget>[
+                const SizedBox(height: 10),
+                Text(r.comment,
+                    style: const TextStyle(
+                        fontSize: 14, height: 1.5, color: VColors.text)),
+              ],
+              if (r.verifiedPurchase) ...<Widget>[
+                const SizedBox(height: 8),
+                Row(
+                  children: <Widget>[
+                    const Icon(Icons.verified,
+                        size: 14, color: VColors.success),
+                    const SizedBox(width: 4),
+                    Text(
+                      l10n.t('verified'),
+                      style: const TextStyle(
+                          fontSize: 12,
+                          height: 1.3,
+                          color: VColors.success),
+                    ),
+                  ],
+                ),
+              ],
             ],
-          ],
+          ),
         ),
-      ),
+        const Divider(height: 1),
+      ],
     );
   }
 

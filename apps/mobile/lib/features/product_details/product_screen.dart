@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../app/providers.dart';
+import '../../core/design_system/components.dart';
+import '../../core/design_system/tokens.dart';
 import '../../core/errors/api_error.dart';
 import '../../core/localization/app_localizations.dart';
 import '../../core/models/market_models.dart';
@@ -300,75 +302,85 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
       children: <Widget>[
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+            padding: const EdgeInsets.only(bottom: 28),
             children: <Widget>[
-              // Gallery
-              Card(
-                clipBehavior: Clip.antiAlias,
+              // Gallery (full-bleed)
+              SizedBox(
+                height: 400,
                 child: Stack(
+                  fit: StackFit.expand,
                   children: <Widget>[
-                    SizedBox(
-                      height: 320,
-                      child: images.isEmpty
-                          ? AppNetworkImage(
-                              url: product.imageUrl,
-                              height: 320,
-                              cacheWidth: 1080,
-                              fallbackLabel: product.name,
-                            )
-                          : PageView.builder(
-                              controller: _galleryController,
-                              itemCount: images.length,
-                              onPageChanged: (int i) =>
-                                  setState(() => _galleryIndex = i),
-                              itemBuilder: (BuildContext context, int index) =>
-                                  AppNetworkImage(
-                                url: images[index],
-                                height: 320,
-                                cacheWidth: 1080,
-                                fallbackLabel: product.name,
-                              ),
-                            ),
-                    ),
+                    if (images.isEmpty)
+                      AppNetworkImage(
+                        url: product.imageUrl,
+                        height: 400,
+                        cacheWidth: 1080,
+                        fallbackLabel: product.name,
+                      )
+                    else
+                      PageView.builder(
+                        controller: _galleryController,
+                        itemCount: images.length,
+                        onPageChanged: (int i) =>
+                            setState(() => _galleryIndex = i),
+                        itemBuilder: (BuildContext context, int index) =>
+                            AppNetworkImage(
+                          url: images[index],
+                          height: 400,
+                          cacheWidth: 1080,
+                          fallbackLabel: product.name,
+                        ),
+                      ),
                     if (isBestseller)
                       PositionedDirectional(
-                        top: 12,
-                        start: 12,
-                        child: _chip(l10n.t('bestseller'), AppColors.softAmber,
-                            AppColors.charcoal),
+                        top: 16,
+                        start: 16,
+                        child: _chip(l10n.t('bestseller'), VColors.ink,
+                            Colors.white),
                       ),
                     if (oldPrice > price && oldPrice > 0)
                       PositionedDirectional(
-                        top: 12,
-                        end: 12,
+                        top: 16,
+                        end: 16,
                         child: _chip(
                             l10n.t('off', <String, String>{
                               'percent':
                                   '${((1 - price / oldPrice) * 100).round()}',
                             }),
-                            AppColors.accent,
-                            Colors.white),
+                            VColors.clayTint,
+                            VColors.clayDark),
                       ),
                     PositionedDirectional(
-                      bottom: 12,
-                      end: 12,
+                      bottom: 16,
+                      end: 16,
                       child: Row(
                         children: <Widget>[
-                          IconButton.filledTonal(
+                          _galleryAction(
+                            icon: Icons.share_outlined,
                             tooltip: l10n.t('share'),
-                            icon: const Icon(Icons.share_outlined, size: 20),
                             onPressed: () => _share(product),
                           ),
                           const SizedBox(width: 8),
-                          IconButton.filledTonal(
+                          _galleryAction(
+                            icon: isCompared
+                                ? Icons.check_circle
+                                : Icons.compare_arrows,
+                            color:
+                                isCompared ? VColors.ink : VColors.ink,
+                            tooltip: isCompared
+                                ? l10n.t('compare_remove')
+                                : l10n.t('compare_add'),
+                            onPressed: () => _toggleCompare(product),
+                          ),
+                          const SizedBox(width: 8),
+                          _galleryAction(
+                            icon: isFav
+                                ? Icons.favorite
+                                : Icons.favorite_border,
+                            color: isFav ? VColors.clayDark : VColors.ink,
                             tooltip: isFav
                                 ? l10n.t('remove_from_saved')
                                 : l10n.t('add_to_saved'),
-                            icon: Icon(
-                              isFav ? Icons.favorite : Icons.favorite_border,
-                              color: isFav ? AppColors.accent : null,
-                              size: 20,
-                            ),
                             onPressed: () => _toggleFavourite(product),
                           ),
                         ],
@@ -376,7 +388,7 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
                     ),
                     if (images.length > 1)
                       PositionedDirectional(
-                        bottom: 14,
+                        bottom: 18,
                         start: 0,
                         end: 0,
                         child: Row(
@@ -385,15 +397,15 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
                               (int i) {
                             final bool active = i == _galleryIndex;
                             return AnimatedContainer(
-                              duration: const Duration(milliseconds: 200),
+                              duration: VMotion.fast,
                               margin: const EdgeInsets.symmetric(horizontal: 3),
-                              width: active ? 16 : 7,
-                              height: 7,
+                              width: active ? 18 : 7,
+                              height: 3,
                               decoration: BoxDecoration(
                                 color: active
-                                    ? AppColors.primary
-                                    : AppColors.border,
-                                borderRadius: BorderRadius.circular(8),
+                                    ? Colors.white
+                                    : Colors.white.withOpacity(0.45),
+                                borderRadius: BorderRadius.circular(4),
                               ),
                             );
                           }),
@@ -402,253 +414,287 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
                   ],
                 ),
               ),
-              const SizedBox(height: 18),
-              Text(
-                product.name,
-                style: Theme.of(context)
-                    .textTheme
-                    .titleLarge
-                    ?.copyWith(fontSize: 21, fontWeight: FontWeight.w800),
-              ),
-              const SizedBox(height: 8),
-              InkWell(
-                onTap: _scrollToReviews,
-                child: Row(
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
-                    RatingStars(rating: product.rating, size: 16),
-                    const SizedBox(width: 6),
-                    Text(
-                      formatRating(product.rating),
-                      style: const TextStyle(
-                          fontWeight: FontWeight.w700, fontSize: 13.5),
-                    ),
-                    Text(
-                      ' (${formatCompactCount(product.ratingCount)})'
-                      ' · ${l10n.t('reviews')}',
-                      style: const TextStyle(
-                          color: AppColors.muted, fontSize: 13.5),
-                    ),
-                    const Spacer(),
-                    Icon(
-                      Icons.circle,
-                      size: 9,
-                      color: inStock ? AppColors.success : AppColors.error,
-                    ),
-                    const SizedBox(width: 5),
-                    Text(
-                      !inStock
-                          ? l10n.t('out_of_stock')
-                          : (stock > 0 && stock <= 5
-                              ? l10n.t('only_left',
-                                  <String, String>{'count': '$stock'})
-                              : l10n.t('in_stock')),
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: inStock && !(stock > 0 && stock <= 5)
-                            ? AppColors.success
-                            : (inStock ? AppColors.accent : AppColors.error),
+                    if (product.brand.name.isNotEmpty) ...<Widget>[
+                      Text(
+                        product.brand.name.toUpperCase(),
+                        style: VType.kicker(
+                            Theme.of(context).textTheme.bodyMedium!.fontFamily ??
+                                'Inter'),
                       ),
+                      const SizedBox(height: 6),
+                    ],
+                    Text(
+                      product.name,
+                      style: Theme.of(context)
+                          .textTheme
+                          .headlineSmall
+                          ?.copyWith(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
+                            height: 1.25,
+                          ),
                     ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 10),
-              PriceText(
-                minor: price,
-                oldMinor: oldPrice,
-                style: const TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.primary,
-                ),
-                oldStyle: const TextStyle(
-                  fontSize: 15,
-                  color: AppColors.muted,
-                  decoration: TextDecoration.lineThrough,
-                ),
-              ),
-              const SizedBox(height: 16),
-              // Variants
-              ..._buildVariantOptions(product),
-              if (product.variants.isNotEmpty) const SizedBox(height: 8),
-              // Quantity
-              Row(
-                children: <Widget>[
-                  Text(
-                    l10n.t('quantity'),
-                    style: const TextStyle(
-                        fontWeight: FontWeight.w700, fontSize: 14),
-                  ),
-                  const Spacer(),
-                  QtyStepper(
-                    quantity: _quantity,
-                    enabled: inStock,
-                    onChanged: (int v) => setState(() => _quantity = v),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              // Seller card
-              if (product.seller.name.isNotEmpty)
-                Card(
-                  margin: EdgeInsets.zero,
-                  child: InkWell(
-                    onTap: () {
-                      final String slug = product.seller.slug.isNotEmpty
-                          ? product.seller.slug
-                          : product.seller.id;
-                      if (slug.isNotEmpty) {
-                        context.push(
-                            '/store/${Uri.encodeComponent(slug)}');
-                      }
-                    },
-                    child: Padding(
-                      padding: const EdgeInsets.all(14),
+                    const SizedBox(height: 8),
+                    InkWell(
+                      onTap: _scrollToReviews,
                       child: Row(
                         children: <Widget>[
-                          CircleAvatar(
-                            radius: 20,
-                            backgroundColor: AppColors.softGreen,
-                            child: product.seller.avatarUrl.isNotEmpty
-                                ? ClipOval(
-                                    child: AppNetworkImage(
+                          Expanded(
+                            child: RatingView(
+                              rating: product.rating,
+                              count: product.ratingCount,
+                              size: 16,
+                            ),
+                          ),
+                          Icon(
+                            Icons.circle,
+                            size: 9,
+                            color: inStock
+                                ? VColors.success
+                                : VColors.error,
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            !inStock
+                                ? l10n.t('out_of_stock')
+                                : (stock > 0 && stock <= 5
+                                    ? l10n.t('only_left',
+                                        <String, String>{'count': '$stock'})
+                                    : l10n.t('in_stock')),
+                            style: TextStyle(
+                              fontSize: 13,
+                              height: 1.3,
+                              fontWeight: FontWeight.w600,
+                              color: !inStock
+                                  ? VColors.error
+                                  : (stock > 0 && stock <= 5
+                                      ? VColors.warningText
+                                      : VColors.success),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    PriceText(
+                      minor: price,
+                      oldMinor: oldPrice,
+                      style: const TextStyle(
+                        fontSize: 24,
+                        height: 1.25,
+                        fontWeight: FontWeight.w800,
+                        color: VColors.ink,
+                      ),
+                      oldStyle: const TextStyle(
+                        fontSize: 15,
+                        height: 1.3,
+                        color: VColors.muted,
+                        decoration: TextDecoration.lineThrough,
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    ..._buildVariantOptions(product),
+                    Row(
+                      children: <Widget>[
+                        Text(
+                          l10n.t('quantity'),
+                          style: const TextStyle(
+                              fontWeight: FontWeight.w700, fontSize: 14),
+                        ),
+                        const Spacer(),
+                        QtyStepper(
+                          quantity: _quantity,
+                          enabled: inStock,
+                          onChanged: (int v) =>
+                              setState(() => _quantity = v),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    const Divider(height: 1),
+                    if (product.seller.name.isNotEmpty)
+                      InkWell(
+                        onTap: () {
+                          final String slug = product.seller.slug.isNotEmpty
+                              ? product.seller.slug
+                              : product.seller.id;
+                          if (slug.isNotEmpty) {
+                            context.push(
+                                '/store/${Uri.encodeComponent(slug)}');
+                          }
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          child: Row(
+                            children: <Widget>[
+                              Container(
+                                width: 44,
+                                height: 44,
+                                decoration: const BoxDecoration(
+                                  color: VColors.mineralTint,
+                                  shape: BoxShape.circle,
+                                ),
+                                clipBehavior: Clip.antiAlias,
+                                child: product.seller.avatarUrl.isNotEmpty
+                                    ? AppNetworkImage(
                                         url: product.seller.avatarUrl,
-                                        width: 40,
-                                        height: 40,
+                                        width: 44,
+                                        height: 44,
                                         cacheWidth: 200,
-                                        fallbackLabel: product.seller.name),
-                                  )
-                                : Text(
-                                    product.seller.name.characters.first,
-                                    style: const TextStyle(
-                                      color: AppColors.primary,
-                                      fontWeight: FontWeight.w800,
+                                        fallbackLabel: product.seller.name,
+                                      )
+                                    : Center(
+                                        child: Text(
+                                          product.seller.name.characters.first,
+                                          style: const TextStyle(
+                                            color: VColors.ink,
+                                            fontWeight: FontWeight.w800,
+                                            fontSize: 16,
+                                          ),
+                                        ),
+                                      ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.start,
+                                  children: <Widget>[
+                                    Row(
+                                      children: <Widget>[
+                                        Flexible(
+                                          child: Text(
+                                            product.seller.name,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                                fontWeight: FontWeight.w700,
+                                                fontSize: 15,
+                                                height: 1.3),
+                                          ),
+                                        ),
+                                        if (product.seller.verified) ...<Widget>[
+                                          const SizedBox(width: 4),
+                                          const Icon(Icons.verified,
+                                              size: 16, color: VColors.ink),
+                                        ],
+                                      ],
                                     ),
+                                    if (product.seller.rating > 0)
+                                      Text(
+                                        '${formatRating(product.seller.rating)} ★ · ${l10n.t('visit_store')}',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                            fontSize: 12.5,
+                                            height: 1.3,
+                                            color: VColors.muted),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                              const Icon(Icons.chevron_right,
+                                  color: VColors.muted,
                                   ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    const Divider(height: 1),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      child: Row(
+                        children: <Widget>[
+                          Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: VColors.mineralTint,
+                              borderRadius:
+                                  BorderRadius.circular(VRadius.button),
+                            ),
+                            child: const Icon(Icons.local_shipping_outlined,
+                                color: VColors.ink, size: 20),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: <Widget>[
-                                Row(
-                                  children: <Widget>[
-                                    Flexible(
-                                      child: Text(
-                                        product.seller.name,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                            fontWeight: FontWeight.w700,
-                                            fontSize: 15),
-                                      ),
-                                    ),
-                                    if (product.seller.verified) ...<Widget>[
-                                      const SizedBox(width: 4),
-                                      const Icon(Icons.verified,
-                                          size: 16, color: AppColors.primary),
-                                    ],
-                                  ],
+                                Text(
+                                  l10n.t('delivery_estimate'),
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 14,
+                                      height: 1.3),
                                 ),
-                                if (product.seller.rating > 0)
-                                  Text(
-                                    '${formatRating(product.seller.rating)} ★',
-                                    style: const TextStyle(
-                                        fontSize: 12.5, color: AppColors.muted),
-                                  ),
+                                Text(
+                                  _deliveryText(product, l10n, wilaya),
+                                  style: const TextStyle(
+                                      color: VColors.muted,
+                                      fontSize: 13,
+                                      height: 1.35),
+                                ),
                               ],
                             ),
                           ),
-                          const Icon(Icons.chevron_right,
-                              color: AppColors.muted),
                         ],
                       ),
                     ),
-                  ),
-                ),
-              const SizedBox(height: 12),
-              // Delivery estimate
-              Card(
-                margin: EdgeInsets.zero,
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Row(
-                    children: <Widget>[
-                      const Icon(Icons.local_shipping_outlined,
-                          color: AppColors.primary),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Text(
-                              l10n.t('delivery_estimate'),
-                              style: const TextStyle(
-                                  fontWeight: FontWeight.w700, fontSize: 14),
-                            ),
-                            Text(
-                              _deliveryText(product, l10n, wilaya),
-                              style: const TextStyle(
-                                  color: AppColors.muted, fontSize: 13),
-                            ),
-                          ],
+                    const Divider(height: 1),
+                    const SizedBox(height: 14),
+                    Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: VButton(
+                            kind: VButtonKind.secondary,
+                            small: true,
+                            icon: Icons.price_check_outlined,
+                            label: l10n.t('price_alert'),
+                            onPressed: () => _priceAlert(product),
+                          ),
                         ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: VButton(
+                            kind: VButtonKind.secondary,
+                            small: true,
+                            icon: Icons.notifications_outlined,
+                            label: l10n.t('stock_alert'),
+                            onPressed:
+                                inStock ? null : () => _stockAlert(product),
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (product.attributes.isNotEmpty) ...<Widget>[
+                      const SizedBox(height: 26),
+                      Text(
+                        l10n.t('specifications'),
+                        style: Theme.of(context).textTheme.titleLarge,
                       ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              // Alerts
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () => _priceAlert(product),
-                      icon: const Icon(Icons.price_check_outlined, size: 18),
-                      label: Text(l10n.t('price_alert')),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: inStock ? null : () => _stockAlert(product),
-                      icon: const Icon(Icons.notifications_outlined, size: 18),
-                      label: Text(l10n.t('stock_alert')),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 24),
-              // Specs
-              if (product.attributes.isNotEmpty) ...<Widget>[
-                Text(
-                  l10n.t('specifications'),
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                const SizedBox(height: 10),
-                Card(
-                  margin: EdgeInsets.zero,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 6),
-                    child: Column(
-                      children: product.attributes.entries
-                          .map(
-                            (MapEntry<String, String> e) => Padding(
-                              padding:
-                                  const EdgeInsets.symmetric(vertical: 8),
+                      const SizedBox(height: 6),
+                      ...product.attributes.entries.map(
+                        (MapEntry<String, String> e) => Column(
+                          children: <Widget>[
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 9),
                               child: Row(
-                                crossAxisAlignment:
-                                    CrossAxisAlignment.start,
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: <Widget>[
                                   Expanded(
                                     flex: 2,
                                     child: Text(
                                       e.key,
                                       style: const TextStyle(
-                                          color: AppColors.muted,
+                                          color: VColors.muted,
+                                          fontSize: 13.5,
+                                          height: 1.35,
                                           fontWeight: FontWeight.w600),
                                     ),
                                   ),
@@ -657,93 +703,77 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
                                     child: Text(
                                       e.value,
                                       style: const TextStyle(
+                                          fontSize: 13.5,
+                                          height: 1.35,
                                           fontWeight: FontWeight.w600),
                                     ),
                                   ),
                                 ],
                               ),
                             ),
-                          )
-                          .toList(),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 24),
-              ],
-              // Brand/category meta
-              if (product.brand.name.isNotEmpty ||
-                  product.category.name.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 16),
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: <Widget>[
-                      if (product.brand.name.isNotEmpty)
-                        _chip(product.brand.name, AppColors.softGreen,
-                            AppColors.primary),
-                      if (product.category.name.isNotEmpty)
-                        _chip(product.category.name, AppColors.imageBackground,
-                            AppColors.charcoal),
+                            const Divider(height: 1),
+                          ],
+                        ),
+                      ),
                     ],
-                  ),
+                    if (product.brand.name.isNotEmpty ||
+                        product.category.name.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 16),
+                        child: Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: <Widget>[
+                            if (product.brand.name.isNotEmpty)
+                              _chip(product.brand.name, VColors.mineralTint,
+                                  VColors.ink),
+                            if (product.category.name.isNotEmpty)
+                              _chip(product.category.name, VColors.surface,
+                                  VColors.text),
+                          ],
+                        ),
+                      ),
+                    const SizedBox(height: 26),
+                    Container(
+                      key: _reviewsKey,
+                      child: ReviewSection(product: product),
+                    ),
+                    const SizedBox(height: 26),
+                    _RelatedProducts(product: product),
+                  ],
                 ),
-              // Reviews (anchor target)
-              Container(
-                key: _reviewsKey,
-                child: ReviewSection(product: product),
               ),
-              const SizedBox(height: 24),
-              _RelatedProducts(product: product),
             ],
           ),
         ),
-        // Sticky action bar
         SafeArea(
           top: false,
           child: Container(
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
             decoration: const BoxDecoration(
-              color: AppColors.surface,
-              border: Border(top: BorderSide(color: AppColors.border)),
+              color: VColors.surface,
+              border: Border(top: BorderSide(color: VColors.border)),
             ),
             child: Row(
               children: <Widget>[
-                _roundAction(
+                VIconButton(
                   icon: isFav ? Icons.favorite : Icons.favorite_border,
-                  color: isFav ? AppColors.accent : AppColors.charcoal,
+                  color: isFav ? VColors.clayDark : VColors.ink,
                   tooltip: isFav
                       ? l10n.t('remove_from_saved')
                       : l10n.t('add_to_saved'),
                   onPressed: () => _toggleFavourite(product),
                 ),
-                const SizedBox(width: 8),
-                _roundAction(
-                  icon: isCompared ? Icons.check_circle : Icons.compare_arrows,
-                  color: isCompared ? AppColors.primary : AppColors.charcoal,
-                  tooltip: isCompared
-                      ? l10n.t('compare_remove')
-                      : l10n.t('compare_add'),
-                  onPressed: () => _toggleCompare(product),
-                ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: ElevatedButton.icon(
+                  child: VButton(
+                    label:
+                        '${l10n.t('add_to_cart')} · ${formatMoneyMinor(price, lang)}',
+                    icon: Icons.shopping_bag_outlined,
+                    loading: _adding,
                     onPressed: (!inStock || _adding)
                         ? null
                         : () => _addToCart(product, variant),
-                    icon: _adding
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                                strokeWidth: 2, color: Colors.white))
-                        : const Icon(Icons.shopping_bag_outlined, size: 20),
-                    label: Text(
-                      '${l10n.t('add_to_cart')} · ${formatMoneyMinor(price, lang)}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
                   ),
                 ),
               ],
@@ -760,30 +790,12 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: VColors.border),
       ),
       child: Text(
         label,
         style: TextStyle(
             color: fg, fontSize: 12, fontWeight: FontWeight.w700),
-      ),
-    );
-  }
-
-  Widget _roundAction({
-    required IconData icon,
-    required Color color,
-    required String tooltip,
-    required VoidCallback onPressed,
-  }) {
-    return Container(
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(color: AppColors.border),
-      ),
-      child: IconButton(
-        tooltip: tooltip,
-        icon: Icon(icon, color: color, size: 21),
-        onPressed: onPressed,
       ),
     );
   }
@@ -801,6 +813,92 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
     return '${l10n.t('deliver_to')} $wilaya · ${l10n.t('delivery_at_checkout')}';
   }
 
+  Widget _galleryAction({
+    required IconData icon,
+    required String tooltip,
+    required VoidCallback onPressed,
+    Color color = VColors.ink,
+  }) {
+    return Container(
+      width: 40,
+      height: 40,
+      decoration: BoxDecoration(
+        color: VColors.surface,
+        shape: BoxShape.circle,
+        border: Border.all(color: VColors.border),
+      ),
+      child: IconButton(
+        tooltip: tooltip,
+        padding: EdgeInsets.zero,
+        constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+        icon: Icon(icon, size: 19, color: color),
+        onPressed: onPressed,
+      ),
+    );
+  }
+
+  Widget _variantChip({
+    required String label,
+    required bool selected,
+    required bool available,
+    required VoidCallback? onTap,
+  }) {
+    final Color bg = !available
+        ? VColors.surfaceAlt
+        : selected
+            ? VColors.ink
+            : VColors.surface;
+    final Color fg = !available
+        ? VColors.muted
+        : selected
+            ? Colors.white
+            : VColors.text;
+    return InkWell(
+      onTap: available ? onTap : null,
+      borderRadius: BorderRadius.circular(VRadius.button),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(VRadius.button),
+          border: Border.all(
+            color: selected && available ? VColors.ink : VColors.border,
+            width: selected && available ? 1.4 : 1,
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 13.5,
+            height: 1.3,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+            color: fg,
+            decoration:
+                available ? TextDecoration.none : TextDecoration.lineThrough,
+          ),
+        ),
+      ),
+    );
+  }
+
+  bool _valueAvailable(Product product, String name, String value) {
+    final Map<String, String> candidate = <String, String>{
+      ..._selection,
+      name: value,
+    };
+    for (final ProductVariant v in product.variants) {
+      if (!v.isActive || v.stock <= 0) continue;
+      bool matches = true;
+      candidate.forEach((String k, String val) {
+        if (v.attributes.containsKey(k) && v.attributes[k] != val) {
+          matches = false;
+        }
+      });
+      if (matches) return true;
+    }
+    return false;
+  }
+
   List<Widget> _buildVariantOptions(Product product) {
     if (product.variants.isEmpty) return <Widget>[];
     final List<String> names = _attributeNames(product);
@@ -816,7 +914,7 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
           Text(
             '$name:',
             style: const TextStyle(
-                fontWeight: FontWeight.w700, fontSize: 14),
+                fontWeight: FontWeight.w700, fontSize: 14, height: 1.3),
           ),
           const SizedBox(height: 8),
           Wrap(
@@ -824,18 +922,19 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
             runSpacing: 8,
             children: values.map((String value) {
               final bool selected = _selection[name] == value;
-              return ChoiceChip(
-                label: Text(value),
+              final bool available = _valueAvailable(product, name, value);
+              return _variantChip(
+                label: value,
                 selected: selected,
-                onSelected: (_) {
+                available: available,
+                onTap: () {
                   setState(() {
                     _selection[name] = value;
-                    // Re-match a variant that satisfies the new selection.
                     final ProductVariant? match = _matchedVariant(product);
                     if (match != null &&
                         match.attributes.isNotEmpty &&
-                        match.attributes.keys
-                            .every((String k) => _selection[k] == match.attributes[k])) {
+                        match.attributes.keys.every(
+                            (String k) => _selection[k] == match.attributes[k])) {
                       _selection =
                           Map<String, String>.from(match.attributes);
                     }
@@ -855,11 +954,11 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
           runSpacing: 8,
           children: product.variants.map((ProductVariant v) {
             final bool selected = _selection['__variant'] == v.id;
-            return ChoiceChip(
-              label: Text(v.name.isNotEmpty ? v.name : v.sku),
+            return _variantChip(
+              label: v.name.isNotEmpty ? v.name : v.sku,
               selected: selected,
-              onSelected: (_) =>
-                  setState(() => _selection['__variant'] = v.id),
+              available: v.isActive && v.inStock,
+              onTap: () => setState(() => _selection['__variant'] = v.id),
             );
           }).toList(),
         ),
@@ -902,7 +1001,7 @@ class _RelatedProducts extends ConsumerWidget {
             ),
             const SizedBox(height: 12),
             SizedBox(
-              height: 262,
+              height: 304,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 itemCount: related.length,
