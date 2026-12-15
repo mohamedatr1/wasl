@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""VORIO deterministic, idempotent demo seed.
+"""WASL deterministic, idempotent demo seed.
 
 Run from repo root:
   python -m scripts.seed_demo --dry-run   # validate catalog, no DB writes
@@ -41,12 +41,12 @@ API_DIR = ROOT / "services" / "api"
 if API_DIR.exists() and str(API_DIR) not in sys.path:
     sys.path.insert(0, str(API_DIR))
 DATA_DIR = ROOT / "scripts" / "data"
-IMAGE_BASE = os.environ.get("VORIO_SEED_IMAGE_BASE_URL", "/assets/demo-images").rstrip("/")
+IMAGE_BASE = os.environ.get("WASL_SEED_IMAGE_BASE_URL", "/assets/demo-images").rstrip("/")
 
 DESC_TAIL = {
-    "en": "Sold by {store} on VORIO marketplace. Delivery available across Algeria; cash on delivery available. See product attributes for specifications and warranty details.",
-    "fr": "Vendu par {store} sur la marketplace VORIO. Livraison disponible partout en Algérie ; paiement à la livraison disponible. Voir les attributs du produit pour les spécifications et la garantie.",
-    "ar": "يُباع بواسطة {store} في سوق VORIO. التوصيل متوفر عبر الجزائر؛ الدفع عند الاستلام متوفر. راجع خصائص المنتج للمواصفات وتفاصيل الضمان.",
+    "en": "Sold by {store} on WASL marketplace. Delivery available across Algeria; cash on delivery available. See product attributes for specifications and warranty details.",
+    "fr": "Vendu par {store} sur la marketplace WASL. Livraison disponible partout en Algérie ; paiement à la livraison disponible. Voir les attributs du produit pour les spécifications et la garantie.",
+    "ar": "يُباع بواسطة {store} في سوق WASL. التوصيل متوفر عبر الجزائر؛ الدفع عند الاستلام متوفر. راجع خصائص المنتج للمواصفات وتفاصيل الضمان.",
 }
 
 CUSTOMERS = [
@@ -74,7 +74,7 @@ ORDER_SPECS = [
     (7, "customer2@wasl.dz", [("sonaris-buds-air", 0, 1)], "cancelled", None, "standard", 5),
 ]
 REVIEWS = [  # order suffix, rating, body, helpful_by_email
-    (1, 5, "Excellent téléphone, livraison rapide à Alger. Merci VORIO !", "customer2@wasl.dz"),
+    (1, 5, "Excellent téléphone, livraison rapide à Alger. Merci WASL !", "customer2@wasl.dz"),
     (6, 4, "Chaussures confortables, fidèles à la photo. Livraison un peu lente.", "customer4@wasl.dz"),
 ]
 
@@ -105,7 +105,7 @@ def dry_run() -> int:
         m = json.loads(manifest_path.read_text(encoding="utf-8"))
         ok = sum(1 for e in m.get("entries", {}).values() if e.get("status") in ("downloaded", "exists"))
         manifest_ok = f"{ok}/{len(m.get('entries', {}))} images downloaded"
-    print("VORIO seed DRY RUN (no DB writes)")
+    print("WASL seed DRY RUN (no DB writes)")
     print(f"  products={len(products)} variants={variants} sellers={len(catalog['sellers'])}")
     print(f"  top_categories={sum(1 for c in catalog['categories'] if not c.get('parent_slug'))} categories_total={len(catalog['categories'])}")
     print(f"  collections={len(catalog['collections'])} banners={len(catalog['banners'])} coupons={[c['code'] for c in catalog['coupons']]}")
@@ -261,8 +261,8 @@ def main(argv=None) -> int:
             return u
         for email, name, pw, locale, phone, _wc, _label in CUSTOMERS:
             make_user(email, name, pw, "customer", locale, phone)
-        admin = make_user("admin@wasl.dz", "VORIO Admin", "Admin123!", "admin", "fr", "+213550900001")
-        make_user("super_admin@wasl.dz", "VORIO Super Admin", "Super123!", "super_admin", "fr", "+213550900002")
+        admin = make_user("admin@wasl.dz", "WASL Admin", "Admin123!", "admin", "fr", "+213550900001")
+        make_user("super_admin@wasl.dz", "WASL Super Admin", "Super123!", "super_admin", "fr", "+213550900002")
         db.commit()
 
         # --- addresses -----------------------------------------------------
@@ -510,7 +510,7 @@ def main(argv=None) -> int:
                 if status in ("delivered", "shipped", "confirmed", "processing"):
                     ship_status = {"delivered": "delivered", "shipped": "in_transit",
                                    "confirmed": "pending", "processing": "pending"}[status]
-                    ship = models.Shipment(order_id=order.id, carrier="VORIO Express (demo)",
+                    ship = models.Shipment(order_id=order.id, carrier="WASL Express (demo)",
                                            tracking_code=f"VORDEMO{suffix:06d}TRK" if status in ("delivered", "shipped") else None,
                                            status=ship_status, wilaya=addr.wilaya, delivery_fee_minor=fee, created_at=created_at)
                     db.add(ship)

@@ -178,44 +178,40 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                       children: <Widget>[
                         // Seller header (multi-seller grouping)
                         Padding(
-                          padding: const EdgeInsets.only(top: 12, bottom: 10),
+                          padding: const EdgeInsets.only(top: 16, bottom: 10),
                           child: Row(
                             children: <Widget>[
-                              CircleAvatar(
-                                radius: 13,
-                                backgroundColor: AppColors.primary,
-                                child: Text(
-                                  group.sellerName.isNotEmpty
-                                      ? group.sellerName.characters.first
-                                          .toUpperCase()
-                                      : '?',
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w800,
-                                  ),
+                              Container(
+                                width: 38,
+                                height: 38,
+                                decoration: BoxDecoration(
+                                  color: VColors.primaryLight,
+                                  borderRadius: BorderRadius.circular(11),
                                 ),
+                                child: const Icon(LucideIcons.store,
+                                    size: 19, color: VColors.primary),
                               ),
-                              const SizedBox(width: 8),
+                              const SizedBox(width: 10),
                               Expanded(
                                 child: Text(
                                   group.sellerName.isNotEmpty
                                       ? group.sellerName
                                       : l10n.t('seller'),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
                                       fontWeight: FontWeight.w700,
-                                      fontSize: 15),
+                                      fontSize: 15,
+                                      color: VColors.ink),
                                 ),
                               ),
-                              const Icon(LucideIcons.badgeCheck,
-                                  size: 16, color: AppColors.primary),
-                              const SizedBox(width: 8),
                               Text(
                                 formatMoneyMinor(
                                     group.subtotalMinor, l10n.languageCode),
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w700,
-                                  color: AppColors.primary,
+                                  fontSize: 14.5,
+                                  color: VColors.ink,
                                 ),
                               ),
                             ],
@@ -228,52 +224,68 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                   }),
                   const SizedBox(height: 20),
                   // Coupon
-                  Card(
-                    margin: EdgeInsets.zero,
-                    child: Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: Row(
-                        children: <Widget>[
-                          const Icon(Icons.local_offer_outlined,
-                              color: AppColors.accent),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: totals.couponCode.isNotEmpty
-                                ? Text(
-                                    '${l10n.t('promo_code')}: ${totals.couponCode}',
-                                    style: const TextStyle(
-                                        fontWeight: FontWeight.w700),
-                                  )
-                                : TextField(
-                                    controller: _coupon,
-                                    textCapitalization:
-                                        TextCapitalization.characters,
-                                    decoration: InputDecoration(
-                                      hintText: l10n.t('promo_hint'),
-                                      border: InputBorder.none,
-                                      enabledBorder: InputBorder.none,
-                                      focusedBorder: InputBorder.none,
-                                      filled: false,
-                                      contentPadding: EdgeInsets.zero,
-                                    ),
-                                  ),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: VColors.surfaceAlt,
+                      borderRadius: BorderRadius.circular(VRadius.card),
+                      border: Border.all(color: VColors.border),
+                    ),
+                    child: Row(
+                      children: <Widget>[
+                        Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                            color: VColors.clayTint,
+                            borderRadius: BorderRadius.circular(10),
                           ),
-                          if (totals.couponCode.isEmpty)
-                            TextButton(
-                              onPressed: _applyingCoupon ? null : _applyCoupon,
-                              child: _applyingCoupon
-                                  ? const SizedBox(
-                                      width: 16,
-                                      height: 16,
-                                      child: CircularProgressIndicator(
-                                          strokeWidth: 2))
-                                  : Text(l10n.t('apply')),
-                            )
-                          else
-                            const Icon(LucideIcons.circleCheck,
-                                color: AppColors.success),
-                        ],
-                      ),
+                          child: const Icon(LucideIcons.percent,
+                              color: VColors.clayDark, size: 19),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: totals.couponCode.isNotEmpty
+                              ? Text(
+                                  '${l10n.t('promo_code')}: ${totals.couponCode}',
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      color: VColors.ink),
+                                )
+                              : TextField(
+                                  controller: _coupon,
+                                  textCapitalization:
+                                      TextCapitalization.characters,
+                                  decoration: InputDecoration(
+                                    hintText: l10n.t('promo_hint'),
+                                    border: InputBorder.none,
+                                    enabledBorder: InputBorder.none,
+                                    focusedBorder: InputBorder.none,
+                                    filled: false,
+                                    contentPadding: EdgeInsets.zero,
+                                  ),
+                                ),
+                        ),
+                        if (totals.couponCode.isEmpty)
+                          TextButton(
+                            onPressed: _applyingCoupon ? null : _applyCoupon,
+                            style: TextButton.styleFrom(
+                              foregroundColor: VColors.primary,
+                              textStyle:
+                                  const TextStyle(fontWeight: FontWeight.w800),
+                            ),
+                            child: _applyingCoupon
+                                ? const SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(
+                                        strokeWidth: 2))
+                                : Text(l10n.t('apply')),
+                          )
+                        else
+                          const Icon(LucideIcons.circleCheck,
+                              color: VColors.success),
+                      ],
                     ),
                   ),
                   const SizedBox(height: 20),
@@ -341,12 +353,12 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: AppColors.imageBackground,
+                      color: VColors.primaryLight,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Row(
                       children: <Widget>[
-                        const Icon(Icons.shield_outlined,
+                        const Icon(LucideIcons.shieldCheck,
                             color: AppColors.primary, size: 20),
                         const SizedBox(width: 10),
                         Expanded(
@@ -386,111 +398,139 @@ class _CartScreenState extends ConsumerState<CartScreen> {
         }
       }
     }
-    return Card(
+    return Container(
       margin: const EdgeInsets.only(bottom: 10),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            InkWell(
-              onTap: product == null
-                  ? null
-                  : () => context.push('/product/${product.routeId}'),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: AppNetworkImage(
-                  url: item.imageUrl,
-                  width: 68,
-                  height: 68,
-                  cacheWidth: 300,
-                  fallbackLabel: item.name,
-                ),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: VColors.surface,
+        borderRadius: BorderRadius.circular(VRadius.card),
+        border: Border.all(color: VColors.border),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          InkWell(
+            onTap: product == null
+                ? null
+                : () => context.push('/product/${product.routeId}'),
+            borderRadius: BorderRadius.circular(10),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: AppNetworkImage(
+                url: item.imageUrl,
+                width: 72,
+                height: 72,
+                cacheWidth: 300,
+                fallbackLabel: item.name,
               ),
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    item.name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        fontWeight: FontWeight.w700, fontSize: 14, height: 1.3),
-                  ),
-                  if (variantLabel.isNotEmpty)
-                    Text(
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Expanded(
+                      child: Text(
+                        item.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 14,
+                            height: 1.3,
+                            color: VColors.text),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: l10n.t('remove'),
+                      padding: EdgeInsets.zero,
+                      constraints:
+                          const BoxConstraints(minWidth: 36, minHeight: 36),
+                      icon: const Icon(LucideIcons.trash2,
+                          color: VColors.muted, size: 18),
+                      onPressed: () =>
+                          ref.read(cartProvider.notifier).removeItem(item.id),
+                    ),
+                  ],
+                ),
+                if (variantLabel.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(
                       variantLabel,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                           fontSize: 12.5, height: 1.35, color: VColors.muted),
                     ),
-                  const SizedBox(height: 4),
-                  Text(
-                    formatMoneyMinor(
-                        item.unitPriceMinor > 0
-                            ? item.unitPriceMinor
-                            : (product?.priceMinor ?? 0),
-                        lang),
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      height: 1.3,
-                      color: VColors.ink,
-                    ),
                   ),
-                  if (!item.inStock)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Row(
-                        children: <Widget>[
-                          const Icon(Icons.warning_amber,
-                              size: 14, color: VColors.warningText),
-                          const SizedBox(width: 4),
-                          Text(
-                            l10n.t('out_of_stock'),
-                            style: const TextStyle(
-                              fontSize: 12.5,
-                              height: 1.3,
-                              fontWeight: FontWeight.w600,
-                              color: VColors.warningText,
-                            ),
+                const SizedBox(height: 3),
+                Text(
+                  formatMoneyMinor(
+                      item.unitPriceMinor > 0
+                          ? item.unitPriceMinor
+                          : (product?.priceMinor ?? 0),
+                      lang),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    height: 1.3,
+                    color: VColors.ink,
+                  ),
+                ),
+                if (!item.inStock)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Row(
+                      children: <Widget>[
+                        const Icon(LucideIcons.triangleAlert,
+                            size: 14, color: VColors.warningText),
+                        const SizedBox(width: 4),
+                        Text(
+                          l10n.t('out_of_stock'),
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            height: 1.3,
+                            fontWeight: FontWeight.w600,
+                            color: VColors.warningText,
                           ),
-                        ],
+                        ),
+                      ],
+                    ),
+                  ),
+                const SizedBox(height: 8),
+                Row(
+                  children: <Widget>[
+                    QtyStepper(
+                      quantity: item.quantity,
+                      enabled: !ref.read(cartProvider).busy,
+                      onChanged: (int v) => ref
+                          .read(cartProvider.notifier)
+                          .updateQuantity(item.id, v),
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        formatMoneyMinor(lineTotal, lang),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.end,
+                        style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 15,
+                            color: VColors.ink),
                       ),
                     ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: <Widget>[
-                      QtyStepper(
-                        quantity: item.quantity,
-                        enabled: !ref.read(cartProvider).busy,
-                        onChanged: (int v) => ref
-                            .read(cartProvider.notifier)
-                            .updateQuantity(item.id, v),
-                      ),
-                      const Spacer(),
-                      Text(
-                        formatMoneyMinor(lineTotal, lang),
-                        style: const TextStyle(
-                            fontWeight: FontWeight.w700, fontSize: 14),
-                      ),
-                      IconButton(
-                        tooltip: l10n.t('remove'),
-                        icon: const Icon(LucideIcons.trash2,
-                            color: AppColors.muted),
-                        onPressed: () =>
-                            ref.read(cartProvider.notifier).removeItem(item.id),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+
+                  ],
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

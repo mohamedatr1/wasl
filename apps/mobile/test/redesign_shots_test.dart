@@ -444,11 +444,9 @@ void main() {
     await _loadFont('Inter', 'assets/fonts/Inter-ExtraBold.ttf');
     await _loadFont('MaterialIcons',
         '../../.toolchain/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
-    await _loadFont(
-        'Lucide',
+    await _loadFont('Lucide',
         'F:/market-app/.pub-cache/hosted/pub.dev/lucide_icons_flutter-4.0.5/assets/lucide.ttf');
-    await _loadFont(
-        'packages/lucide_icons_flutter/Lucide',
+    await _loadFont('packages/lucide_icons_flutter/Lucide',
         'F:/market-app/.pub-cache/hosted/pub.dev/lucide_icons_flutter-4.0.5/assets/lucide.ttf');
   });
 

@@ -32,8 +32,7 @@ void main() {
         (tester) async {
       await tester.pumpWidget(_wrap(const RatingView(rating: 0, count: 0)));
       await tester.pump();
-      expect(find.text('No reviews yet.'),
-          findsOneWidget);
+      expect(find.text('No reviews yet.'), findsOneWidget);
       expect(find.text('0.0'), findsNothing);
       expect(find.byIcon(Icons.star), findsNothing);
       expect(find.byIcon(Icons.star_outline), findsNothing);

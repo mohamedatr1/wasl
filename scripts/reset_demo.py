@@ -32,11 +32,11 @@ if API_DIR.exists() and str(API_DIR) not in sys.path:
     sys.path.insert(0, str(API_DIR))
 DATA_DIR = ROOT / "scripts" / "data"
 
-DEMO_EMAILS = ["customer@vorio.dz", "customer2@vorio.dz", "customer3@vorio.dz", "customer4@vorio.dz",
-               "customer5@vorio.dz", "seller@vorio.dz", "seller2@vorio.dz", "seller3@vorio.dz",
-               "seller4@vorio.dz", "seller5@vorio.dz", "seller6@vorio.dz", "seller7@vorio.dz",
-               "seller8@vorio.dz", "seller9@vorio.dz", "seller10@vorio.dz", "admin@vorio.dz",
-               "super_admin@vorio.dz"]
+DEMO_EMAILS = ["customer@wasl.dz", "customer2@wasl.dz", "customer3@wasl.dz", "customer4@wasl.dz",
+               "customer5@wasl.dz", "seller@wasl.dz", "seller2@wasl.dz", "seller3@wasl.dz",
+               "seller4@wasl.dz", "seller5@wasl.dz", "seller6@wasl.dz", "seller7@wasl.dz",
+               "seller8@wasl.dz", "seller9@wasl.dz", "seller10@wasl.dz", "admin@wasl.dz",
+               "super_admin@wasl.dz"]
 
 
 LOOPBACK_HOSTS = {"localhost", "127.0.0.1", "::1"}

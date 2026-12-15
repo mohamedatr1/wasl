@@ -133,12 +133,13 @@ class _CompareScreenState extends ConsumerState<CompareScreen> {
               children: <Widget>[
                 InkWell(
                   onTap: () => context.push('/product/${p.routeId}'),
+                  borderRadius: BorderRadius.circular(VRadius.card),
                   child: ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(VRadius.card),
                     child: AppNetworkImage(
                       url: p.imageUrl,
                       width: colWidth - 8,
-                      height: 130,
+                      height: 140,
                       cacheWidth: 600,
                       fallbackLabel: p.name,
                     ),
@@ -150,26 +151,63 @@ class _CompareScreenState extends ConsumerState<CompareScreen> {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                      fontWeight: FontWeight.w700, fontSize: 13.5, height: 1.3),
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13.5,
+                      height: 1.3,
+                      color: VColors.text),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 4),
+                Row(
+                  children: <Widget>[
+                    Flexible(
+                      child: Text(
+                        formatMoneyMinor(p.priceMinor, l10n.languageCode),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 15,
+                          height: 1.3,
+                          color: VColors.ink,
+                        ),
+                      ),
+                    ),
+                    if (p.hasDiscount) ...<Widget>[
+                      const SizedBox(width: 6),
+                      Text(
+                        '-${p.discountPercent}%',
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          height: 1.3,
+                          fontWeight: FontWeight.w800,
+                          color: VColors.clayDark,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 8),
                 Row(
                   children: <Widget>[
                     Expanded(
-                      child: OutlinedButton(
+                      child: OutlinedButton.icon(
                         onPressed: () =>
                             ref.read(compareProvider.notifier).remove(p.id),
+                        icon: const Icon(LucideIcons.x, size: 15),
+                        label: Text(l10n.t('remove'),
+                            style: const TextStyle(fontSize: 12)),
                         style: OutlinedButton.styleFrom(
                           visualDensity: VisualDensity.compact,
-                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(VRadius.button),
+                          ),
                         ),
-                        child: Text(l10n.t('remove'),
-                            style: const TextStyle(fontSize: 12)),
                       ),
                     ),
                     const SizedBox(width: 6),
                     Expanded(
-                      child: FilledButton(
+                      child: FilledButton.icon(
                         onPressed: p.inStock
                             ? () async {
                                 final bool ok = await ref
@@ -184,11 +222,15 @@ class _CompareScreenState extends ConsumerState<CompareScreen> {
                                 );
                               }
                             : null,
+                        icon: const Icon(LucideIcons.shoppingBag, size: 16),
+                        label: const SizedBox.shrink(),
                         style: FilledButton.styleFrom(
                           visualDensity: VisualDensity.compact,
-                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(VRadius.button),
+                          ),
                         ),
-                        child: const Icon(LucideIcons.shoppingBag, size: 16),
                       ),
                     ),
                   ],
@@ -238,8 +280,10 @@ class _CompareScreenState extends ConsumerState<CompareScreen> {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        SizedBox(
+                        Container(
                           width: labelWidth,
+                          color: VColors.surface,
+                          padding: const EdgeInsetsDirectional.only(end: 8),
                           child: Text(
                             row[0],
                             style: const TextStyle(
@@ -264,7 +308,7 @@ class _CompareScreenState extends ConsumerState<CompareScreen> {
                                         width: 7,
                                         height: 7,
                                         decoration: const BoxDecoration(
-                                          color: VColors.clay,
+                                          color: VColors.primary,
                                           shape: BoxShape.circle,
                                         ),
                                       ),
@@ -275,7 +319,7 @@ class _CompareScreenState extends ConsumerState<CompareScreen> {
                                         style: TextStyle(
                                           fontSize: 13.5,
                                           height: 1.35,
-                                          fontWeight: differs
+                                          fontWeight: (differs || i == 0)
                                               ? FontWeight.w800
                                               : FontWeight.w600,
                                           color: VColors.text,

@@ -2,6 +2,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -94,9 +95,8 @@ class _AddressEditorFormState extends ConsumerState<AddressEditorForm> {
   Future<void> _useMyLocation() async {
     final AppLocalizations l10n = context.l10n;
     setState(() => _locating = true);
-    try {
-      final CurrentLocation loc = await fetchCurrentLocation();
-      if (!mounted) return;
+
+    void applyLoc(CurrentLocation loc) {
       setState(() {
         _lat = loc.lat;
         _lng = loc.lng;
@@ -109,16 +109,64 @@ class _AddressEditorFormState extends ConsumerState<AddressEditorForm> {
         _locating = false;
       });
       showAppSnack(context, l10n.t('location_filled'));
+    }
+
+    Future<bool> confirmDialog(String bodyKey, String confirmKey) async {
+      final bool? ok = await showDialog<bool>(
+        context: context,
+        builder: (BuildContext dialogContext) => AlertDialog(
+          title: Text(l10n.t('location_permission_denied')),
+          content: Text(l10n.t(bodyKey)),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(l10n.t('cancel')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(l10n.t(confirmKey)),
+            ),
+          ],
+        ),
+      );
+      return ok == true;
+    }
+
+    try {
+      final CurrentLocation loc = await fetchCurrentLocation();
+      if (!mounted) return;
+      applyLoc(loc);
     } on LocationServiceException catch (e) {
       if (!mounted) return;
       setState(() => _locating = false);
-      final String key = switch (e.code) {
-        'service_disabled' => 'location_service_disabled',
-        'permission_denied' => 'location_permission_denied',
-        'permission_denied_forever' => 'location_permission_denied_forever',
-        _ => 'location_failed',
-      };
-      showAppSnack(context, l10n.t(key));
+      if (e.code == 'permission_denied') {
+        final bool retry = await confirmDialog('location_rationale', 'confirm');
+        if (!retry || !mounted) return;
+        setState(() => _locating = true);
+        try {
+          final CurrentLocation loc = await fetchCurrentLocation();
+          if (!mounted) return;
+          applyLoc(loc);
+        } catch (_) {
+          if (!mounted) return;
+          setState(() => _locating = false);
+          showAppSnack(context, l10n.t('location_failed'));
+        }
+        return;
+      }
+      if (e.code == 'permission_denied_forever') {
+        final bool open = await confirmDialog(
+            'location_permission_denied_forever', 'location_open_settings');
+        if (open) await Geolocator.openAppSettings();
+        return;
+      }
+      if (e.code == 'service_disabled') {
+        final bool open = await confirmDialog(
+            'location_service_disabled', 'location_open_settings');
+        if (open) await Geolocator.openLocationSettings();
+        return;
+      }
+      showAppSnack(context, l10n.t('location_failed'));
     } catch (_) {
       if (!mounted) return;
       setState(() => _locating = false);

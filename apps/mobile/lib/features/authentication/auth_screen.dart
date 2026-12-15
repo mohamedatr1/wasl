@@ -5,9 +5,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
 import '../../core/localization/app_localizations.dart';
-import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/common_widgets.dart';
+import '../../core/design_system/components.dart';
+import '../../core/design_system/tokens.dart';
 
 class AuthScreen extends ConsumerStatefulWidget {
   const AuthScreen({super.key});
@@ -101,7 +102,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                     controller: tokenCtrl,
                     decoration: InputDecoration(
                       labelText: l10n.t('reset_token'),
-                      prefixIcon: const Icon(Icons.key_outlined),
+                      prefixIcon: const Icon(LucideIcons.keyRound),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -189,68 +190,89 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = context.l10n;
-    return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(LucideIcons.arrowLeft),
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go('/home');
-            }
-          },
+    Widget segment(String label, bool selected, VoidCallback onTap) {
+      return Expanded(
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(9),
+          child: Container(
+            height: 46,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: selected ? VColors.ink : Colors.transparent,
+              borderRadius: BorderRadius.circular(9),
+            ),
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: selected ? Colors.white : VColors.muted,
+              ),
+            ),
+          ),
         ),
-        title: const WaslLogo(compact: true),
-      ),
+      );
+    }
+
+    return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
           padding: EdgeInsets.fromLTRB(
-              24, 16, 24, 32 + MediaQuery.of(context).viewInsets.bottom),
+              24, 18, 24, 32 + MediaQuery.of(context).viewInsets.bottom),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
+              Row(
+                children: <Widget>[
+                  IconButton(
+                    icon: const Icon(LucideIcons.arrowLeft),
+                    onPressed: () {
+                      if (context.canPop()) {
+                        context.pop();
+                      } else {
+                        context.go('/home');
+                      }
+                    },
+                  ),
+                  const Spacer(),
+                  const WaslLogo(compact: true),
+                  const Spacer(),
+                  const SizedBox(width: 48),
+                ],
+              ),
+              const SizedBox(height: 38),
               Text(
                 _isRegister ? l10n.t('register') : l10n.t('welcome_back'),
                 style: Theme.of(context)
                     .textTheme
                     .headlineSmall
-                    ?.copyWith(fontWeight: FontWeight.w800),
+                    ?.copyWith(fontWeight: FontWeight.w800, fontSize: 28),
               ),
               const SizedBox(height: 8),
               Text(
                 _isRegister
                     ? l10n.t('register_subtitle')
                     : l10n.t('login_subtitle'),
-                style: const TextStyle(color: AppColors.muted, height: 1.45),
+                style: const TextStyle(color: VColors.muted, height: 1.45),
               ),
-              const SizedBox(height: 24),
-              SegmentedButton<bool>(
-                segments: <ButtonSegment<bool>>[
-                  ButtonSegment<bool>(
-                    value: false,
-                    label: Text(l10n.t('login')),
-                    icon: const Icon(Icons.login, size: 18),
-                  ),
-                  ButtonSegment<bool>(
-                    value: true,
-                    label: Text(l10n.t('register')),
-                    icon: const Icon(LucideIcons.userRoundPlus, size: 18),
-                  ),
-                ],
-                selected: <bool>{_isRegister},
-                onSelectionChanged: (Set<bool> selection) {
-                  setState(() => _isRegister = selection.first);
-                },
-                style: ButtonStyle(
-                  visualDensity: VisualDensity.compact,
-                  shape: WidgetStateProperty.all(
-                    RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10)),
-                  ),
+              const SizedBox(height: 26),
+              Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: VColors.surfaceAlt,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  children: <Widget>[
+                    segment(l10n.t('login'), !_isRegister,
+                        () => setState(() => _isRegister = false)),
+                    segment(l10n.t('register'), _isRegister,
+                        () => setState(() => _isRegister = true)),
+                  ],
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 22),
               Form(
                 key: _formKey,
                 child: Column(
@@ -293,9 +315,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                         labelText: l10n.t('password'),
                         prefixIcon: const Icon(LucideIcons.lock),
                         suffixIcon: IconButton(
-                          icon: Icon(_obscure
-                              ? LucideIcons.eye
-                              : LucideIcons.eyeOff),
+                          icon: Icon(
+                              _obscure ? LucideIcons.eye : LucideIcons.eyeOff),
                           onPressed: () => setState(() => _obscure = !_obscure),
                         ),
                       ),
@@ -308,34 +329,39 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                         alignment: AlignmentDirectional.centerEnd,
                         child: TextButton(
                           onPressed: _showResetDialog,
+                          style: TextButton.styleFrom(
+                            foregroundColor: VColors.primary,
+                            visualDensity: VisualDensity.compact,
+                          ),
                           child: Text(l10n.t('forgot_password')),
                         ),
                       ),
-                    const SizedBox(height: 10),
-                    ElevatedButton(
+                    const SizedBox(height: 14),
+                    VButton(
+                      label: _isRegister
+                          ? l10n.t('create_account')
+                          : l10n.t('login'),
+                      loading: _submitting,
                       onPressed: _submitting ? null : _submit,
-                      child: _submitting
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(
-                                  strokeWidth: 2, color: Colors.white))
-                          : Text(_isRegister
-                              ? l10n.t('create_account')
-                              : l10n.t('login')),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 16),
               TextButton(
                 onPressed: () => setState(() => _isRegister = !_isRegister),
+                style: TextButton.styleFrom(
+                  foregroundColor: VColors.primary,
+                ),
                 child: Text(_isRegister
                     ? l10n.t('already_have_account')
                     : l10n.t('no_account_yet')),
               ),
               TextButton(
                 onPressed: () => context.go('/home'),
+                style: TextButton.styleFrom(
+                  foregroundColor: VColors.muted,
+                ),
                 child: Text(l10n.t('continue_as_guest')),
               ),
             ],

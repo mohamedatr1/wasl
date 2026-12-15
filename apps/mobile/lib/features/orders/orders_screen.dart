@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
+import '../../core/design_system/tokens.dart';
 import '../../core/errors/api_error.dart';
 import '../../core/localization/app_localizations.dart';
 import '../../core/models/market_models.dart';
@@ -73,17 +74,23 @@ class OrdersScreen extends ConsumerWidget {
     final Color statusColor = orderStatusColor(order.status);
     final String firstImage =
         order.items.isNotEmpty ? order.items.first.imageUrl : '';
-    return Card(
-      margin: EdgeInsets.zero,
+    final bool rtl = Directionality.of(context) == TextDirection.rtl;
+    return Material(
+      color: VColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: const BorderSide(color: VColors.border),
+      ),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => context.push('/order/${order.id}'),
-        borderRadius: BorderRadius.circular(16),
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   if (firstImage.isNotEmpty) ...<Widget>[
                     ClipRRect(
@@ -109,37 +116,56 @@ class OrdersScreen extends ConsumerWidget {
                                   <String, String>{'number': order.number})
                               : '#${order.id}',
                           style: const TextStyle(
-                              fontWeight: FontWeight.w800, fontSize: 15),
+                              fontWeight: FontWeight.w800,
+                              fontSize: 15,
+                              color: VColors.ink),
                         ),
+                        const SizedBox(height: 2),
                         Text(
                           l10n.t('ordered_on', <String, String>{
                             'date':
                                 formatDate(order.createdAt, l10n.languageCode),
                           }),
                           style: const TextStyle(
-                              color: AppColors.muted, fontSize: 12.5),
+                              color: VColors.muted, fontSize: 12.5),
                         ),
                       ],
                     ),
                   ),
                   Container(
                     padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                        const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
                     decoration: BoxDecoration(
                       color: statusColor.withOpacity(0.12),
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(8),
                     ),
-                    child: Text(
-                      orderStatusLabel(l10n, order.status),
-                      style: TextStyle(
-                        color: statusColor,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                      ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Container(
+                          width: 7,
+                          height: 7,
+                          decoration: BoxDecoration(
+                            color: statusColor,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          orderStatusLabel(l10n, order.status),
+                          style: TextStyle(
+                            color: statusColor,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
+              const SizedBox(height: 12),
+              Container(height: 1, color: VColors.divider),
               const SizedBox(height: 10),
               Row(
                 children: <Widget>[
@@ -148,19 +174,23 @@ class OrdersScreen extends ConsumerWidget {
                       'count':
                           '${order.items.fold<int>(0, (int s, OrderItem i) => s + i.quantity)}',
                     }),
-                    style: const TextStyle(color: AppColors.muted),
+                    style: const TextStyle(color: VColors.muted),
                   ),
                   const Spacer(),
                   Text(
                     formatMoneyMinor(order.totalMinor, l10n.languageCode),
                     style: const TextStyle(
                       fontWeight: FontWeight.w800,
-                      color: AppColors.primary,
-                      fontSize: 15,
+                      color: VColors.ink,
+                      fontSize: 16,
                     ),
                   ),
                   const SizedBox(width: 4),
-                  const Icon(LucideIcons.chevronRight, color: AppColors.muted),
+                  Transform.scale(
+                    scaleX: rtl ? -1 : 1,
+                    child: const Icon(LucideIcons.chevronRight,
+                        color: VColors.muted, size: 20),
+                  ),
                 ],
               ),
             ],

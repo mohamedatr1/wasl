@@ -141,71 +141,70 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                 sliver: SliverToBoxAdapter(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  child: Row(
                     children: <Widget>[
-                      Row(
-                        children: <Widget>[
-                          WaslLogo(
-                            compact: true,
-                            iconOnly: MediaQuery.sizeOf(context).width < 360,
-                          ),
-                          const Spacer(),
-                          VIconButton(
-                            icon: LucideIcons.bell,
-                            tooltip: l10n.t('notifications'),
-                            onPressed: () => context.push('/notifications'),
-                          ),
-                          const SizedBox(width: 8),
-                          Badge(
-                            isLabelVisible: cartCount > 0,
-                            label: Text('$cartCount'),
-                            backgroundColor: VColors.clay,
-                            child: VIconButton(
-                              icon: LucideIcons.shoppingBag,
-                              tooltip: l10n.t('your_bag'),
-                              filled: true,
-                              onPressed: () => context.push('/cart'),
-                            ),
-                          ),
-                        ],
+                      WaslLogo(
+                        compact: true,
+                        iconOnly: MediaQuery.sizeOf(context).width < 360,
                       ),
-                      const SizedBox(height: 14),
-                      InkWell(
-                        onTap: _openLocationPicker,
-                        borderRadius: BorderRadius.circular(8),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: <Widget>[
-                            const Icon(LucideIcons.mapPin,
-                                size: 16, color: VColors.clayDark),
-                            const SizedBox(width: 6),
-                            Text(
-                              l10n.t('deliver_to').toUpperCase(),
-                              style: const TextStyle(
-                                fontSize: 10.5,
-                                letterSpacing: 1.2,
-                                fontWeight: FontWeight.w700,
-                                color: VColors.muted,
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: InkWell(
+                            onTap: _openLocationPicker,
+                            borderRadius: BorderRadius.circular(10),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 8),
+                              decoration: BoxDecoration(
+                                color: VColors.surfaceAlt,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(color: VColors.border),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: <Widget>[
+                                  const Icon(LucideIcons.mapPin,
+                                      size: 15, color: VColors.primary),
+                                  const SizedBox(width: 5),
+                                  Flexible(
+                                    child: Text(
+                                      wilaya,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w700,
+                                        height: 1.3,
+                                        color: VColors.ink,
+                                      ),
+                                    ),
+                                  ),
+                                  const Icon(LucideIcons.chevronDown,
+                                      size: 15, color: VColors.muted),
+                                ],
                               ),
                             ),
-                            const SizedBox(width: 6),
-                            Flexible(
-                              child: Text(
-                                wilaya,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w700,
-                                  height: 1.3,
-                                  color: VColors.ink,
-                                ),
-                              ),
-                            ),
-                            const Icon(LucideIcons.chevronDown,
-                                size: 16, color: VColors.muted),
-                          ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      VIconButton(
+                        icon: LucideIcons.bell,
+                        tooltip: l10n.t('notifications'),
+                        onPressed: () => context.push('/notifications'),
+                      ),
+                      const SizedBox(width: 8),
+                      Badge(
+                        isLabelVisible: cartCount > 0,
+                        label: Text('$cartCount'),
+                        backgroundColor: VColors.clay,
+                        child: VIconButton(
+                          icon: LucideIcons.shoppingBag,
+                          tooltip: l10n.t('your_bag'),
+                          filled: true,
+                          onPressed: () => context.push('/cart'),
                         ),
                       ),
                     ],
@@ -301,7 +300,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       return Padding(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
         child: SizedBox(
-          height: 296,
+          height: 268,
           child: _heroCard(
             title: home.heroTitle.isNotEmpty
                 ? home.heroTitle
@@ -318,7 +317,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
     final int index = _heroIndex.clamp(0, promos.length - 1);
     return SizedBox(
-      height: 296,
+      height: 268,
       child: Stack(
         children: <Widget>[
           PageView.builder(
@@ -464,7 +463,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 25,
+                        fontSize: 23,
                         fontWeight: FontWeight.w800,
                         height: 1.18,
                       ),

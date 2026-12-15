@@ -353,6 +353,9 @@ const Map<String, Map<String, String>> _strings = <String, Map<String, String>>{
         'Location services are off. Enable them or enter your address manually.',
     'location_permission_denied':
         'Location permission denied. You can enter your address manually.',
+    'location_rationale':
+        'WASL uses your location only to fill your delivery address (wilaya and commune). Your position is stored with the order for the courier.',
+    'location_open_settings': 'Open settings',
     'location_permission_denied_forever':
         'Location permission is permanently denied. Enable it in system settings or enter your address manually.',
     'location_failed':
@@ -665,6 +668,9 @@ const Map<String, Map<String, String>> _strings = <String, Map<String, String>>{
         'La localisation est désactivée. Activez-la ou saisissez votre adresse manuellement.',
     'location_permission_denied':
         'Autorisation de localisation refusée. Vous pouvez saisir votre adresse manuellement.',
+    'location_rationale':
+        "WASL utilise votre position uniquement pour remplir votre adresse de livraison (wilaya et commune). La position est conservée avec la commande pour le livreur.",
+    'location_open_settings': 'Ouvrir les réglages',
     'location_permission_denied_forever':
         'Autorisation de localisation définitivement refusée. Activez-la dans les réglages système ou saisissez manuellement.',
     'location_failed':
@@ -962,6 +968,9 @@ const Map<String, Map<String, String>> _strings = <String, Map<String, String>>{
         'خدمات الموقع متوقفة. فعّلها أو أدخل عنوانك يدوياً.',
     'location_permission_denied':
         'تم رفض إذن الموقع. يمكنك إدخال عنوانك يدوياً.',
+    'location_rationale':
+        'يستخدم WASL موقعك فقط لملء عنوان التوصيل (الولاية والبلدية). يتم حفظ موقعك مع الطلب لتسليمه بواسطة عامل التوصيل.',
+    'location_open_settings': 'فتح الإعدادات',
     'location_permission_denied_forever':
         'تم رفض إذن الموقع نهائياً. فعّله من إعدادات النظام أو أدخل عنوانك يدوياً.',
     'location_failed': 'تعذّر الحصول على موقعك الحالي. أدخل عنوانك يدوياً.',

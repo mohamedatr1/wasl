@@ -143,8 +143,23 @@ def list_brands(request: Request, db: Session = Depends(get_db)):
     return [{"id": b.id, "name": b.name, "slug": b.slug, "logo_url": abs_url(b.logo_url, request.base_url)} for b in brands]
 
 
+def _resolve_id(db, value, model):
+    """Accept numeric id or slug for filter params (banner links carry slugs)."""
+    if value is None or value == "":
+        return None, True
+    if str(value).isdigit():
+        return int(value), True
+    row = db.scalar(select(model.id).where(model.slug == str(value)))
+    return row, row is not None
+
+
 @router.get("/api/v1/products")
-def list_products(request: Request, db: Session = Depends(get_db), user=Depends(get_optional_user), search: str = Query(default=None), category_id: int = Query(default=None), brand_id: int = Query(default=None), seller_id: int = Query(default=None), min_price_minor: int = Query(default=None), max_price_minor: int = Query(default=None), min_rating: float = Query(default=None), in_stock: bool = Query(default=None), sort: str = Query(default="relevance"), page: int = Query(default=1), limit: int = Query(default=20)):
+def list_products(request: Request, db: Session = Depends(get_db), user=Depends(get_optional_user), search: str = Query(default=None), category_id: str = Query(default=None), brand_id: str = Query(default=None), seller_id: str = Query(default=None), min_price_minor: int = Query(default=None), max_price_minor: int = Query(default=None), min_rating: float = Query(default=None), in_stock: bool = Query(default=None), sort: str = Query(default="relevance"), page: int = Query(default=1), limit: int = Query(default=20)):
+    category_id, _okc = _resolve_id(db, category_id, Category)
+    brand_id, _okb = _resolve_id(db, brand_id, Brand)
+    seller_id, _oks = _resolve_id(db, seller_id, SellerProfile)
+    if not (_okc and _okb and _oks):
+        return paged([], 0, page, limit)
     if search and search.strip() and (sort is None or sort == "relevance"):
         return _hybrid_search(request, db, user, search, category_id, brand_id, seller_id, min_price_minor, max_price_minor, min_rating, in_stock, page, limit)
     page, limit = paginate_params(page, limit)
@@ -253,7 +268,10 @@ def list_stores(request: Request, db: Session = Depends(get_db), page: int = Que
     q = select(SellerProfile).where(SellerProfile.status == "approved")
     total = db.scalar(select(func.count()).select_from(q.subquery())) or 0
     rows = db.scalars(q.order_by(SellerProfile.store_name).offset((page - 1) * limit).limit(limit)).all()
-    items = [{"id": s.id, "store_name": s.store_name, "slug": s.slug, "description": s.description, "logo_url": abs_url(s.logo_url, request.base_url), "cover_url": abs_url(s.cover_url, request.base_url), "wilaya": s.wilaya} for s in rows]
+    counts = {}
+    if rows:
+        counts = dict(db.execute(select(Product.seller_id, func.count(Product.id)).where(Product.seller_id.in_([r.id for r in rows]), Product.status == "published").group_by(Product.seller_id)).all())
+    items = [{"id": s.id, "store_name": s.store_name, "slug": s.slug, "description": s.description, "logo_url": abs_url(s.logo_url, request.base_url), "cover_url": abs_url(s.cover_url, request.base_url), "wilaya": s.wilaya, "product_count": counts.get(s.id, 0)} for s in rows]
     return paged(items, total, page, limit)
 
 
@@ -266,7 +284,7 @@ def store_detail(slug: str, request: Request, db: Session = Depends(get_db), pag
     q = product_query(db).where(Product.seller_id == s.id)
     total = db.scalar(select(func.count()).select_from(q.subquery())) or 0
     rows = db.scalars(q.order_by(Product.created_at.desc()).offset((page - 1) * limit).limit(limit)).unique().all()
-    return {"id": s.id, "store_name": s.store_name, "slug": s.slug, "description": s.description, "logo_url": abs_url(s.logo_url, request.base_url), "cover_url": abs_url(s.cover_url, request.base_url), "wilaya": s.wilaya, "products": paged([product_out(p, db, base_url=request.base_url) for p in rows], total, page, limit)}
+    return {"id": s.id, "store_name": s.store_name, "slug": s.slug, "description": s.description, "logo_url": abs_url(s.logo_url, request.base_url), "cover_url": abs_url(s.cover_url, request.base_url), "wilaya": s.wilaya, "product_count": total, "products": paged([product_out(p, db, base_url=request.base_url) for p in rows], total, page, limit)}
 
 
 @router.get("/api/v1/search/suggestions")

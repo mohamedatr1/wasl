@@ -23,7 +23,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-ALLOWED_PROVIDERS = {"Unsplash", "Pexels", "Openverse"}
+ALLOWED_PROVIDERS = {"Unsplash", "Pexels", "Openverse", "Wikimedia Commons", "Openverse (Flickr)"}
 REQUIRED_COLLECTIONS = {"back-to-school", "home-essentials", "new-arrivals", "everyday-tech",
                         "fitness-picks", "gift-ideas", "best-value"}
 REQUIRED_COUPONS = {"WELCOME10", "FREESHIP", "SUMMER15"}

@@ -1,6 +1,6 @@
 {
   "meta": {
-    "name": "VORIO demo catalog",
+    "name": "WASL demo catalog",
     "version": "1.0.0",
     "generated_on": "2026-12-15",
     "currency": "DZD",
@@ -722,7 +722,7 @@
     {
       "slug": "dztech-store",
       "store_name": "DZ Tech Store",
-      "email": "seller@vorio.dz",
+      "email": "seller@wasl.dz",
       "wilaya": "Algiers",
       "commission_bps": 510,
       "status": "approved",
@@ -736,7 +736,7 @@
     {
       "slug": "electro-mega",
       "store_name": "Electro Mega",
-      "email": "seller2@vorio.dz",
+      "email": "seller2@wasl.dz",
       "wilaya": "Oran",
       "commission_bps": 520,
       "status": "approved",
@@ -750,7 +750,7 @@
     {
       "slug": "style-mode-dz",
       "store_name": "Style Mode DZ",
-      "email": "seller3@vorio.dz",
+      "email": "seller3@wasl.dz",
       "wilaya": "Constantine",
       "commission_bps": 530,
       "status": "approved",
@@ -764,7 +764,7 @@
     {
       "slug": "casa-home-dz",
       "store_name": "Casa Home DZ",
-      "email": "seller4@vorio.dz",
+      "email": "seller4@wasl.dz",
       "wilaya": "Blida",
       "commission_bps": 540,
       "status": "approved",
@@ -778,7 +778,7 @@
     {
       "slug": "nour-beauty",
       "store_name": "Nour Beauté",
-      "email": "seller5@vorio.dz",
+      "email": "seller5@wasl.dz",
       "wilaya": "Algiers",
       "commission_bps": 550,
       "status": "approved",
@@ -792,7 +792,7 @@
     {
       "slug": "sport-plus-dz",
       "store_name": "Sport Plus DZ",
-      "email": "seller6@vorio.dz",
+      "email": "seller6@wasl.dz",
       "wilaya": "Sétif",
       "commission_bps": 560,
       "status": "approved",
@@ -806,7 +806,7 @@
     {
       "slug": "librairie-atlas",
       "store_name": "Librairie Atlas",
-      "email": "seller7@vorio.dz",
+      "email": "seller7@wasl.dz",
       "wilaya": "Algiers",
       "commission_bps": 570,
       "status": "approved",
@@ -820,7 +820,7 @@
     {
       "slug": "auto-parts-pro",
       "store_name": "Auto Parts Pro DZ",
-      "email": "seller8@vorio.dz",
+      "email": "seller8@wasl.dz",
       "wilaya": "Bab Ezzouar",
       "commission_bps": 580,
       "status": "approved",
@@ -834,7 +834,7 @@
     {
       "slug": "lifestyle-hub",
       "store_name": "Lifestyle Hub DZ",
-      "email": "seller9@vorio.dz",
+      "email": "seller9@wasl.dz",
       "wilaya": "Annaba",
       "commission_bps": 590,
       "status": "approved",
@@ -848,7 +848,7 @@
     {
       "slug": "jouets-magique",
       "store_name": "Jouets Magique",
-      "email": "seller10@vorio.dz",
+      "email": "seller10@wasl.dz",
       "wilaya": "Tizi Ouzou",
       "commission_bps": 600,
       "status": "approved",
@@ -8243,9 +8243,9 @@
         "ar": "وصل حديثاً"
       },
       "description": {
-        "en": "The latest additions to VORIO, refreshed weekly.",
-        "fr": "Les dernières nouveautés VORIO, mises à jour chaque semaine.",
-        "ar": "أحدث إضافات VORIO، تتجدد أسبوعياً."
+        "en": "The latest additions to WASL, refreshed weekly.",
+        "fr": "Les dernières nouveautés WASL, mises à jour chaque semaine.",
+        "ar": "أحدث إضافات WASL، تتجدد أسبوعياً."
       },
       "sort_order": 30,
       "is_active": true,
