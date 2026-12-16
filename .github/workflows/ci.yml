@@ -80,9 +80,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up Flutter (stable, cached)
+      # Pin the exact Flutter version validated locally: golden screenshots and
+      # lint rules drift between Flutter releases.
+      - name: Set up Flutter (3.24.5, cached)
         uses: subosito/flutter-action@v2
         with:
+          flutter-version: "3.24.5"
           channel: stable
           cache: true
 
@@ -237,9 +240,13 @@ jobs:
         working-directory: apps/web
         run: npx playwright install --with-deps chromium
 
+      # The browser must use `localhost` (same site as the API base URL
+      # http://localhost:8000 baked into the web build) so the SameSite=Lax
+      # refresh cookie is sent on full-page navigations; 127.0.0.1 would be a
+      # different site and the session would not survive reloads.
       - name: Playwright dashboard smoke (seller / admin / customer onboarding)
         env:
-          WASL_WEB_URL: http://127.0.0.1:3000
+          WASL_WEB_URL: http://localhost:3000
           NODE_PATH: ${{ github.workspace }}/apps/web/node_modules
         run: node scripts/dashboard_smoke.mjs
 

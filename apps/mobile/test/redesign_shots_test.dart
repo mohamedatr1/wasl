@@ -389,6 +389,47 @@ Future<void> _golden(WidgetTester tester, String file) async {
   await tester.pump();
 }
 
+/// Resolve a package's root directory from `.dart_tool/package_config.json`
+/// so golden font loading works on any machine/CI (no hard-coded pub-cache
+/// paths). Relative rootUris are resolved against the `.dart_tool` directory.
+String? _packageDir(String name) {
+  try {
+    final File cfg = File('.dart_tool/package_config.json');
+    if (!cfg.existsSync()) return null;
+    final Map<String, dynamic> data =
+        jsonDecode(cfg.readAsStringSync()) as Map<String, dynamic>;
+    for (final dynamic entry
+        in (data['packages'] as List<dynamic>? ?? <dynamic>[])) {
+      final Map<String, dynamic> m = entry as Map<String, dynamic>;
+      if (m['name'] != name) continue;
+      final Uri uri = Uri.parse(m['rootUri'] as String);
+      final Uri resolved =
+          uri.hasScheme ? uri : cfg.absolute.uri.resolveUri(uri);
+      if (resolved.scheme == 'file') return resolved.toFilePath();
+      return resolved.path;
+    }
+  } catch (_) {
+    // fall through to candidates
+  }
+  return null;
+}
+
+String _joinPath(String dir, String rel) =>
+    '${dir.replaceAll('\\', '/')}/${rel.replaceFirst(RegExp(r'^/+'), '')}';
+
+Future<void> _loadFontFromCandidates(
+    String family, List<String> candidates) async {
+  for (final String asset in candidates) {
+    if (File(asset).existsSync()) {
+      await _loadFont(family, asset);
+      return;
+    }
+  }
+  // ignore: avoid_print
+  print(
+      'font not found (skipped): $family ${candidates.isNotEmpty ? candidates.first : ''}');
+}
+
 Future<void> _loadFont(String family, String asset) async {
   try {
     final File f = File(asset);
@@ -442,12 +483,30 @@ void main() {
           'IBM Plex Sans Arabic', 'assets/fonts/IBMPlexSansArabic-$w.ttf');
     }
     await _loadFont('Inter', 'assets/fonts/Inter-ExtraBold.ttf');
-    await _loadFont('MaterialIcons',
-        '../../.toolchain/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
-    await _loadFont('Lucide',
-        'F:/market-app/.pub-cache/hosted/pub.dev/lucide_icons_flutter-4.0.5/assets/lucide.ttf');
-    await _loadFont('packages/lucide_icons_flutter/Lucide',
-        'F:/market-app/.pub-cache/hosted/pub.dev/lucide_icons_flutter-4.0.5/assets/lucide.ttf');
+    // Material icons font: resolve from the Flutter SDK (package_config entry
+    // `flutter` = <sdk>/packages/flutter) or FLUTTER_ROOT; the local toolchain
+    // path remains as a dev fallback.
+    final String? flutterDir = _packageDir('flutter');
+    final String? flutterRoot = Platform.environment['FLUTTER_ROOT'];
+    await _loadFontFromCandidates('MaterialIcons', <String>[
+      if (flutterRoot != null && flutterRoot.isNotEmpty)
+        _joinPath(flutterRoot,
+            'bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf'),
+      if (flutterDir != null)
+        _joinPath(flutterDir,
+            '../../bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf'),
+      '../../.toolchain/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+    ]);
+    // Lucide icon font: resolved from the pub package directory so the test
+    // works with any pub-cache location/version (CI, other machines).
+    final String? lucideDir = _packageDir('lucide_icons_flutter');
+    final List<String> lucideCandidates = <String>[
+      if (lucideDir != null) _joinPath(lucideDir, 'assets/lucide.ttf'),
+      'F:/market-app/.pub-cache/hosted/pub.dev/lucide_icons_flutter-4.0.5/assets/lucide.ttf',
+    ];
+    await _loadFontFromCandidates('Lucide', lucideCandidates);
+    await _loadFontFromCandidates(
+        'packages/lucide_icons_flutter/Lucide', lucideCandidates);
   });
 
   setUp(() {
