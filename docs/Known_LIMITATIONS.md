@@ -23,7 +23,9 @@ plus the Part 5/6 feature passes):
   approve, mark paid (with reference) or reject payouts; sellers are notified.
   No automated bank transfer is performed — settlement is manual, as before.
 - **CI & gates** — backend `pytest` (>= 80% line coverage gate, measured
-  87%), Flutter analyze/test (>= 50% line coverage gate, measured 54.7%),
+  87%), Flutter analyze/test (CI gate >= 25% lines on Linux where the 13
+  Windows-rasterized golden captures self-skip, measured ~29% there; a
+  Windows local run with goldens measures ~55% — see `docs/TESTING.md`),
   web typecheck/build/Playwright smoke, and an e2e lane that seeds a fresh
   Postgres, runs every probe script and the Playwright dashboard smoke.
 - **Observability** — `/metrics` exposes Prometheus latency histograms

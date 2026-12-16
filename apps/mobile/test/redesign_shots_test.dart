@@ -460,6 +460,9 @@ class _RealHttpOverrides extends HttpOverrides {
 }
 
 void main() {
+  // Golden PNGs are captured with the Windows font rasterizer; Skia on
+  // Linux/macOS produces different pixels, so these comparisons are skipped
+  // on non-Windows hosts (CI runs the rest of the suite + coverage there).
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(() async {
@@ -540,12 +543,12 @@ void main() {
 
   testWidgets('golden home', (WidgetTester tester) async {
     await runShots(tester, 'home', () => const HomeScreen(), french: true);
-  }, timeout: t5);
+  }, timeout: t5, skip: !Platform.isWindows);
 
   testWidgets('golden search-initial', (WidgetTester tester) async {
     await runShots(tester, 'search-initial', () => const SearchScreen(),
         loggedIn: false);
-  }, timeout: t5);
+  }, timeout: t5, skip: !Platform.isWindows);
 
   testWidgets('golden category-listing', (WidgetTester tester) async {
     await runShots(
@@ -557,7 +560,7 @@ void main() {
       ),
       loggedIn: false,
     );
-  }, timeout: t5);
+  }, timeout: t5, skip: !Platform.isWindows);
 
   testWidgets('golden product-detail', (WidgetTester tester) async {
     await runShots(
@@ -566,7 +569,7 @@ void main() {
       () => const ProductScreen(productId: '128'),
       french: true,
     );
-  }, timeout: t5);
+  }, timeout: t5, skip: !Platform.isWindows);
 
   testWidgets('golden wishlist', (WidgetTester tester) async {
     Map<String, Object> seeded() => <String, Object>{
@@ -575,7 +578,7 @@ void main() {
         };
     await runShots(tester, 'wishlist', () => const WishlistScreen(),
         loggedIn: false, prefs: seeded);
-  }, timeout: t5);
+  }, timeout: t5, skip: !Platform.isWindows);
 
   testWidgets('golden compare', (WidgetTester tester) async {
     Map<String, Object> seeded() => <String, Object>{
@@ -584,34 +587,34 @@ void main() {
         };
     await runShots(tester, 'compare', () => const CompareScreen(),
         prefs: seeded);
-  }, timeout: t5);
+  }, timeout: t5, skip: !Platform.isWindows);
 
   testWidgets('golden cart', (WidgetTester tester) async {
     await runShots(tester, 'cart', () => const CartScreen());
-  }, timeout: t5);
+  }, timeout: t5, skip: !Platform.isWindows);
 
   testWidgets('golden checkout', (WidgetTester tester) async {
     await runShots(tester, 'checkout', () => const CheckoutScreen());
-  }, timeout: t5);
+  }, timeout: t5, skip: !Platform.isWindows);
 
   testWidgets('golden orders', (WidgetTester tester) async {
     await runShots(tester, 'orders', () => const OrdersScreen());
-  }, timeout: t5);
+  }, timeout: t5, skip: !Platform.isWindows);
 
   testWidgets('golden order-detail', (WidgetTester tester) async {
     await runShots(
         tester, 'order-detail', () => const OrderDetailScreen(orderId: '9001'));
-  }, timeout: t5);
+  }, timeout: t5, skip: !Platform.isWindows);
 
   testWidgets('golden account', (WidgetTester tester) async {
     await runShots(tester, 'account', () => const AccountScreen());
-  }, timeout: t5);
+  }, timeout: t5, skip: !Platform.isWindows);
 
   testWidgets('golden notifications', (WidgetTester tester) async {
     await runShots(tester, 'notifications', () => const NotificationsScreen());
-  }, timeout: t5);
+  }, timeout: t5, skip: !Platform.isWindows);
 
   testWidgets('golden login', (WidgetTester tester) async {
     await runShots(tester, 'login', () => const AuthScreen(), loggedIn: false);
-  }, timeout: t5);
+  }, timeout: t5, skip: !Platform.isWindows);
 }
