@@ -362,7 +362,13 @@ def get_seller_store(request: Request, user: User = Depends(get_current_user), d
 @router.put("/api/v1/seller/store")
 @router.patch("/api/v1/seller/store")
 def upsert_seller_store(body: SellerStoreIn, request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    _store_seller_role(user)
+    # Self-service seller onboarding: a customer creating their first store
+    # is upgraded to role=seller with a PENDING profile (admin approves
+    # before anything can be published). Privileged roles unchanged.
+    if user.role == "customer":
+        user.role = "seller"
+    else:
+        _store_seller_role(user)
     data = body.model_dump(exclude_none=True)
     sp = user.seller_profile
     if sp:

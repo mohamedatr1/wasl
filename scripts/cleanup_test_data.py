@@ -27,10 +27,11 @@ def delete_order(o):
         for ev in db.scalars(select(ShipmentEvent).where(ShipmentEvent.shipment_id == sh.id)).all():
             db.delete(ev)
         db.delete(sh)
-    for p in db.scalars(select(Payment).where(Payment.order_id == o.id)).all():
-        db.delete(p)
     for r in db.scalars(select(Refund).where(Refund.order_id == o.id)).all():
         db.delete(r)
+    db.flush()
+    for p in db.scalars(select(Payment).where(Payment.order_id == o.id)).all():
+        db.delete(p)
     for it in db.scalars(select(OrderItem).where(OrderItem.order_id == o.id)).all():
         db.delete(it)
     db.delete(o)
@@ -47,7 +48,7 @@ def delete_product(p):
 
 
 try:
-    users = db.scalars(select(User).where(or_(User.email.like('e2e-%@wasl.dz'), User.email.like('seccheck-%@wasl.dz')))).all()
+    users = db.scalars(select(User).where(or_(User.email.like('e2e-%@wasl.dz'), User.email.like('seccheck-%@wasl.dz'), User.email.like('diagfs-%@wasl.dz'), User.email.like('diag-%@wasl.dz')))).all()
     print('test users:', [u.email for u in users])
     for u in users:
         for conv in db.scalars(select(Conversation).where(Conversation.buyer_id == u.id)).all():
@@ -77,8 +78,8 @@ try:
     db.commit()
 
     prods = db.scalars(select(Product).where(or_(
-        Product.sku.like('TEST-%'), Product.sku.like('E2E-%'),
-        Product.slug.in_(['test-seller-product', 'e2e-seller-gadget']),
+        Product.sku.like('TEST-%'), Product.sku.like('E2E-%'), Product.sku.like('DEEP-%'), Product.sku.like('UI-%'),
+        Product.slug.in_(['test-seller-product', 'e2e-seller-gadget', 'deep-probe-gadget']),
     ))).all()
     print('test products:', [(p.id, p.slug) for p in prods])
     for p in prods:

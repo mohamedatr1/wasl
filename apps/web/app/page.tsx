@@ -70,7 +70,10 @@ export default function HomePage() {
           provides the Seller and Administration dashboards; customer storefront pages are served by the
           storefront app.
         </p>
-        <div className="mt-4 flex gap-2">
+        <div className="mt-4 flex flex-wrap justify-center gap-2">
+          <Link href="/become-seller" className={btnPrimary}>
+            Start selling — create your store
+          </Link>
           <Link href="/login" className={btnPrimary}>
             Sign in with a seller or admin account
           </Link>

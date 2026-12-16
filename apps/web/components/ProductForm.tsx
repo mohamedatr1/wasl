@@ -240,6 +240,11 @@ export function ProductForm({
     status: normalizeProductStatus(pickStr(row, ["status", "publish_status"])),
   });
   const [imageText, setImageText] = useState(productImages(row).join("\n"));
+  const [photoRows, setPhotoRows] = useState<string[]>(() => productImages(row));
+  function updatePhotoRows(next: string[]) {
+    setPhotoRows(next);
+    setImageText(next.join("\n"));
+  }
   const [variants, setVariants] = useState<VariantRow[]>(() =>
     initial ? productVariants(row) : [{ sku: "", attributesText: "", priceDa: "", compareDa: "", stock: "0" }],
   );
@@ -279,10 +284,7 @@ export function ProductForm({
     };
   }, []);
 
-  const imageUrls = useMemo(
-    () => imageText.split(/\r?\n/).map((s) => s.trim()).filter(Boolean),
-    [imageText],
-  );
+  const imageUrls = photoRows;
 
   function set(key: keyof typeof values, v: string) {
     setValues((prev) => ({ ...prev, [key]: v }));
@@ -304,7 +306,7 @@ export function ProductForm({
       setError(new ApiError("Add at least one variant with a price.", { code: "validation_error" }));
       return;
     }
-    const media = imageUrls.map((url) => ({ url }));
+    const media = imageUrls.filter(Boolean).map((url) => ({ url }));
     // Backend requires a product SKU and a SKU per variant. Existing variants
     // keep theirs; blanks are auto-generated as <productsku>-V<n>.
     const productSku = values.sku.trim() || `PRD-${Date.now().toString(36).toUpperCase()}`;
@@ -477,7 +479,7 @@ export function ProductForm({
             <label htmlFor="sku" className={labelCls}>
               Product SKU
             </label>
-            <input id="sku" value={values.sku} onChange={(e) => set("sku", e.target.value)} className={inputCls} placeholder="e.g. VOR-1001" />
+            <input id="sku" value={values.sku} onChange={(e) => set("sku", e.target.value)} className={inputCls} placeholder="e.g. WAS-1001" />
           </div>
           <div>
             <label htmlFor="status" className={labelCls}>
@@ -497,27 +499,27 @@ export function ProductForm({
       <Card className="p-5">
         <h2 className="text-sm font-bold tracking-wide text-ink uppercase">Photos</h2>
         <p className="mt-1 mb-3 text-sm text-ink-soft">
-          Paste one image link per line. Use permanent, publicly reachable image links — previews appear below.
+          Add each photo by link — the first photo is the cover. Buyers see all photos as a swipeable gallery.
         </p>
         <label className={labelCls}>Photos</label>
         <div className="space-y-2">
-          {imageUrls.map((url, i) => (
+          {photoRows.map((url, i) => (
             <div key={i} className="flex items-center gap-2">
               <MediaImg src={url} alt={`Product photo ${i + 1}`} fallbackLabel={values.title_en || "Photo"} className="h-12 w-16 shrink-0 rounded-lg border border-line object-cover text-xs" />
               <input
                 value={url}
                 aria-label={`Photo ${i + 1} link`}
-                onChange={(e) => { const next = [...imageUrls]; next[i] = e.target.value; setImageText(next.join("\n")); }}
+                onChange={(e) => { const next = [...photoRows]; next[i] = e.target.value; updatePhotoRows(next); }}
                 className={inputCls}
                 placeholder="https://…/photo.jpg"
               />
-              <button type="button" className={btnSmall} disabled={i === 0} aria-label="Move photo up" onClick={() => { const next = [...imageUrls]; const t = next[i - 1]; next[i - 1] = next[i]; next[i] = t; setImageText(next.join("\n")); }}>Up</button>
-              <button type="button" className={btnSmall} disabled={i === imageUrls.length - 1} aria-label="Move photo down" onClick={() => { const next = [...imageUrls]; const t = next[i + 1]; next[i + 1] = next[i]; next[i] = t; setImageText(next.join("\n")); }}>Down</button>
-              <button type="button" className={btnSmall} aria-label="Remove photo" onClick={() => setImageText(imageUrls.filter((_, j) => j !== i).join("\n"))}>Remove</button>
+              <button type="button" className={btnSmall} disabled={i === 0} aria-label="Move photo up" onClick={() => { const next = [...photoRows]; const t = next[i - 1]; next[i - 1] = next[i]; next[i] = t; updatePhotoRows(next); }}>Up</button>
+              <button type="button" className={btnSmall} disabled={i === imageUrls.length - 1} aria-label="Move photo down" onClick={() => { const next = [...photoRows]; const t = next[i + 1]; next[i + 1] = next[i]; next[i] = t; updatePhotoRows(next); }}>Down</button>
+              <button type="button" className={btnSmall} aria-label="Remove photo" onClick={() => updatePhotoRows(photoRows.filter((_, j) => j !== i))}>Remove</button>
               {i === 0 ? <span className="shrink-0 rounded-full bg-forest-soft px-2 py-0.5 text-[10px] font-bold tracking-wide text-forest uppercase">Cover</span> : null}
             </div>
           ))}
-          <button type="button" className={btnGhost} onClick={() => setImageText([...imageUrls, ""].join("\n"))}>+ Add photo</button>
+          <button type="button" className={btnGhost} onClick={() => updatePhotoRows([...photoRows, ""])}>+ Add photo</button>
           <p className="text-xs text-ink-soft">Order matters: the first photo is the cover. Buyers see all photos as a swipeable gallery. Use permanent, publicly reachable image links.</p>
         </div>
       </Card>
@@ -612,7 +614,7 @@ export function ProductForm({
         <button type="button" disabled={saving} className={btnGhost} onClick={() => router.back()}>
           Cancel
         </button>
-        <span className="ml-auto hidden text-xs text-ink-soft sm:inline">Changes apply to this product only.</span>
+        <span className="ml-auto hidden text-xs text-ink-soft sm:inline">Drafts stay private until you publish.</span>
       </div>
     </form>
   );
