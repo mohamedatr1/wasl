@@ -745,7 +745,7 @@ class ErrorState extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppLocalizations l10n = context.l10n;
     return EmptyState(
-      icon: Icons.cloud_off_outlined,
+      icon: LucideIcons.cloudOff,
       title: l10n.t('something_went_wrong'),
       body: message,
       actionLabel: onRetry == null ? null : l10n.t('try_again'),

@@ -79,8 +79,19 @@ class VariantIn(BaseModel):
     is_active: bool = True
 
 
+def _url_scheme_validator(cls, v):
+    if v is None or v == "":
+        return v
+    text = str(v).strip()
+    if text.startswith("/") or text.lower().startswith(("http://", "https://")):
+        return v
+    raise ValueError("url must be http(s) or a site-relative path")
+
+
 class MediaIn(BaseModel):
     url: str = URL1024
+
+    _url_v = field_validator("url")(_url_scheme_validator)
     alt_text: Optional[str] = Field(default=None, max_length=255)
     media_type: str = Field(default="image", max_length=32)
     sort_order: int = 0
@@ -348,6 +359,8 @@ class MePatchIn(BaseModel):
     locale: Optional[str] = Field(default=None, max_length=8)
     avatar_url: Optional[str] = Field(default=None, max_length=1024)
 
+    _avatar_v = field_validator("avatar_url")(_url_scheme_validator)
+
 
 class SellerAdminPatchIn(BaseModel):
     store_name: Optional[str] = Field(default=None, max_length=160)
@@ -358,6 +371,8 @@ class SellerAdminPatchIn(BaseModel):
     wilaya: Optional[str] = Field(default=None, max_length=64)
     contact_email: Optional[str] = Field(default=None, max_length=254)
     phone: Optional[str] = Field(default=None, max_length=32)
+
+    _logo_v = field_validator("logo_url", "cover_url")(_url_scheme_validator)
 
 
 class UserPatchIn(BaseModel):

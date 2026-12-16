@@ -20,6 +20,11 @@ settings = get_settings()
 
 REFRESH_COOKIE = "wasl_refresh"
 
+# Precomputed Argon2id hash of a nonsense password: verified on the
+# user-not-found login path so response timing does not reveal whether
+# an email is registered.
+_DUMMY_HASH = hash_password("wasl-timing-equalization-dummy-not-a-real-password")
+
 
 def _cookie_secure() -> bool:
     return settings.app_env == "production" or (settings.public_base_url or "").lower().startswith("https://")
@@ -95,7 +100,10 @@ def register(body: RegisterIn, request: Request, response: Response, db: Session
 def login(body: LoginIn, request: Request, response: Response, db: Session = Depends(get_db)):
     email = body.email.strip().lower()
     user = db.scalar(select(User).where(User.email == email))
-    if not user or not verify_password(body.password, user.password_hash):
+    if not user:
+        verify_password(body.password, _DUMMY_HASH)
+        raise AppError(401, "invalid_credentials", "Invalid email or password")
+    if not verify_password(body.password, user.password_hash):
         raise AppError(401, "invalid_credentials", "Invalid email or password")
     if not user.is_active:
         raise AppError(403, "account_inactive", "Account is inactive")

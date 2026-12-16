@@ -96,6 +96,23 @@ def _hybrid_search(request, db, user, search, category_id, brand_id, seller_id, 
     cand_q = apply_filters(product_query(db), db, None, category_id, brand_id, seller_id, min_price_minor, max_price_minor, min_rating, in_stock)
     candidates = db.scalars(cand_q.order_by(Product.sales_count.desc()).limit(300)).unique().all()
     ids = [p.id for p in candidates]
+    # Long-tail expansion: FTS-best matches outside the popularity top-300
+    # must still be findable (otherwise niche exact matches are invisible).
+    if phrase:
+        try:
+            with db.begin_nested():
+                extra_ids = db.scalars(text(
+                    "SELECT id FROM products WHERE search_tsv @@ plainto_tsquery('simple', :q) "
+                    "ORDER BY ts_rank_cd(search_tsv, plainto_tsquery('simple', :q)) DESC LIMIT 200"
+                ), {"q": phrase}).all()
+                missing = [i for i in extra_ids if i not in set(ids)]
+                if missing:
+                    extra_q = apply_filters(product_query(db), db, None, category_id, brand_id, seller_id, min_price_minor, max_price_minor, min_rating, in_stock)
+                    extra = db.scalars(extra_q.where(Product.id.in_(missing))).unique().all()
+                    candidates = list(candidates) + list(extra)
+                    ids = [p.id for p in candidates]
+        except Exception:
+            pass
     fts_map = {}
     tri_map = {}
     if ids and phrase:
@@ -118,12 +135,23 @@ def _hybrid_search(request, db, user, search, category_id, brand_id, seller_id, 
                     tri_map[pid] = float(s)
         except Exception:
             pass
+    click_map = {}
+    if phrase:
+        try:
+            with db.begin_nested():
+                for pid, cnt in db.execute(text(
+                    "SELECT clicked_product_id, count(*) FROM search_events "
+                    "WHERE query_normalized = :q AND clicked_product_id IS NOT NULL GROUP BY clicked_product_id"
+                ), {"q": phrase}).all():
+                    click_map[pid] = float(cnt)
+        except Exception:
+            pass
     scored = []
     for p in candidates:
         hit = p.id in fts_map or p.id in tri_map or text_hit(p, tokens, phrase)
         if not hit:
             continue
-        final = 10.0 * fts_map.get(p.id, 0.0) + 5.0 * tri_map.get(p.id, 0.0) + 0.1 * search_relevance(p, tokens, phrase)
+        final = 10.0 * fts_map.get(p.id, 0.0) + 5.0 * tri_map.get(p.id, 0.0) + 0.1 * search_relevance(p, tokens, phrase) + min(2.0, click_map.get(p.id, 0.0) * 0.25)
         scored.append((final, p.sales_count or 0, -p.id, p))
     scored.sort(key=lambda x: (x[0], x[1], x[2]), reverse=True)
     total = len(scored)

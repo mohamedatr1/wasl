@@ -257,7 +257,7 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
                           keyboardType: TextInputType.number,
                           decoration: InputDecoration(
                             labelText: l10n.t('min_price'),
-                            prefixIcon: const Icon(Icons.attach_money),
+                            prefixIcon: const Icon(LucideIcons.banknote),
                           ),
                         ),
                       ),
@@ -268,7 +268,7 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
                           keyboardType: TextInputType.number,
                           decoration: InputDecoration(
                             labelText: l10n.t('max_price'),
-                            prefixIcon: const Icon(Icons.attach_money),
+                            prefixIcon: const Icon(LucideIcons.banknote),
                           ),
                         ),
                       ),

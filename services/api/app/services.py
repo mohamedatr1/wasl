@@ -4,6 +4,7 @@ import secrets
 import string
 import uuid
 from datetime import datetime, timezone, timedelta
+import logging
 from sqlalchemy import select, func
 from sqlalchemy.orm import Session
 from app.config import get_settings
@@ -31,7 +32,8 @@ def get_effective_settings(db: Session) -> dict:
     effective = dict(DEFAULT_PLATFORM_SETTINGS)
     try:
         rows = db.scalars(select(PlatformSetting)).all()
-    except Exception:
+    except Exception as exc:
+        logging.getLogger("wasl").warning("platform settings load failed, using defaults", extra={"context": {"error": str(exc)}})
         return effective
     for r in rows:
         effective[r.key] = r.value

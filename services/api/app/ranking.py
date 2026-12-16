@@ -280,7 +280,50 @@ def related_products(db, product, limit=12):
         cv = _product_vector(db, cand, vectors, idf)
         scored.append((cosine(target_vec, cv), cand.sales_count or 0, -cand.id, cand))
     scored.sort(key=lambda x: (x[0], x[1], x[2]), reverse=True)
-    return [c for _, _, _, c in scored[:limit]]
+    result = [c for _, _, _, c in scored[:limit]]
+    # Co-view blend: shoppers who viewed this product also viewed X (30d).
+    try:
+        from app.models import ProductView
+        from app.services import now_utc as _now_utc
+        cutoff = _now_utc() - timedelta(days=30)
+        viewers = db.execute(
+            select(ProductView.user_id, ProductView.guest_token)
+            .where(ProductView.product_id == product.id, ProductView.created_at >= cutoff)
+            .limit(300)
+        ).all()
+        co_counts = {}
+        seen_pairs = set()
+        for uid, gt in viewers:
+            if uid:
+                cond = ProductView.user_id == uid
+                who = ("u", uid)
+            elif gt:
+                cond = ProductView.guest_token == gt
+                who = ("g", gt)
+            else:
+                continue
+            for other_id in db.scalars(
+                select(ProductView.product_id).where(
+                    cond, ProductView.product_id != product.id, ProductView.created_at >= cutoff)
+            ).all():
+                key = (who, other_id)
+                if key in seen_pairs:
+                    continue
+                seen_pairs.add(key)
+                co_counts[other_id] = co_counts.get(other_id, 0) + 1
+        have = {p.id for p in result}
+        for other_id, _cnt in sorted(co_counts.items(), key=lambda kv: (-kv[1], kv[0])):
+            if len(result) >= limit:
+                break
+            if other_id in have:
+                continue
+            cand = db.scalar(_published_query(db).where(Product.id == other_id))
+            if cand and product_in_stock(cand):
+                result.append(cand)
+                have.add(other_id)
+    except Exception:
+        pass
+    return result
 
 
 # ---------------------------------------------------------------- velocity

@@ -71,7 +71,7 @@ origins = [o.strip() for o in settings.cors_origins.split(",") if o.strip()] or 
 # Browsers reject credentialed CORS with a wildcard origin: only allow
 # credentials with explicit origins.
 allow_credentials = origins != ["*"]
-app.add_middleware(CORSMiddleware, allow_origins=origins, allow_credentials=allow_credentials, allow_methods=["*"], allow_headers=["*"])
+app.add_middleware(CORSMiddleware, allow_origins=origins, allow_credentials=allow_credentials, allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"], allow_headers=["*"])
 
 
 @app.middleware("http")
@@ -84,6 +84,8 @@ async def request_middleware(request: Request, call_next):
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "no-referrer"
     response.headers["X-Frame-Options"] = "DENY"
+    if (settings.public_base_url or "").lower().startswith("https://"):
+        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
     if request.url.path.startswith("/api/v1/auth/"):
         response.headers["Cache-Control"] = "no-store"
     _mkey = (request.method, "/" + "/".join(request.url.path.strip("/").split("/")[:3]), response.status_code)
