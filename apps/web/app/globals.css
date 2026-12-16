@@ -40,13 +40,13 @@ body {
   outline-offset: 2px;
 }
 
-@keyframes vorio-pulse {
+@keyframes wasl-pulse {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.45; }
 }
 
 .skeleton {
-  animation: vorio-pulse 1.4s ease-in-out infinite;
+  animation: wasl-pulse 1.4s ease-in-out infinite;
   background-color: var(--color-linen);
   border-radius: 0.375rem;
 }
@@ -127,7 +127,7 @@ body {
 }
 
 /* Slide-over drawer + centered modal entry animations. */
-@keyframes vorio-slide-in {
+@keyframes wasl-slide-in {
   from {
     transform: translateX(24px);
     opacity: 0;
@@ -137,7 +137,7 @@ body {
     opacity: 1;
   }
 }
-@keyframes vorio-pop-in {
+@keyframes wasl-pop-in {
   from {
     transform: translateY(8px) scale(0.99);
     opacity: 0;
@@ -148,8 +148,8 @@ body {
   }
 }
 .drawer-in {
-  animation: vorio-slide-in 0.18s ease-out;
+  animation: wasl-slide-in 0.18s ease-out;
 }
 .modal-in {
-  animation: vorio-pop-in 0.16s ease-out;
+  animation: wasl-pop-in 0.16s ease-out;
 }

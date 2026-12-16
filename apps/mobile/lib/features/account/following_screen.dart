@@ -136,7 +136,9 @@ class FollowingScreen extends ConsumerWidget {
                               }
                             },
                             style: OutlinedButton.styleFrom(
-                              visualDensity: VisualDensity.compact,
+                              minimumSize: const Size(96, 48),
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 12),
                               foregroundColor: VColors.muted,
                               side: const BorderSide(color: VColors.border),
                               shape: RoundedRectangleBorder(

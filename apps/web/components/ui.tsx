@@ -70,6 +70,7 @@ const ROUTE_ICONS: Array<[string, LucideIcon]> = [
   ["/admin/products", ShieldCheck],
   ["/seller/products", Package],
   ["/admin/refunds", RotateCcw],
+  ["/admin/payouts", Wallet],
   ["/seller/orders", ShoppingCart],
   ["/admin/orders", ShoppingCart],
   ["/seller/analytics", TrendingUp],

@@ -39,12 +39,13 @@ logger.propagate = False
 if settings.sentry_dsn:
     try:
         import sentry_sdk
-        sentry_sdk.init(dsn=settings.sentry_dsn, environment=settings.app_env, traces_sample_rate=0.0)
+        sentry_sdk.init(dsn=settings.sentry_dsn, environment=settings.app_env, traces_sample_rate=float(settings.sentry_traces_sample_rate or 0.0))
         logger.info("sentry initialized", extra={"context": {"environment": settings.app_env}})
     except Exception as _exc:
         logger.warning("sentry init failed", extra={"context": {"error": str(_exc)}})
 
-_METRICS = {"counts": {}, "started_at": time.time()}
+_METRICS = {"counts": {}, "durations": {}, "started_at": time.time()}
+_LATENCY_BUCKETS_MS = (25, 50, 100, 250, 500, 1000, 2500, 5000)
 
 
 @asynccontextmanager
@@ -65,7 +66,12 @@ if settings.rate_limit_enabled:
 
 from app.rate_limit import BodySizeLimitMiddleware
 
-app.add_middleware(BodySizeLimitMiddleware, max_bytes=1024 * 1024)
+app.add_middleware(
+    BodySizeLimitMiddleware,
+    max_bytes=1024 * 1024,
+    upload_max_bytes=max(1024 * 1024, int(settings.upload_max_bytes) + 64 * 1024),
+    upload_prefix="/api/v1/uploads/",
+)
 
 origins = [o.strip() for o in settings.cors_origins.split(",") if o.strip()] or ["*"]
 # Browsers reject credentialed CORS with a wildcard origin: only allow
@@ -88,9 +94,19 @@ async def request_middleware(request: Request, call_next):
         response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
     if request.url.path.startswith("/api/v1/auth/"):
         response.headers["Cache-Control"] = "no-store"
-    _mkey = (request.method, "/" + "/".join(request.url.path.strip("/").split("/")[:3]), response.status_code)
+    _path_label = "/" + "/".join(request.url.path.strip("/").split("/")[:3])
+    _mkey = (request.method, _path_label, response.status_code)
     _METRICS["counts"][_mkey] = _METRICS["counts"].get(_mkey, 0) + 1
-    logger.info("request", extra={"context": {"request_id": rid, "method": request.method, "path": request.url.path, "status": response.status_code, "duration_ms": round((time.time() - start) * 1000, 2)}})
+    _dur_ms = (time.time() - start) * 1000.0
+    _dkey = (request.method, _path_label)
+    _bucket_counts = _METRICS["durations"].setdefault(_dkey, {"sum_ms": 0.0, "count": 0, "buckets": {b: 0 for b in _LATENCY_BUCKETS_MS}, "inf": 0})
+    _bucket_counts["sum_ms"] += _dur_ms
+    _bucket_counts["count"] += 1
+    for _b in _LATENCY_BUCKETS_MS:
+        if _dur_ms <= _b:
+            _bucket_counts["buckets"][_b] += 1
+    _bucket_counts["inf"] += 1
+    logger.info("request", extra={"context": {"request_id": rid, "method": request.method, "path": request.url.path, "status": response.status_code, "duration_ms": round(_dur_ms, 2)}})
     return response
 
 
@@ -122,13 +138,23 @@ def metrics(request: Request):
     ]
     for (method, path, status), count in sorted(_METRICS["counts"].items()):
         lines.append(f'wasl_http_requests_total{{method="{method}",path="{path}",status="{status}"}} {count}')
+    lines.append("# HELP wasl_http_request_duration_seconds HTTP request latency histogram")
+    lines.append("# TYPE wasl_http_request_duration_seconds histogram")
+    for (method, path), d in sorted(_METRICS["durations"].items()):
+        for b in _LATENCY_BUCKETS_MS:
+            lines.append(
+                f'wasl_http_request_duration_seconds_bucket{{method="{method}",path="{path}",le="{b / 1000.0:g}"}} {d["buckets"][b]}'
+            )
+        lines.append(f'wasl_http_request_duration_seconds_bucket{{method="{method}",path="{path}",le="+Inf"}} {d["inf"]}')
+        lines.append(f'wasl_http_request_duration_seconds_sum{{method="{method}",path="{path}"}} {d["sum_ms"] / 1000.0:.6f}')
+        lines.append(f'wasl_http_request_duration_seconds_count{{method="{method}",path="{path}"}} {d["count"]}')
     lines.append(f"wasl_uptime_seconds {int(time.time() - _METRICS['started_at'])}")
     from fastapi.responses import PlainTextResponse
     return PlainTextResponse("\n".join(lines) + "\n")
 
 
 # routers last
-from app.routers import auth, catalog, seller, cart_checkout, orders, misc, admin, payments, messages  # noqa: E402
+from app.routers import auth, catalog, seller, cart_checkout, orders, misc, admin, payments, messages, uploads  # noqa: E402
 
 app.include_router(auth.router)
 app.include_router(catalog.router)
@@ -139,6 +165,7 @@ app.include_router(misc.router)
 app.include_router(admin.router)
 app.include_router(payments.router)
 app.include_router(messages.router)
+app.include_router(uploads.router)
 
 # Seed demo images: stored media URLs are relative (/assets/demo-images/...)
 # and are served from the repo assets dir (DEMO_ASSETS_DIR override).
@@ -153,3 +180,15 @@ if _assets_dir.is_dir():
     logger.info("assets mounted", extra={"context": {"assets_dir": str(_assets_dir)}})
 else:
     logger.warning("assets dir not found, /assets not mounted", extra={"context": {"assets_dir": str(_assets_dir)}})
+
+# User-uploaded media (avatars, product photos, store logos) served from /uploads.
+try:
+    from app.storage import get_storage
+    _storage = get_storage()
+    _upload_root = getattr(_storage, "root", None)
+    if _upload_root is not None:
+        _upload_root.mkdir(parents=True, exist_ok=True)
+        app.mount("/uploads", StaticFiles(directory=str(_upload_root)), name="uploads")
+        logger.info("uploads mounted", extra={"context": {"upload_dir": str(_upload_root)}})
+except Exception as _exc:
+    logger.warning("uploads mount skipped", extra={"context": {"error": str(_exc)}})

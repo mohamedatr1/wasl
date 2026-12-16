@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -222,9 +224,63 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   final TextEditingController _input = TextEditingController();
   final ScrollController _scroll = ScrollController();
   bool _sending = false;
+  StreamSubscription<Map<String, dynamic>>? _streamSub;
+  Timer? _typingClear;
+  String? _typingName;
+  int _lastTypingSentMs = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _streamSub = ref
+        .read(messagesRepositoryProvider)
+        .streamEvents()
+        .listen(_onStreamEvent);
+  }
+
+  void _onStreamEvent(Map<String, dynamic> ev) {
+    if (!mounted) return;
+    final String cid = '${ev['conversation_id'] ?? ''}';
+    if (cid != widget.conversationId) return;
+    final String type = '${ev['type'] ?? ''}';
+    if (type == 'message' || type == 'read') {
+      ref.invalidate(conversationProvider(widget.conversationId));
+      ref.invalidate(conversationsProvider);
+      _jumpToBottom();
+    } else if (type == 'typing') {
+      final String myName = ref.read(authProvider).user?.name ?? '';
+      final String name = '${ev['name'] ?? ''}';
+      if (myName.isNotEmpty && name == myName) return;
+      final AppLocalizations l10n = context.l10n;
+      setState(() {
+        _typingName = name.isEmpty
+            ? l10n.t(
+                'is_typing', <String, String>{'name': l10n.t('messages_title')})
+            : l10n.t('is_typing', <String, String>{'name': name});
+      });
+      _typingClear?.cancel();
+      _typingClear = Timer(const Duration(seconds: 4), () {
+        if (mounted) setState(() => _typingName = null);
+      });
+    }
+  }
+
+  void _onInputChanged(String value) {
+    final int now = DateTime.now().millisecondsSinceEpoch;
+    if (value.trim().isEmpty || now - _lastTypingSentMs < 2500) return;
+    if (_lastTypingSentMs == 0 || now - _lastTypingSentMs >= 2500) {
+      _lastTypingSentMs = now;
+      ref
+          .read(messagesRepositoryProvider)
+          .sendTyping(widget.conversationId)
+          .catchError((Object _) {});
+    }
+  }
 
   @override
   void dispose() {
+    _streamSub?.cancel();
+    _typingClear?.cancel();
     _input.dispose();
     _scroll.dispose();
     super.dispose();
@@ -337,19 +393,67 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                           color: mine ? VColors.primary : VColors.surfaceAlt,
                           borderRadius: BorderRadius.circular(16),
                         ),
-                        child: Text(
-                          m.body,
-                          style: TextStyle(
-                            color: mine ? Colors.white : VColors.text,
-                            fontSize: 14,
-                            height: 1.4,
-                          ),
+                        child: Column(
+                          crossAxisAlignment: mine
+                              ? CrossAxisAlignment.end
+                              : CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            Text(
+                              m.body,
+                              style: TextStyle(
+                                color: mine ? Colors.white : VColors.text,
+                                fontSize: 14,
+                                height: 1.4,
+                              ),
+                            ),
+                            if (mine) ...<Widget>[
+                              const SizedBox(height: 3),
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: <Widget>[
+                                  Text(
+                                    l10n.t(m.readAt != null
+                                        ? 'message_read'
+                                        : 'message_sent'),
+                                    style: const TextStyle(
+                                      color: Colors.white70,
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 3),
+                                  Icon(
+                                    m.readAt != null
+                                        ? LucideIcons.checkCheck
+                                        : LucideIcons.check,
+                                    size: 11,
+                                    color: Colors.white70,
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ],
                         ),
                       ),
                     );
                   },
                 ),
               ),
+              if (_typingName != null)
+                Container(
+                  width: double.infinity,
+                  color: VColors.surface,
+                  padding: const EdgeInsets.fromLTRB(18, 6, 18, 2),
+                  child: Text(
+                    _typingName!,
+                    style: const TextStyle(
+                      color: VColors.muted,
+                      fontSize: 12,
+                      fontStyle: FontStyle.italic,
+                    ),
+                  ),
+                ),
               Container(
                 decoration: const BoxDecoration(
                   color: VColors.surface,
@@ -363,6 +467,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                       child: TextField(
                         controller: _input,
                         textInputAction: TextInputAction.send,
+                        onChanged: _onInputChanged,
                         onSubmitted: (_) => _send(),
                         decoration: InputDecoration(
                           hintText: l10n.t('message_hint'),

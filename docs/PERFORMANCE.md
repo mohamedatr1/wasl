@@ -1,7 +1,33 @@
-# VORIO — Performance
+# WASL — Performance
 
 Asset sizes below are measured; API numbers below are measured locally
 (see “Measured local baseline”) — remaining figures are targets.
+
+
+## Re-measured baseline (2026-12-16, after Part 6 caching)
+
+Method: `scripts/load_test.py` against the running dev API (:8000, seeded
+`vorio` DB at migration 0009), in-process cache enabled (`X-Cache` HIT on
+repeat calls), rate limiter disabled for the run only
+(`RATE_LIMIT_ENABLED=false`, restored afterwards). Same shared Windows box.
+
+| Run | Requests | Concurrency | HTTP 200 | Throughput | p50 | p95 | p99 | Mean |
+|---|---|---|---|---|---|---|---|---|
+| Cold / noisy (first run after restart) | 500 | 10 | 450 (+50 client timeouts) | 14.5 rps | 475 ms | 2046 ms | 2820 ms | 679 ms |
+| Warm (after JIT/pool warm-up) | 400 | 8 | 400 | **21.5 rps** | **368 ms** | **654 ms** | **797 ms** | **371 ms** |
+
+The warm run improves on the earlier 2026-12-15 baseline (19.0 rps,
+p95 1050 ms). Numbers remain bounded by this shared dev box (multiple
+services, builds and browsers running) — treat as a pessimistic lower
+bound, not production capacity. Cache hit behaviour verified by header:
+`GET /api/v1/categories` (MISS → HIT), `/api/v1/products/{id}` (MISS → HIT);
+admin/seller mutations clear the cache (`X-Cache: MISS` after a write).
+
+Observability: `GET /metrics` now exposes
+`wasl_http_request_duration_seconds_bucket|sum|count` histograms per method
+and path prefix, alongside `wasl_http_requests_total` and
+`wasl_uptime_seconds`. Example scrape config and alerts (target down, 5xx
+rate > 2%, p95 latency > 1.5 s, no traffic) are in `infra/prometheus/`.
 
 ## Measured local baseline (2026-12-15, orchestrator-run)
 
@@ -32,9 +58,11 @@ Sequential per-endpoint medians (8 requests each, limiter on):
 | `GET /api/v1/products/{id}` | 11.5ms | 10.9ms | 35.5ms |
 | `GET /api/v1/brands` | 5.3ms | 4.8ms | 36.0ms |
 
-Known optimization candidates (not yet implemented): short-TTL caching of
-`/home` (Redis or in-process), `selectinload` batching in order/wishlist
-serializers, and multi-worker uvicorn behind the production proxy.
+Implemented since this note: short-TTL in-process caching of `/home`,
+`/categories`, `/brands` and product detail with explicit invalidation on
+mutations (`X-Cache` header), and Redis-backed shared rate limiting when
+`REDIS_URL` is set. Still open: `selectinload` batching in order/wishlist
+serializers and multi-worker uvicorn behind the production proxy.
 
 ## Measured demo asset sizes (132 products)
 

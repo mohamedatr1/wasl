@@ -56,6 +56,37 @@ services\api\.venv\Scripts\python.exe -m scripts.seed_demo
 
 Full guide: `docs/DEMO_GUIDE.md`.
 
+
+## Feature set (current)
+
+**Customer (mobile & API)** — trilingual catalogue (en/fr/ar + RTL), hybrid
+search with click boost, home rails & personalised recommendations, wishlist,
+compare, cart/coupons (`WELCOME10`, `FREESHIP`), GPS/address checkout with
+cash-on-delivery across 58 wilayas, order tracking, returns, reviews,
+notifications, follows (follow/unfollow stores), coupons hub, reorder,
+profile view/edit with avatar/locale, change password, delete account,
+help & support, and buyer↔seller messaging with typing/read receipts.
+
+**Seller** — self-service onboarding from the mobile app or web
+(`/become-seller` → pending store; admin approval required), product
+management with uploadable multi-photo gallery attached to variants
+(primary/cover + ordering), inventory movements, variants, promotions,
+order status updates, reviews, messages with realtime updates, payout
+history and bank/CCP payout details.
+
+**Admin** — dashboards for products moderation, categories, brands,
+collections, banners, promotions, orders/refunds/returns, reviews, users,
+sellers (approve/suspend), delivery zones/fees, platform settings
+(includes recommendation ranking weights), audit log, message moderation
+and the payout lifecycle (approve → mark paid with reference → reject).
+
+**Platform** — FastAPI + PostgreSQL 16 + Alembic (through `0009`), image
+uploads behind a storage abstraction (`POST /api/v1/uploads/image`, served
+from `/uploads`), short-TTL response caching with explicit invalidation
+(`X-Cache`), SSE realtime broker, in-process/Redis rate limiting, Prometheus
+metrics with latency histograms (`infra/prometheus/`), Sentry hooks,
+security headers, hardened auth.
+
 ## What's in the demo seed
 
 - **132 products** (11 per category × 12 categories), 295 variants,
@@ -85,6 +116,12 @@ Full guide: `docs/DEMO_GUIDE.md`.
 | `scripts/reset_demo.py` | Delete demo rows; refuses production, requires `--confirm-dev-reset` |
 | `scripts/fetch_demo_images.py` | (Re)download catalogue photos + rebuild the manifest |
 | `scripts/validate_demo_assets.py` | Offline validation of catalogue + images (exit 0 = PASS) |
+| `scripts/e2e_part6.py` | Live Part 6 probes: uploads, variant media, payouts, SSE realtime, admin authz |
+| `scripts/dashboard_smoke.mjs` | Playwright smoke of the seller/admin/customer dashboard journeys |
+| `scripts/load_test.py` | Stdlib load baseline (`--requests`, `--concurrency`, `--out`) |
+| `scripts/check_flutter_coverage.py` | CI coverage gate for `apps/mobile/coverage/lcov.info` |
+| `scripts/cleanup_test_data.py`, `scripts/cleanup_smoke_orders.py` | Remove E2E/smoke artifacts from the dev DB after probes |
+| `scripts/security_check.py`, `smoke_e2e.py`, `e2e_verify.py`, `e2e_deep.py` | Live API security/smoke/end-to-end probes |
 
 Commands are run from the repo root, e.g.
 `services\api\.venv\Scripts\python.exe -m scripts.seed_demo`.

@@ -8,7 +8,8 @@ Targets only:
 Real demo data (seeded customers/sellers/orders) is untouched.
 """
 import sys
-sys.path.insert(0, r'F:\market-app\services\api')
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'services' / 'api'))
 
 from sqlalchemy import select, or_
 from app.database import SessionLocal

@@ -11,14 +11,14 @@ test("login page renders; demo shortcuts appear in development only", async ({ p
   // production builds. In dev, the shortcut button is server-rendered before
   // hydration; retry the click until React is live so the test does not race
   // first-compile hydration.
-  const demoButton = page.getByRole("button", { name: /Seller: seller@vorio\.dz/ });
+  const demoButton = page.getByRole("button", { name: /Seller: seller@wasl\.dz/ });
   const demoVisible = await demoButton
     .waitFor({ state: "visible", timeout: 5_000 })
     .then(() => true)
     .catch(() => false);
   if (!demoVisible) {
     // Production build: shortcuts must be absent entirely.
-    await expect(demoButton).toHaveCount(0);
+    await expect(page.getByText(/Demo accounts/)).toHaveCount(0);
     return;
   }
   await expect(async () => {

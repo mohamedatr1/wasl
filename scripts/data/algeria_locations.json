@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source_note": "Maintained demo dataset for VORIO seed: 58 wilayas (codes 01-58) with en/fr/ar names, demo delivery fees (DZD, standard) and a representative commune list for major wilayas. Fees are demo values, not a carrier tariff. Backend DeliveryZone rows are seeded from this file.",
+  "source_note": "Maintained demo dataset for WASL seed: 58 wilayas (codes 01-58) with en/fr/ar names, demo delivery fees (DZD, standard) and a representative commune list for major wilayas. Fees are demo values, not a carrier tariff. Backend DeliveryZone rows are seeded from this file.",
   "fee_tiers_dzd": {"capital": 400, "major_north": 600, "north": 800, "highlands_south_edge": 1000, "south": 1400, "deep_south": 2000},
   "wilayas": [
     {"code": "01", "names": {"en": "Adrar", "fr": "Adrar", "ar": "أدرار"}, "fee_dzd": 1400, "estimated_days": "3-5 days", "communes": ["Adrar", "Reggane", "Timimoun"]},

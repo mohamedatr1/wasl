@@ -1,4 +1,4 @@
-# VORIO Mobile — Redesign Decisions
+# WASL Mobile — Redesign Decisions
 
 ## Palette refinements (contrast-driven)
 

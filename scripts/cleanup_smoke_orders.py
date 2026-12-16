@@ -1,5 +1,6 @@
 import sys
-sys.path.insert(0, r'F:\market-app\services\api')
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'services' / 'api'))
 from sqlalchemy import select
 from app.database import SessionLocal
 from app.models import Address, Order, OrderItem, Payment, Refund, Shipment, ShipmentEvent

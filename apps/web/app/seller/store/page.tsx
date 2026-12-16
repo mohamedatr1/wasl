@@ -15,6 +15,7 @@ import {
   inputCls,
   labelCls,
 } from "@/components/ui";
+import { ImageUploadButton } from "@/components/ImageUploadButton";
 
 function unwrapStore(payload: unknown): AnyRecord {
   const rec = asRecord(payload);
@@ -173,10 +174,20 @@ export default function SellerStorePage() {
 
           <Card className="p-5">
             <h2 className="mb-1 text-sm font-bold tracking-wide text-ink uppercase">Branding</h2>
-            <p className="mb-4 text-sm text-ink-soft">Paste the web addresses of your logo and cover images. Previews appear below.</p>
+            <p className="mb-4 text-sm text-ink-soft">Upload a logo and cover image from your device, or paste their web addresses. Previews appear below.</p>
             <div className="grid gap-4 md:grid-cols-2">
-              {field("logo_url", "Logo image link", { type: "url", placeholder: "https://…/logo.png" })}
-              {field("cover_url", "Cover image link", { type: "url", placeholder: "https://…/cover.jpg" })}
+              <div>
+                {field("logo_url", "Logo image link", { type: "url", placeholder: "https://…/logo.png" })}
+                <div className="mt-2">
+                  <ImageUploadButton kind="store" label="Upload logo" onUploaded={(res) => set("logo_url", res.url)} />
+                </div>
+              </div>
+              <div>
+                {field("cover_url", "Cover image link", { type: "url", placeholder: "https://…/cover.jpg" })}
+                <div className="mt-2">
+                  <ImageUploadButton kind="store" label="Upload cover" onUploaded={(res) => set("cover_url", res.url)} />
+                </div>
+              </div>
             </div>
             {values.logo_url || values.cover_url ? (
               <div className="mt-4 flex flex-wrap items-end gap-3">

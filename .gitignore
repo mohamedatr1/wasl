@@ -22,6 +22,10 @@ build/
 .next/
 .turbo/
 
+# Local user uploads (runtime media; storage abstraction writes here in dev)
+services/api/uploads/
+uploads/
+
 # Env & secrets
 .env
 .env.local
@@ -38,6 +42,8 @@ Thumbs.db
 .pytest_cache/
 htmlcov/
 .coverage
+coverage.xml
+apps/mobile/coverage/
 
 # Built APK artifacts (deliverables live at repo root, not versioned)
 *.apk

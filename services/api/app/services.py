@@ -60,6 +60,8 @@ def apply_review_status(db: Session, review, new_status: str) -> str:
             p.rating_sum = (p.rating_sum or 0) + review.rating
             p.rating_count = (p.rating_count or 0) + 1
     review.status = new_status
+    from app.home_cache import invalidate_home_cache
+    invalidate_home_cache()
     return old
 
 VALID_TRANSITIONS = {
@@ -260,6 +262,8 @@ def restore_stock(db: Session, order: Order, reason="order_cancelled"):
         p = db.get(Product, item.product_id)
         if p:
             p.sales_count = max(0, (p.sales_count or 0) - item.quantity)
+    from app.home_cache import invalidate_home_cache
+    invalidate_home_cache()
 
 
 def gen_tracking():

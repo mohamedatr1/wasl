@@ -1,4 +1,4 @@
-# VORIO Mobile — Design System (Editorial Commerce)
+# WASL Mobile — Design System (Editorial Commerce)
 
 Tokens live in `apps/mobile/lib/core/design_system/tokens.dart`; components in `lib/core/design_system/components.dart` and `lib/core/widgets/common_widgets.dart`. The legacy `AppColors` names resolve to the same tokens so functionality is untouched.
 

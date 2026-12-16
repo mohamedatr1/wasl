@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate VORIO demo catalog + image assets (no DB access).
+"""Validate WASL demo catalog + image assets (no DB access).
 
 Checks: catalog >=120 products across 12 top categories, 3-locale
 title/feature on every product, variants with positive DZD prices,

@@ -88,6 +88,12 @@ class SellerProfile(Base):
     status = Column(String(24), nullable=False, default="pending")
     commission_bps = Column(Integer, nullable=False, default=0)
     wilaya = Column(String(64), nullable=True)
+    # Payout destination details (self-service, set by the seller)
+    payout_method = Column(String(32), nullable=True)
+    payout_account_name = Column(String(160), nullable=True)
+    payout_account_number = Column(String(64), nullable=True)
+    payout_bank_name = Column(String(160), nullable=True)
+    payout_notes = Column(String(255), nullable=True)
     created_at = Column(DateTime(timezone=True), nullable=False, default=now)
     updated_at = Column(DateTime(timezone=True), nullable=False, default=now, onupdate=now)
     user = relationship("User", back_populates="seller_profile")
@@ -170,9 +176,11 @@ class ProductMedia(Base):
     __tablename__ = "product_media"
     id = Column(Integer, primary_key=True)
     product_id = Column(Integer, ForeignKey("products.id", ondelete="CASCADE"), nullable=False, index=True)
+    variant_id = Column(Integer, ForeignKey("product_variants.id", ondelete="SET NULL"), nullable=True, index=True)
     url = Column(String(1024), nullable=False)
     alt_text = Column(String(255), nullable=True)
     media_type = Column(String(32), nullable=False, default="image")
+    is_primary = Column(Boolean, nullable=False, default=False)
     sort_order = Column(Integer, nullable=False, default=0)
     product = relationship("Product", back_populates="media")
 
@@ -502,6 +510,11 @@ class Payout(Base):
     status = Column(String(24), nullable=False, default="pending")
     period_start = Column(DateTime(timezone=True), nullable=True)
     period_end = Column(DateTime(timezone=True), nullable=True)
+    approved_at = Column(DateTime(timezone=True), nullable=True)
+    paid_at = Column(DateTime(timezone=True), nullable=True)
+    reference = Column(String(120), nullable=True)
+    method = Column(String(32), nullable=True)
+    notes = Column(String(255), nullable=True)
     created_at = Column(DateTime(timezone=True), nullable=False, default=now)
 
 

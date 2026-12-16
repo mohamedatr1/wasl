@@ -1,4 +1,4 @@
-# VORIO API
+# WASL API
 
 Premium multi-vendor marketplace backend. Python 3.10, FastAPI, PostgreSQL (authoritative),
 SQLAlchemy 2.x, Alembic, Pydantic v2. All money is **integer minor units** (DZD centimes) —
@@ -58,7 +58,7 @@ cancel stock restore, returns, and verified-purchase reviews.
   dispatch calls FCM HTTP v1 when `FCM_ACCESS_TOKEN` + `FCM_PROJECT_ID` are set, otherwise logs
   a structured warning and no-ops (never raises into a request). Service-account token exchange
   is a documented TODO (no google-auth dependency yet).
-- Refresh tokens: login/register/refresh also set an httpOnly `vorio_refresh` cookie
+- Refresh tokens: login/register/refresh also set an httpOnly `wasl_refresh` cookie (legacy docs called it `vorio_refresh`)
   (`path=/api/v1/auth`, `SameSite=Lax`, `Secure` in production/https); `/auth/refresh` accepts
   cookie-only (empty body) and body tokens (mobile); `/auth/logout` revokes + clears the cookie.
   CORS allows credentials only with explicit `CORS_ORIGINS` (never wildcard+credentials).

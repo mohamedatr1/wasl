@@ -212,6 +212,60 @@ export async function request<T = unknown>(path: string, opts: RequestOpts = {})
   return parsed as T;
 }
 
+/**
+ * Upload an image file (multipart/form-data) to POST /uploads/image.
+ * Auth uses the in-memory access token; on 401 it refreshes once and retries.
+ */
+export async function uploadImage(
+  file: File,
+  kind = "product",
+): Promise<{ url: string; path: string; size: number; content_type: string }> {
+  const doUpload = async (): Promise<Response> => {
+    const fd = new FormData();
+    fd.append("file", file);
+    fd.append("kind", kind);
+    const headers: Record<string, string> = { Accept: "application/json" };
+    const token = getAccessToken();
+    if (token) headers.Authorization = `Bearer ${token}`;
+    return fetch(`${API_BASE_URL}/uploads/image`, {
+      method: "POST",
+      headers,
+      credentials: "include",
+      body: fd,
+    });
+  };
+  let res: Response;
+  try {
+    res = await doUpload();
+    if (res.status === 401 && (await refreshAccessToken())) {
+      res = await doUpload();
+    }
+  } catch {
+    throw new ApiError(`API unreachable — no response from ${API_BASE_URL}.`, {
+      unreachable: true,
+      code: "unreachable",
+    });
+  }
+  const text = await res.text();
+  let parsed: unknown = null;
+  if (text) {
+    try {
+      parsed = JSON.parse(text) as unknown;
+    } catch {
+      parsed = null;
+    }
+  }
+  if (!res.ok) throw errorFromBody(parsed, res.status);
+  return parsed as { url: string; path: string; size: number; content_type: string };
+}
+
+/** SSE endpoint for buyer/seller messaging events (message, typing, read). */
+export function conversationStreamUrl(): string | null {
+  const token = getAccessToken();
+  if (!token) return null;
+  return `${API_BASE_URL}/conversations/stream?token=${encodeURIComponent(token)}`;
+}
+
 export const api = {
   get: <T = unknown>(path: string) => request<T>(path, { method: "GET" }),
   post: <T = unknown>(path: string, body?: unknown) =>
@@ -223,6 +277,7 @@ export const api = {
   delete: <T = unknown>(path: string) => request<T>(path, { method: "DELETE" }),
   /** Revoke the server session and clear the refresh cookie (no body). */
   logout: () => request<unknown>("/auth/logout", { method: "POST", skipRefresh: true }),
+  uploadImage,
 };
 
 /**

@@ -65,6 +65,13 @@ class _FakeMessagesRepo implements MessagesRepository {
 
   @override
   Future<void> markRead(String conversationId) async {}
+
+  @override
+  Future<void> sendTyping(String conversationId) async {}
+
+  @override
+  Stream<Map<String, dynamic>> streamEvents() =>
+      const Stream<Map<String, dynamic>>.empty();
 }
 
 Widget _wrap(Widget child, List<Override> overrides) {

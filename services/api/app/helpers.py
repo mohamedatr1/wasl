@@ -81,7 +81,17 @@ def variant_out(v: ProductVariant):
 def product_out(p: Product, db: Session = None, base_url=None):
     variants = [variant_out(v) for v in (p.variants or [])]
     prices = [v["price_minor"] for v in variants if v["is_active"]]
-    media = [{"id": m.id, "url": abs_url(m.url, base_url), "alt_text": m.alt_text, "media_type": m.media_type, "sort_order": m.sort_order} for m in (p.media or [])]
+    # Primary/cover media first, then gallery order (sort_order, id) for stability.
+    ordered_media = sorted(
+        (p.media or []),
+        key=lambda m: (not bool(getattr(m, "is_primary", False)), m.sort_order or 0, m.id or 0),
+    )
+    media = [{
+        "id": m.id, "url": abs_url(m.url, base_url), "alt_text": m.alt_text,
+        "media_type": m.media_type, "sort_order": m.sort_order,
+        "variant_id": getattr(m, "variant_id", None),
+        "is_primary": bool(getattr(m, "is_primary", False)),
+    } for m in ordered_media]
     seller = None
     if p.seller:
         seller = {"id": p.seller.id, "store_name": p.seller.store_name, "slug": p.seller.slug, "status": p.seller.status, "logo_url": abs_url(p.seller.logo_url, base_url), "cover_url": abs_url(p.seller.cover_url, base_url)}
@@ -92,6 +102,7 @@ def product_out(p: Product, db: Session = None, base_url=None):
         "attributes": p.attributes or {}, "is_featured": bool(p.is_featured),
         "rating": product_rating(p), "rating_count": p.rating_count, "sales_count": p.sales_count,
         "price_minor": min(prices) if prices else None,
+        "cover_url": media[0]["url"] if media else None,
         "variants": variants, "media": media, "seller": seller,
         "category": {"id": p.category.id, "slug": p.category.slug, "names": p.category.names, "image_url": abs_url(p.category.image_url, base_url)} if p.category else None,
         "brand": {"id": p.brand.id, "name": p.brand.name, "slug": p.brand.slug, "logo_url": abs_url(p.brand.logo_url, base_url)} if p.brand else None,

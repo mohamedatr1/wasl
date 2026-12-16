@@ -1,4 +1,4 @@
-# VORIO Mobile — UX Audit (Phase 0, pre-redesign)
+# WASL Mobile — UX Audit (Phase 0, pre-redesign)
 
 Method: golden-render harness (`apps/mobile/test/redesign_shots_test.dart`) rendered every key screen at 390×844 in en/ar (+fr home/detail) with fixture repositories backed by real captured API fixtures. BEFORE captures: `apps/mobile/redesign-shots/before/*.png` (28 files). Every capture was viewed. Note: test-environment HTTP is blocked, so API photos render as the app's image fallbacks in all captures (before and after) — layout, type, and component defects are still fully visible. Overflow exceptions during BEFORE capture are themselves audit evidence.
 

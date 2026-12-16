@@ -1,6 +1,6 @@
-# VORIO — Customer App (Flutter)
+# WASL — Customer App (Flutter)
 
-Premium multi-vendor marketplace customer app matching the VORIO showcase:
+Premium multi-vendor marketplace customer app matching the WASL showcase:
 warm off-white background (`#FAF4EA`), deep forest green primary (`#17493B`),
 terracotta accent (`#C9724A`), amber ratings, clean white cards, 2-column
 product grid, and a 5-tab bottom navigation (Home / Explore / Saved / Orders /
@@ -71,12 +71,12 @@ theme uses `fontFamily` + fallback chain per locale.
 Platform scaffolding (android/ios/web) is generated with the Flutter tool:
 
 ```bash
-flutter create --platforms=android,ios,web --org com.vorio --project-name marketplace .
+flutter create --platforms=android,ios,web --org com.wasl --project-name marketplace .
 ```
 
-This yields the Android application id `com.vorio.marketplace`
-(organization `com.vorio`, project `marketplace`) — set the launcher label
-to **VORIO** in `android/app/src/main/AndroidManifest.xml`.
+This yields the Android application id `com.wasl.marketplace`
+(organization `com.wasl`, project `marketplace`) — set the launcher label
+to **WASL** in `android/app/src/main/AndroidManifest.xml`.
 
 Then:
 
@@ -112,17 +112,17 @@ compileSdk/targetSdk come from Flutter (34). NDK 26.1.10909125 must be
 installed in the SDK (`sdkmanager "ndk;26.1.10909125"`, licenses accepted).
 
 **Release signing:** `android/app/build.gradle` reads `android/keystore.properties`
-(gitignored) or environment variables `VORIO_KEYSTORE_PATH`,
-`VORIO_KEYSTORE_PASSWORD`, `VORIO_KEY_ALIAS`, `VORIO_KEY_PASSWORD`.
+(gitignored) or environment variables `WASL_KEYSTORE_PATH`,
+`WASL_KEYSTORE_PASSWORD`, `WASL_KEY_ALIAS`, `WASL_KEY_PASSWORD`.
 No keystore or passwords are committed (`*.jks`/`*.keystore`/`keystore.properties`
 are gitignored). With none of them set, release falls back to the debug
 signing config so `flutter build apk --release` still produces an APK —
 replace it with your own keystore before distributing. One-step release:
 
 ```powershell
-$env:VORIO_KEYSTORE_PATH='F:\path\vorio-release.jks'
-$env:VORIO_KEYSTORE_PASSWORD='…'; $env:VORIO_KEY_ALIAS='…'; $env:VORIO_KEY_PASSWORD='…'
-flutter build apk --release --dart-define=API_BASE_URL=https://api.vorio.example/api/v1
+$env:WASL_KEYSTORE_PATH='F:\path\wasl-release.jks'
+$env:WASL_KEYSTORE_PASSWORD='…'; $env:WASL_KEY_ALIAS='…'; $env:WASL_KEY_PASSWORD='…'
+flutter build apk --release --dart-define=API_BASE_URL=https://api.wasl.example/api/v1
 ```
 
 ## iOS note

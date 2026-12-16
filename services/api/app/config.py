@@ -97,6 +97,13 @@ class Settings(BaseSettings):
     # Protect GET /metrics with this token (X-Metrics-Token header) in production.
     metrics_token: str = ""
     sentry_dsn: str = ""
+    # Sentry performance tracing sample rate (0 = errors only, 0.1 = 10% of requests).
+    sentry_traces_sample_rate: float = 0.0
+    # Media storage: "local" writes to UPLOAD_DIR and serves it at /uploads.
+    # Object storage (e.g. "s3") plugs in via app/storage.py StorageBackend.
+    storage_backend: str = "local"
+    upload_dir: str = ""
+    upload_max_bytes: int = 5 * 1024 * 1024
     # Directory served at /assets (seed demo images). Env override: DEMO_ASSETS_DIR.
     demo_assets_dir: str = ""
     # When set, relative media URLs are absolutized against this origin

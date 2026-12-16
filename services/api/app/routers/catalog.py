@@ -161,14 +161,40 @@ def _hybrid_search(request, db, user, search, category_id, brand_id, seller_id, 
 
 
 @router.get("/api/v1/categories")
-def list_categories(request: Request, db: Session = Depends(get_db)):
-    return category_tree(db, base_url=request.base_url)
+def list_categories(request: Request, response: Response, db: Session = Depends(get_db)):
+    from app.config import get_settings
+    from app.home_cache import get_home_cache, set_home_cache, home_cache_key
+    ttl = get_settings().home_cache_ttl_seconds
+    key = home_cache_key(f"categories|{request.base_url}", request.query_params)
+    if ttl and ttl > 0:
+        cached = get_home_cache(key)
+        if cached is not None:
+            response.headers["X-Cache"] = "HIT"
+            return cached
+    payload = category_tree(db, base_url=request.base_url)
+    if ttl and ttl > 0:
+        set_home_cache(key, payload, ttl)
+        response.headers["X-Cache"] = "MISS"
+    return payload
 
 
 @router.get("/api/v1/brands")
-def list_brands(request: Request, db: Session = Depends(get_db)):
+def list_brands(request: Request, response: Response, db: Session = Depends(get_db)):
+    from app.config import get_settings
+    from app.home_cache import get_home_cache, set_home_cache, home_cache_key
+    ttl = get_settings().home_cache_ttl_seconds
+    key = home_cache_key(f"brands|{request.base_url}", request.query_params)
+    if ttl and ttl > 0:
+        cached = get_home_cache(key)
+        if cached is not None:
+            response.headers["X-Cache"] = "HIT"
+            return cached
     brands = db.scalars(select(Brand).where(Brand.is_active == True).order_by(Brand.name)).all()
-    return [{"id": b.id, "name": b.name, "slug": b.slug, "logo_url": abs_url(b.logo_url, request.base_url)} for b in brands]
+    payload = [{"id": b.id, "name": b.name, "slug": b.slug, "logo_url": abs_url(b.logo_url, request.base_url)} for b in brands]
+    if ttl and ttl > 0:
+        set_home_cache(key, payload, ttl)
+        response.headers["X-Cache"] = "MISS"
+    return payload
 
 
 def _resolve_id(db, value, model):
@@ -216,7 +242,16 @@ def list_products(request: Request, db: Session = Depends(get_db), user=Depends(
 
 
 @router.get("/api/v1/products/{id_or_slug}")
-def product_detail(id_or_slug: str, request: Request, db: Session = Depends(get_db)):
+def product_detail(id_or_slug: str, request: Request, response: Response, db: Session = Depends(get_db)):
+    from app.config import get_settings
+    from app.home_cache import get_home_cache, set_home_cache, home_cache_key
+    ttl = get_settings().home_cache_ttl_seconds
+    key = home_cache_key(f"product|{request.base_url}|{id_or_slug}", request.query_params)
+    if ttl and ttl > 0:
+        cached = get_home_cache(key)
+        if cached is not None:
+            response.headers["X-Cache"] = "HIT"
+            return cached
     q = product_query(db)
     if id_or_slug.isdigit():
         q = q.where(Product.id == int(id_or_slug))
@@ -225,7 +260,11 @@ def product_detail(id_or_slug: str, request: Request, db: Session = Depends(get_
     p = db.scalar(q)
     if not p:
         raise AppError(404, "product_not_found", "Product not found")
-    return product_out(p, db, base_url=request.base_url)
+    payload = product_out(p, db, base_url=request.base_url)
+    if ttl and ttl > 0:
+        set_home_cache(key, payload, ttl)
+        response.headers["X-Cache"] = "MISS"
+    return payload
 
 
 @router.get("/api/v1/products/{id_or_slug}/related")

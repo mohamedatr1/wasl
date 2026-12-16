@@ -1,0 +1,18 @@
+# Example Prometheus scrape config for WASL (API /metrics + alert rules).
+# /metrics is protected with X-Metrics-Token when METRICS_TOKEN is set.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - alerts.yml
+
+scrape_configs:
+  - job_name: wasl-api
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["127.0.0.1:8000"]
+    # When METRICS_TOKEN is set, add:
+    # authorization:
+    #   type: Bearer
+    #   credentials_file: /etc/prometheus/wasl-metrics-token

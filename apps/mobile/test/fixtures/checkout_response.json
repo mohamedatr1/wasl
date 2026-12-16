@@ -64,7 +64,7 @@
       "shipment": {
         "id": 9201,
         "tracking_code": "VOR-TRK-9001",
-        "carrier": "VORIO Delivery",
+        "carrier": "WASL Delivery",
         "status": "pending",
         "wilaya": "Alger"
       }
@@ -77,7 +77,7 @@
       "order_id": 9001,
       "tracking_code": "VOR-TRK-9001",
       "status": "pending",
-      "carrier": "VORIO Delivery"
+      "carrier": "WASL Delivery"
     }
   ],
   "address": {

@@ -1,4 +1,4 @@
-# VORIO — Threat Model (STRIDE, demo-scope)
+# WASL — Threat Model (STRIDE, demo-scope)
 
 Assets: user credentials & sessions, seller catalogue integrity, order/
 payment state (COD/sandbox), coupons, stock counts, audit trail, demo

@@ -1,8 +1,8 @@
-# VORIO — Architecture
+# WASL — Architecture
 
 ## Overview
 
-VORIO is a three-part system (no Docker; everything runs directly on the
+WASL is a three-part system (no Docker; everything runs directly on the
 host / workers' machines):
 
 ```

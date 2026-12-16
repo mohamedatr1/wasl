@@ -321,6 +321,28 @@ class ProductVariant {
       };
 }
 
+class ProductMediaItem {
+  const ProductMediaItem({
+    this.url = '',
+    this.variantId = '',
+    this.isPrimary = false,
+    this.altText = '',
+  });
+
+  final String url;
+  final String variantId;
+  final bool isPrimary;
+  final String altText;
+
+  factory ProductMediaItem.fromJson(Map<String, dynamic> json) =>
+      ProductMediaItem(
+        url: _str(json['url']),
+        variantId: _id(json['variant_id']),
+        isPrimary: _bool(json['is_primary']),
+        altText: _str(json['alt_text']),
+      );
+}
+
 class Product {
   const Product({
     this.id = '',
@@ -330,6 +352,7 @@ class Product {
     this.priceMinor = 0,
     this.oldPriceMinor = 0,
     this.images = const <String>[],
+    this.mediaItems = const <ProductMediaItem>[],
     this.thumbnail = '',
     this.rating = 0,
     this.ratingCount = 0,
@@ -356,6 +379,7 @@ class Product {
   final int priceMinor;
   final int oldPriceMinor;
   final List<String> images;
+  final List<ProductMediaItem> mediaItems;
   final String thumbnail;
   final double rating;
   final int ratingCount;
@@ -380,6 +404,31 @@ class Product {
   String get imageUrl {
     if (images.isNotEmpty) return images.first;
     return thumbnail;
+  }
+
+  /// Gallery ordered for the selected variant: variant-specific photos first,
+  /// then the primary cover, then every remaining photo (all remain viewable).
+  List<String> galleryImages(String variantId) {
+    if (mediaItems.isEmpty) {
+      return images.where((String u) => u.isNotEmpty).toList();
+    }
+    final List<String> out = <String>[];
+    void add(String u) {
+      if (u.isNotEmpty && !out.contains(u)) out.add(u);
+    }
+
+    if (variantId.isNotEmpty) {
+      for (final ProductMediaItem m in mediaItems) {
+        if (m.variantId == variantId) add(m.url);
+      }
+    }
+    for (final ProductMediaItem m in mediaItems) {
+      if (m.isPrimary) add(m.url);
+    }
+    for (final ProductMediaItem m in mediaItems) {
+      add(m.url);
+    }
+    return out;
   }
 
   bool get inStock => !stockDeclared || stock > 0;
@@ -415,7 +464,17 @@ class Product {
             id: _id(json['category_id']), name: _str(json['category_name']));
 
     // Backend shape: media[] + variants[]; no top-level stock/compare fields.
-    List<String> images = _imageUrls(json['media']);
+    final List<ProductMediaItem> mediaItems = _list(json['media'])
+        .map((dynamic e) => e is Map
+            ? ProductMediaItem.fromJson(_map(e))
+            : e is String
+                ? ProductMediaItem(url: e)
+                : const ProductMediaItem())
+        .where((ProductMediaItem m) => m.url.isNotEmpty)
+        .toList();
+    List<String> images =
+        mediaItems.map((ProductMediaItem m) => m.url).toList();
+    if (images.isEmpty) images = _imageUrls(json['media']);
     if (images.isEmpty) images = _imageUrls(json['images']);
     if (images.isEmpty && json['image_url'] is String) {
       images.add(json['image_url'] as String);
@@ -498,6 +557,7 @@ class Product {
       priceMinor: topPrice > 0 ? topPrice : derivedPrice,
       oldPriceMinor: topOldPrice > 0 ? topOldPrice : derivedOldPrice,
       images: images,
+      mediaItems: mediaItems,
       thumbnail:
           _firstStr(json, <String>['thumbnail', 'thumbnail_url', 'image_url']),
       rating: _firstDouble(
@@ -541,7 +601,16 @@ class Product {
         'description': description,
         'price_minor': priceMinor,
         'compare_at_minor': oldPriceMinor,
-        'media': images.map((String u) => <String, dynamic>{'url': u}).toList(),
+        'media': mediaItems.isNotEmpty
+            ? mediaItems
+                .map((ProductMediaItem m) => <String, dynamic>{
+                      'url': m.url,
+                      'variant_id': m.variantId,
+                      'is_primary': m.isPrimary,
+                      'alt_text': m.altText,
+                    })
+                .toList()
+            : images.map((String u) => <String, dynamic>{'url': u}).toList(),
         'images': images,
         'thumbnail': thumbnail,
         'avg_rating': rating,

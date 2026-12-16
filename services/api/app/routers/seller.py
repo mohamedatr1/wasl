@@ -7,7 +7,7 @@ from app.deps import require_seller, get_current_user, client_ip
 from app.errors import AppError
 from app.helpers import paged, paginate_params, product_out, audit, slugify, abs_url, parse_dt
 from app.models import User, Product, ProductVariant, ProductMedia, Order, OrderItem, Payout, InventoryMovement, SellerProfile, Coupon, Review
-from app.schemas import ProductIn, ProductPatch, OrderStatusIn, SellerStoreIn, SellerPromotionIn
+from app.schemas import ProductIn, ProductPatch, OrderStatusIn, SellerStoreIn, SellerPromotionIn, SellerPayoutDetailsIn
 from app.services import validate_transition, restore_stock, normalize_order_status_filter
 from app.home_cache import invalidate_home_cache
 
@@ -49,6 +49,45 @@ def unique_slug(db, base, exclude_id=None):
         cand = f"{slug}-{i}"; i += 1
 
 
+def _set_product_media(db, p, media_list):
+    """Replace a product's gallery with validated rows.
+
+    - variant_id (optional) must reference one of THIS product's variants.
+    - exactly one media row is flagged primary; when none is requested the
+      first row becomes the cover (is_primary=True).
+    - media order is the request order unless explicit non-zero sort_order
+      values are provided.
+    """
+    variant_ids = set(db.scalars(select(ProductVariant.id).where(ProductVariant.product_id == p.id)).all())
+    rows = []
+    for m in (media_list or []):
+        d = m.model_dump() if hasattr(m, "model_dump") else dict(m)
+        vid = d.get("variant_id")
+        if vid is not None and vid not in variant_ids:
+            raise AppError(400, "variant_not_found", f"Media variant {vid} does not belong to this product")
+        rows.append({
+            "url": d.get("url"),
+            "alt_text": d.get("alt_text"),
+            "media_type": d.get("media_type") or "image",
+            "sort_order": int(d.get("sort_order") or 0),
+            "variant_id": vid,
+            "is_primary": bool(d.get("is_primary")),
+        })
+    if rows and all(r["sort_order"] == 0 for r in rows):
+        for i, r in enumerate(rows):
+            r["sort_order"] = i
+    if rows and not any(r["is_primary"] for r in rows):
+        rows[0]["is_primary"] = True
+    seen_primary = False
+    for r in rows:
+        if r["is_primary"]:
+            if seen_primary:
+                r["is_primary"] = False
+            else:
+                seen_primary = True
+        db.add(ProductMedia(product_id=p.id, **r))
+
+
 @router.post("/api/v1/seller/products", status_code=201)
 def create_product(body: ProductIn, request: Request, user: User = Depends(require_seller), db: Session = Depends(get_db)):
     sp = seller_profile(user)
@@ -70,8 +109,8 @@ def create_product(body: ProductIn, request: Request, user: User = Depends(requi
         db.add(nv); db.flush()
         if v.stock_quantity:
             db.add(InventoryMovement(variant_id=nv.id, delta=v.stock_quantity, reason="initial_stock", reference_type="product", reference_id=str(p.id), balance_after=v.stock_quantity))
-    for m in body.media:
-        db.add(ProductMedia(product_id=p.id, url=m.url, alt_text=m.alt_text, media_type=m.media_type, sort_order=m.sort_order))
+    db.flush()
+    _set_product_media(db, p, body.media)
     from app.ranking import refresh_search_tsv, invalidate_tfidf
     refresh_search_tsv(db, p)
     invalidate_tfidf()
@@ -147,14 +186,14 @@ def patch_product(product_id: int, body: ProductPatch, request: Request, user: U
         for m in db.scalars(select(ProductMedia).where(ProductMedia.product_id == p.id)).all():
             db.delete(m)
         db.flush()
-        for m in media:
-            db.add(ProductMedia(product_id=p.id, **m))
+        _set_product_media(db, p, media)
     from app.ranking import refresh_search_tsv, invalidate_tfidf
     refresh_search_tsv(db, p)
     invalidate_tfidf()
     audit(db, user.id, "seller.product_updated", "product", p.id, {}, client_ip(request))
     invalidate_home_cache()
     db.commit()
+    db.expire_all()
     p = db.scalar(select(Product).options(selectinload(Product.variants), selectinload(Product.media), selectinload(Product.seller)).where(Product.id == p.id))
     return product_out(p, db)
 
@@ -173,6 +212,7 @@ def delete_product(product_id: int, request: Request, db: Session = Depends(get_
             v.is_active = False
         audit(db, user.id, "seller.product_archived", "product", p.id, {"reason": "has_orders"}, client_ip(request))
         db.commit()
+        invalidate_home_cache()
         return {"ok": True, "archived": True}
     try:
         for m in list(p.media):
@@ -187,8 +227,10 @@ def delete_product(product_id: int, request: Request, db: Session = Depends(get_
         p = db.get(Product, product_id)
         p.status = "suspended"
         db.commit()
+        invalidate_home_cache()
         return {"ok": True, "archived": True}
     audit(db, user.id, "seller.product_deleted", "product", product_id, {}, client_ip(request))
+    invalidate_home_cache()
     return {"ok": True, "deleted": True}
 
 
@@ -292,17 +334,82 @@ def seller_analytics_series(user: User = Depends(require_seller), db: Session = 
     return analytics_series(db, days, seller_id=sp.id)
 
 
+def _payout_details_out(sp: SellerProfile):
+    return {
+        "method": sp.payout_method,
+        "account_name": sp.payout_account_name,
+        "account_number": sp.payout_account_number,
+        "bank_name": sp.payout_bank_name,
+        "notes": sp.payout_notes,
+        "configured": bool(sp.payout_method and sp.payout_account_name and sp.payout_account_number),
+    }
+
+
+def _payout_out(r: Payout, order_number: str | None = None):
+    return {
+        "id": r.id, "seller_id": r.seller_id, "order_id": r.order_id, "order_number": order_number,
+        "amount_minor": r.amount_minor, "currency": r.currency, "status": r.status,
+        "method": getattr(r, "method", None), "reference": getattr(r, "reference", None),
+        "notes": getattr(r, "notes", None),
+        "approved_at": r.approved_at.isoformat() if getattr(r, "approved_at", None) else None,
+        "paid_at": r.paid_at.isoformat() if getattr(r, "paid_at", None) else None,
+        "created_at": r.created_at.isoformat() if r.created_at else None,
+    }
+
+
+@router.get("/api/v1/seller/payout-details")
+def get_seller_payout_details(user: User = Depends(require_seller), db: Session = Depends(get_db)):
+    sp = seller_profile(user) if user.role == "seller" else user.seller_profile
+    if not sp:
+        raise AppError(403, "seller_profile_required", "Seller profile required")
+    return _payout_details_out(sp)
+
+
+@router.put("/api/v1/seller/payout-details")
+@router.patch("/api/v1/seller/payout-details")
+def upsert_seller_payout_details(body: SellerPayoutDetailsIn, request: Request, user: User = Depends(require_seller), db: Session = Depends(get_db)):
+    sp = seller_profile(user) if user.role == "seller" else user.seller_profile
+    if not sp:
+        raise AppError(403, "seller_profile_required", "Seller profile required")
+    sp.payout_method = body.method
+    sp.payout_account_name = body.account_name.strip()
+    sp.payout_account_number = body.account_number.strip()
+    sp.payout_bank_name = (body.bank_name or "").strip() or None
+    sp.payout_notes = (body.notes or "").strip() or None
+    audit(db, user.id, "seller.payout_details_updated", "seller", sp.id, {"method": sp.payout_method}, client_ip(request))
+    db.commit()
+    db.refresh(sp)
+    return _payout_details_out(sp)
+
+
 @router.get("/api/v1/seller/payouts")
-def seller_payouts(user: User = Depends(require_seller), db: Session = Depends(get_db), page: int = Query(default=1), limit: int = Query(default=20)):
+def seller_payouts(user: User = Depends(require_seller), db: Session = Depends(get_db), page: int = Query(default=1), limit: int = Query(default=20), status: str = Query(default=None)):
     sp = seller_profile(user) if user.role == "seller" else user.seller_profile
     if not sp:
         raise AppError(403, "seller_profile_required", "Seller profile required")
     _generate_payouts(db, sp)
     page, limit = paginate_params(page, limit)
     q = select(Payout).where(Payout.seller_id == sp.id)
+    totals = dict(db.execute(select(Payout.status, func.coalesce(func.sum(Payout.amount_minor), 0)).where(Payout.seller_id == sp.id).group_by(Payout.status)).all())
+    if status:
+        q = q.where(Payout.status == status)
     total = db.scalar(select(func.count()).select_from(q.subquery())) or 0
     rows = db.scalars(q.order_by(Payout.created_at.desc()).offset((page - 1) * limit).limit(limit)).all()
-    return paged([{"id": r.id, "seller_id": r.seller_id, "order_id": r.order_id, "amount_minor": r.amount_minor, "currency": r.currency, "status": r.status} for r in rows], total, page, limit)
+    order_ids = [r.order_id for r in rows if r.order_id]
+    order_numbers = {}
+    if order_ids:
+        order_numbers = dict(db.execute(select(Order.id, Order.order_number).where(Order.id.in_(order_ids))).all())
+    out = paged([_payout_out(r, order_numbers.get(r.order_id)) for r in rows], total, page, limit)
+    out["summary"] = {
+        "pending_minor": int(totals.get("pending", 0)),
+        "approved_minor": int(totals.get("approved", 0)),
+        "paid_minor": int(totals.get("paid", 0)),
+        "rejected_minor": int(totals.get("rejected", 0)),
+        "total_minor": sum(int(v) for v in totals.values()),
+        "currency": "DZD",
+    }
+    out["payout_details"] = _payout_details_out(sp)
+    return out
 
 
 # --- Seller store profile (web dashboard: /seller/store) -------------------

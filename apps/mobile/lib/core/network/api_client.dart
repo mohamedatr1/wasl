@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -249,4 +250,77 @@ class ApiClient {
 
   Future<dynamic> delete(String path, {dynamic data}) =>
       _run(() => dio.delete<dynamic>(path, data: data));
+
+  /// Upload an image file (multipart/form-data) and return its stored URL.
+  Future<String> uploadImage(String filePath, {String kind = 'avatar'}) async {
+    final String name = filePath.split(RegExp(r'[/\\]')).last;
+    final FormData form = FormData.fromMap(<String, dynamic>{
+      'file': await MultipartFile.fromFile(
+        filePath,
+        filename: name.isEmpty ? 'image.jpg' : name,
+      ),
+      'kind': kind,
+    });
+    final dynamic data = await _run(() => dio.post<dynamic>(
+          '/uploads/image',
+          data: form,
+          options: Options(contentType: 'multipart/form-data'),
+        ));
+    final dynamic body = unwrapData(data);
+    final Map<String, dynamic> m = body is Map
+        ? body.map((dynamic k, dynamic v) => MapEntry('$k', v))
+        : <String, dynamic>{};
+    final String url = (m['url'] ?? m['path'] ?? '').toString();
+    if (url.isEmpty) {
+      throw const ApiFailure(code: 'invalid_response', message: '');
+    }
+    return url;
+  }
+
+  /// Server-Sent Events stream of messaging events (message / typing / read).
+  /// Ends gracefully when the connection drops; callers may retry by
+  /// re-subscribing and reloading the thread snapshot.
+  Stream<Map<String, dynamic>> conversationStream() async* {
+    try {
+      final Response<ResponseBody> res = await dio.get<ResponseBody>(
+        '/conversations/stream',
+        options: Options(
+          responseType: ResponseType.stream,
+          receiveTimeout: const Duration(seconds: 60),
+          headers: <String, dynamic>{'Accept': 'text/event-stream'},
+        ),
+      );
+      final ResponseBody? body = res.data;
+      if (body == null) return;
+      String buffer = '';
+      await for (final List<int> chunk in body.stream) {
+        buffer += utf8.decode(chunk, allowMalformed: true);
+        int idx = buffer.indexOf('\n\n');
+        while (idx >= 0) {
+          final String block = buffer.substring(0, idx);
+          buffer = buffer.substring(idx + 2);
+          final List<String> dataLines = <String>[];
+          for (final String line in block.split('\n')) {
+            final String trimmed = line.trimRight();
+            if (trimmed.startsWith('data:')) {
+              dataLines.add(trimmed.substring(5).trim());
+            }
+          }
+          if (dataLines.isNotEmpty) {
+            try {
+              final dynamic parsed = jsonDecode(dataLines.join('\n'));
+              if (parsed is Map) {
+                yield parsed.map((dynamic k, dynamic v) => MapEntry('$k', v));
+              }
+            } catch (_) {
+              // Ignore keepalive / malformed frames.
+            }
+          }
+          idx = buffer.indexOf('\n\n');
+        }
+      }
+    } catch (_) {
+      // Connection closed or network unavailable; snapshot still works.
+    }
+  }
 }

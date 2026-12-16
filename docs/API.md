@@ -1,4 +1,4 @@
-# VORIO — API Reference
+# WASL — API Reference
 
 Base: FastAPI app `app.main:app` in `services/api`. All domain routes are
 versioned under `/api/v1`. Money is integer **minor units** (centimes).
@@ -78,11 +78,97 @@ Addresses CRUD under `/api/v1/users/me/addresses`; wishlist
 reviews (`GET /api/v1/products/{id}/reviews`, `POST /api/v1/reviews`,
 helpful/report); notifications (list, mark-read, preferences).
 
+
+## Part 5/6 additions (verified against the live API on 2026-12-16)
+
+**Account security** (`app/routers/auth.py`)
+
+- `POST /api/v1/auth/change-password` — body `{current_password, new_password}`;
+  verifies the current password (401 on mismatch), rehashes, revokes all
+  refresh sessions.
+- `POST /api/v1/auth/delete-account` — body `{password}`; verifies the
+  password, sets `is_active=false` and revokes refresh sessions (login
+  afterwards returns 403 `account_inactive`).
+
+**Follows & coupons** (`app/routers/misc.py`, `app/routers/catalog.py`)
+
+- `POST /api/v1/sellers/{seller_id}/follow` (201, idempotent) and
+  `DELETE /api/v1/sellers/{seller_id}/follow` — return
+  `{following, follower_count}`. Following your own store is 400.
+- `GET /api/v1/me/follows` — stores a customer follows.
+- `GET /api/v1/stores` and `GET /api/v1/stores/{slug}` accept an optional
+  bearer token and include `follower_count` and `is_following`.
+- `GET /api/v1/coupons/available` — active coupons the signed-in customer
+  can use (first-order-only, expiry and minimum-order metadata included).
+
+**Self-service seller onboarding** (`app/routers/seller.py`)
+
+- `PUT|PATCH /api/v1/seller/store` called by a `customer` upgrades the
+  account to `role=seller` and creates a `pending` store profile; an admin
+  must approve it (`POST /api/v1/admin/sellers/{id}/approve`) before the
+  store or its products are publicly visible.
+
+**Media uploads & variant-level gallery** (`app/routers/uploads.py`, `app/storage.py`)
+
+- `POST /api/v1/uploads/image` — multipart `file` + `kind`
+  (`product|avatar|store|category|brand|banner|collection`), max 5 MB,
+  JPEG/PNG/WebP/GIF sniffed from bytes. Any authenticated account may use
+  `avatar`/`store`; other kinds require seller/admin. Returns
+  `{url, path, size, content_type}`; files are served from `/uploads/...`.
+  Storage is behind `StorageBackend` (`app/storage.py`); `STORAGE_BACKEND=local`
+  writes to `UPLOAD_DIR` (default `services/api/uploads`).
+- Product `media[]` rows accept `variant_id` (must belong to the product),
+  `is_primary` and `alt_text`; exactly one row is primary (the first when
+  none is requested). Product serialization floats the primary media first
+  and exposes `cover_url`.
+
+**Payouts** (`app/routers/seller.py`, `app/routers/admin.py`)
+
+- `GET|PUT /api/v1/seller/payout-details` — bank/CCP destination
+  (`method: bank|ccp`, account holder, account number, bank, notes).
+- `GET /api/v1/seller/payouts` — paginated payouts with `order_number`,
+  lifecycle timestamps, `summary` (pending/approved/paid/rejected totals)
+  and current `payout_details`.
+- Admin: `GET /api/v1/admin/payouts?status=`, `POST .../payouts/{id}/approve`,
+  `POST .../payouts/{id}/mark-paid` (body requires `reference`),
+  `POST .../payouts/{id}/reject` (body `reason`). Invalid state transitions
+  are 400 `invalid_payout_state`.
+
+**Realtime messaging** (`app/routers/messages.py`, `app/realtime.py`)
+
+- `GET /api/v1/conversations/stream` — Server-Sent Events stream for the
+  signed-in user (`Authorization: Bearer` or `?token=` for browser
+  EventSource). Event types: `connected`, `message` (full message row),
+  `typing` (`conversation_id`, `user_id`, `name`), `read` (`message_ids`,
+  `reader_id`, `read_at`). Keepalive comments every 15 s.
+- `POST /api/v1/conversations/{id}/typing` — fan out an ephemeral typing
+  signal to the other participant.
+- `POST /api/v1/conversations/{id}/read` and `GET /conversations/{id}` mark
+  counterpart messages read and publish `read` receipts (thread members
+  only — admin moderation reads do not consume receipts).
+- `GET /api/v1/conversations` now also returns `unread_total`.
+- `POST /api/v1/conversations` accepts an empty body so a thread can be
+  opened from a profile/store page before the first message.
+
+**Caching & observability** (`app/main.py`, `app/home_cache.py`)
+
+- `GET /api/v1/home`, `/api/v1/categories`, `/api/v1/brands` and
+  `/api/v1/products/{id_or_slug}` use the short-TTL in-process cache
+  (`HOME_CACHE_TTL_SECONDS`, default 60 s) and return `X-Cache: HIT|MISS`.
+  All mutating paths (admin CRUD, moderation, reviews, checkout, order
+  cancel/return, seller products, geo zones) call `invalidate_home_cache()`.
+- `GET /metrics` (Prometheus text; protected by `X-Metrics-Token` when
+  `METRICS_TOKEN` is set) now exposes request counters plus
+  `wasl_http_request_duration_seconds` histogram/sum/count per method and
+  path prefix. Prometheus scrape + alert rules example:
+  `infra/prometheus/`.
+- `SENTRY_TRACES_SAMPLE_RATE` controls Sentry performance tracing (default
+  0.0 = errors only).
+
 ## Demo-data notes for API consumers
 
 - Seeded media URLs are relative: `/assets/demo-images/detail/<slug>.jpg`
-  (thumbs: `/assets/demo-images/thumbs/<slug>.jpg`). The host must mount
-  `assets/demo-images/` there; the API does not serve static files today.
+  (thumbs: `/assets/demo-images/thumbs/<slug>.jpg`). The API mounts the repo `assets/` directory at `/assets` and user uploads at `/uploads`; a production proxy may front both with long-lived caching.
 - Coupons (migration 0003 semantics, verified in DB): `WELCOME10` 10%
   ≤ 2 000 DZD, min 3 000 DZD, `first_order_only` enforced; `FREESHIP`
   `kind='free_shipping'` (discount = delivery fees), min 5 000 DZD;

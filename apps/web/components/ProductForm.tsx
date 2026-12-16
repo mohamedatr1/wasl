@@ -18,6 +18,7 @@ import {
 } from "@/lib/format";
 import { useAsync } from "@/lib/hooks";
 import { Card, ErrorBanner, MediaImg, Spinner, btnGhost, btnPrimary, btnSmall, inputCls, labelCls, selectCls } from "./ui";
+import { ImageUploadButton } from "./ImageUploadButton";
 
 interface VariantRow {
   /** Backend variant id for existing variants (patch matches by id). */
@@ -55,6 +56,39 @@ function productImages(row: AnyRecord): string[] {
 
 function isRecordLike(v: unknown): v is AnyRecord {
   return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
+interface PhotoRow {
+  url: string;
+  alt_text: string;
+  variant_id: string;
+  is_primary: boolean;
+}
+
+/** Parse existing media records (variant_id / is_primary / alt_text) with string fallback. */
+function productPhotos(row: AnyRecord): PhotoRow[] {
+  const raw = Array.isArray(row.media) ? (row.media as unknown[]) : [];
+  const out: PhotoRow[] = [];
+  raw.forEach((m) => {
+    if (typeof m === "string") {
+      if (m) out.push({ url: m, alt_text: "", variant_id: "", is_primary: false });
+    } else if (isRecordLike(m)) {
+      const url = pickStr(m, ["url", "src", "image_url"]);
+      if (!url) return;
+      const vid = m.variant_id;
+      out.push({
+        url,
+        alt_text: pickStr(m, ["alt_text"]),
+        variant_id: vid !== null && vid !== undefined ? String(vid) : "",
+        is_primary: m.is_primary === true,
+      });
+    }
+  });
+  if (out.length) {
+    if (!out.some((o) => o.is_primary)) out[0].is_primary = true;
+    return out;
+  }
+  return productImages(row).map((url, i) => ({ url, alt_text: "", variant_id: "", is_primary: i === 0 }));
 }
 
 function productVariants(row: AnyRecord): VariantRow[] {
@@ -239,11 +273,18 @@ export function ProductForm({
     sku: pickStr(row, ["sku"]),
     status: normalizeProductStatus(pickStr(row, ["status", "publish_status"])),
   });
-  const [imageText, setImageText] = useState(productImages(row).join("\n"));
-  const [photoRows, setPhotoRows] = useState<string[]>(() => productImages(row));
-  function updatePhotoRows(next: string[]) {
+  const [photoRows, setPhotoRows] = useState<PhotoRow[]>(() => productPhotos(row));
+  function updatePhotoRows(next: PhotoRow[]) {
     setPhotoRows(next);
-    setImageText(next.join("\n"));
+  }
+  function updatePhoto(i: number, patch: Partial<PhotoRow>) {
+    updatePhotoRows(photoRows.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
+  }
+  function addPhoto(url = "") {
+    updatePhotoRows([...photoRows, { url, alt_text: "", variant_id: "", is_primary: photoRows.length === 0 }]);
+  }
+  function makeCover(i: number) {
+    updatePhotoRows(photoRows.map((r, idx) => ({ ...r, is_primary: idx === i })));
   }
   const [variants, setVariants] = useState<VariantRow[]>(() =>
     initial ? productVariants(row) : [{ sku: "", attributesText: "", priceDa: "", compareDa: "", stock: "0" }],
@@ -284,7 +325,12 @@ export function ProductForm({
     };
   }, []);
 
-  const imageUrls = photoRows;
+  const variantOptions = variants
+    .map((v, idx) => ({
+      id: v.id || "",
+      label: v.attributesText.trim() || v.sku.trim() || `Variant ${idx + 1}`,
+    }))
+    .filter((o) => o.id);
 
   function set(key: keyof typeof values, v: string) {
     setValues((prev) => ({ ...prev, [key]: v }));
@@ -306,7 +352,21 @@ export function ProductForm({
       setError(new ApiError("Add at least one variant with a price.", { code: "validation_error" }));
       return;
     }
-    const media = imageUrls.filter(Boolean).map((url) => ({ url }));
+    const cleanedPhotos = photoRows
+      .filter((r) => r.url.trim() !== "")
+      .map((r, i) => ({
+        url: r.url.trim(),
+        alt_text: r.alt_text.trim() || undefined,
+        variant_id: r.variant_id ? Number(r.variant_id) : undefined,
+        is_primary: r.is_primary,
+        sort_order: i,
+      }));
+    const coverIdx = cleanedPhotos.findIndex((r) => r.is_primary);
+    cleanedPhotos.forEach((r, i) => {
+      r.is_primary = coverIdx >= 0 ? i === coverIdx : i === 0;
+    });
+    const media = cleanedPhotos;
+    const imageUrls = cleanedPhotos.map((r) => r.url);
     // Backend requires a product SKU and a SKU per variant. Existing variants
     // keep theirs; blanks are auto-generated as <productsku>-V<n>.
     const productSku = values.sku.trim() || `PRD-${Date.now().toString(36).toUpperCase()}`;
@@ -499,28 +559,136 @@ export function ProductForm({
       <Card className="p-5">
         <h2 className="text-sm font-bold tracking-wide text-ink uppercase">Photos</h2>
         <p className="mt-1 mb-3 text-sm text-ink-soft">
-          Add each photo by link — the first photo is the cover. Buyers see all photos as a swipeable gallery.
+          Upload photos from your device or paste image links. Drag order with Up/Down; the photo marked{" "}
+          <span className="font-semibold text-ink">Cover</span> is the primary image. You can attach a photo to a specific
+          variant so buyers see it when they pick that variant.
         </p>
-        <label className={labelCls}>Photos</label>
-        <div className="space-y-2">
-          {photoRows.map((url, i) => (
-            <div key={i} className="flex items-center gap-2">
-              <MediaImg src={url} alt={`Product photo ${i + 1}`} fallbackLabel={values.title_en || "Photo"} className="h-12 w-16 shrink-0 rounded-lg border border-line object-cover text-xs" />
-              <input
-                value={url}
-                aria-label={`Photo ${i + 1} link`}
-                onChange={(e) => { const next = [...photoRows]; next[i] = e.target.value; updatePhotoRows(next); }}
-                className={inputCls}
-                placeholder="https://…/photo.jpg"
-              />
-              <button type="button" className={btnSmall} disabled={i === 0} aria-label="Move photo up" onClick={() => { const next = [...photoRows]; const t = next[i - 1]; next[i - 1] = next[i]; next[i] = t; updatePhotoRows(next); }}>Up</button>
-              <button type="button" className={btnSmall} disabled={i === imageUrls.length - 1} aria-label="Move photo down" onClick={() => { const next = [...photoRows]; const t = next[i + 1]; next[i + 1] = next[i]; next[i] = t; updatePhotoRows(next); }}>Down</button>
-              <button type="button" className={btnSmall} aria-label="Remove photo" onClick={() => updatePhotoRows(photoRows.filter((_, j) => j !== i))}>Remove</button>
-              {i === 0 ? <span className="shrink-0 rounded-full bg-forest-soft px-2 py-0.5 text-[10px] font-bold tracking-wide text-forest uppercase">Cover</span> : null}
+        <div className="space-y-3">
+          {photoRows.map((photo, i) => (
+            <div key={i} className="rounded-xl border border-line bg-white p-3">
+              <div className="flex flex-wrap items-start gap-3">
+                <MediaImg
+                  src={photo.url}
+                  alt={photo.alt_text || `Product photo ${i + 1}`}
+                  fallbackLabel={values.title_en || "Photo"}
+                  className="h-16 w-20 shrink-0 rounded-lg border border-line object-cover text-xs"
+                />
+                <div className="min-w-[220px] flex-1 space-y-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      value={photo.url}
+                      aria-label={`Photo ${i + 1} link`}
+                      onChange={(e) => updatePhoto(i, { url: e.target.value })}
+                      className={inputCls}
+                      placeholder="https://…/photo.jpg"
+                    />
+                    <ImageUploadButton
+                      kind="product"
+                      label="Upload"
+                      onUploaded={(res) => updatePhoto(i, { url: res.url })}
+                    />
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      value={photo.alt_text}
+                      aria-label={`Photo ${i + 1} alt text`}
+                      onChange={(e) => updatePhoto(i, { alt_text: e.target.value })}
+                      className={`${inputCls} min-w-[160px] flex-1`}
+                      placeholder="Alt text (describes the photo)"
+                    />
+                    <select
+                      aria-label={`Photo ${i + 1} variant`}
+                      value={photo.variant_id}
+                      onChange={(e) => updatePhoto(i, { variant_id: e.target.value })}
+                      className={`${selectCls} w-auto min-w-[150px]`}
+                      disabled={variantOptions.length === 0}
+                      title={variantOptions.length === 0 ? "Save the product first to attach photos to newly created variants" : undefined}
+                    >
+                      <option value="">All variants</option>
+                      {variantOptions.map((o) => (
+                        <option key={o.id} value={o.id}>
+                          {o.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {photo.is_primary ? (
+                    <span className="shrink-0 rounded-full bg-forest-soft px-2 py-1 text-[10px] font-bold tracking-wide text-forest uppercase">
+                      Cover
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      className={btnSmall}
+                      aria-label={`Make photo ${i + 1} the cover`}
+                      onClick={() => makeCover(i)}
+                    >
+                      Make cover
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className={btnSmall}
+                    disabled={i === 0}
+                    aria-label="Move photo up"
+                    onClick={() => {
+                      const next = [...photoRows];
+                      const t = next[i - 1];
+                      next[i - 1] = next[i];
+                      next[i] = t;
+                      updatePhotoRows(next);
+                    }}
+                  >
+                    Up
+                  </button>
+                  <button
+                    type="button"
+                    className={btnSmall}
+                    disabled={i === photoRows.length - 1}
+                    aria-label="Move photo down"
+                    onClick={() => {
+                      const next = [...photoRows];
+                      const t = next[i + 1];
+                      next[i + 1] = next[i];
+                      next[i] = t;
+                      updatePhotoRows(next);
+                    }}
+                  >
+                    Down
+                  </button>
+                  <button
+                    type="button"
+                    className={`${btnSmall} hover:border-danger hover:text-danger`}
+                    aria-label={`Remove photo ${i + 1}`}
+                    onClick={() => {
+                      const next = photoRows.filter((_, j) => j !== i);
+                      if (next.length && !next.some((r) => r.is_primary)) next[0].is_primary = true;
+                      updatePhotoRows(next);
+                    }}
+                  >
+                    Remove
+                  </button>
+                </div>
+              </div>
             </div>
           ))}
-          <button type="button" className={btnGhost} onClick={() => updatePhotoRows([...photoRows, ""])}>+ Add photo</button>
-          <p className="text-xs text-ink-soft">Order matters: the first photo is the cover. Buyers see all photos as a swipeable gallery. Use permanent, publicly reachable image links.</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" className={btnGhost} onClick={() => addPhoto("")}>
+              + Add photo
+            </button>
+            <ImageUploadButton
+              kind="product"
+              label="Upload photo"
+              className={btnGhost}
+              onUploaded={(res) => addPhoto(res.url)}
+            />
+          </div>
+          <p className="text-xs text-ink-soft">
+            JPEG, PNG, WebP or GIF up to 5 MB. Uploaded photos are stored by the API and appear immediately in the
+            storefront gallery.
+          </p>
         </div>
       </Card>
 

@@ -30,7 +30,7 @@ CATALOG = ROOT / "scripts" / "data" / "catalog.json"
 OUT = ROOT / "assets" / "demo-images"
 MANIFEST = OUT / "manifest.json"
 LICENSE_TEXT = "Unsplash License (https://unsplash.com/license)"
-HEADERS = {"User-Agent": "VORIO-demo-seed/1.0 (+https://images.unsplash.com)"}
+HEADERS = {"User-Agent": "WASL-demo-seed/1.0 (+https://images.unsplash.com)"}
 
 
 def load_manifest() -> dict:
@@ -64,7 +64,7 @@ def process(product: dict, force: bool) -> dict:
         "source_url": src,
         "provider": provider,
         "license": LICENSE_TEXT if provider == "Unsplash" else f"{provider} license (see source_url)",
-        "attribution": f"Photo via {provider} (photo id {product['image'].get('unsplash_id','')}); credit the photographer on the source page. Downloaded for VORIO demo catalog.",
+        "attribution": f"Photo via {provider} (photo id {product['image'].get('unsplash_id','')}); credit the photographer on the source page. Downloaded for WASL demo catalog.",
         "status": "pending",
     }
     detail = OUT / "detail" / f"{slug}.jpg"

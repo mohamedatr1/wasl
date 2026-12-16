@@ -312,10 +312,15 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
         : product.oldPriceMinor;
     final bool inStock = variant != null ? variant.inStock : product.inStock;
     final int stock = variant?.stock ?? product.stock;
-    final List<String> images = <String>[
-      if (variant != null && variant.imageUrl.isNotEmpty) variant.imageUrl,
-      ...product.images.where((String u) => u.isNotEmpty),
-    ];
+    final List<String> images = <String>[];
+    void addImage(String u) {
+      if (u.isNotEmpty && !images.contains(u)) images.add(u);
+    }
+
+    if (variant != null) addImage(variant.imageUrl);
+    for (final String u in product.galleryImages(variant?.id ?? '')) {
+      addImage(u);
+    }
     final String lang = l10n.languageCode;
     final String wilaya = ref.watch(wilayaProvider);
     final bool isFav = ref.watch(wishlistProvider).contains(product.id);

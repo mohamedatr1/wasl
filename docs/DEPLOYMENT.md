@@ -1,6 +1,6 @@
-# VORIO — Deployment (no Docker)
+# WASL — Deployment (no Docker)
 
-VORIO deploys as plain host processes with a local PostgreSQL 16. This
+WASL deploys as plain host processes with a local PostgreSQL 16. This
 document describes the verified development topology; production differs
 only in secrets, TLS termination and backups (checklist below).
 
@@ -86,9 +86,9 @@ with `fsync=off` outside a throwaway benchmark.
   ```nginx
   server {
       listen 443 ssl http2;
-      server_name api.vorio.dz;
-      ssl_certificate     /etc/letsencrypt/live/api.vorio.dz/fullchain.pem;
-      ssl_certificate_key /etc/letsencrypt/live/api.vorio.dz/privkey.pem;
+      server_name api.wasl.dz;
+      ssl_certificate     /etc/letsencrypt/live/api.wasl.dz/fullchain.pem;
+      ssl_certificate_key /etc/letsencrypt/live/api.wasl.dz/privkey.pem;
 
       location / {
           proxy_pass http://127.0.0.1:8000;
@@ -105,7 +105,7 @@ with `fsync=off` outside a throwaway benchmark.
           add_header Cache-Control "public, immutable";
       }
   }
-  server { listen 80; server_name api.vorio.dz; return 301 https://$host$request_uri; }
+  server { listen 80; server_name api.wasl.dz; return 301 https://$host$request_uri; }
   ```
 
 - [ ] **Backup before every migration/deploy** and on a schedule:
@@ -131,9 +131,9 @@ with `fsync=off` outside a throwaway benchmark.
       scratch DB first** — early migrations lean on `create_all`
       idempotency, so validate the exact downgrade path before relying
       on it in an incident; restore the pg_dump if downgrade is unsafe.
-- [ ] **Health/readiness**: `curl https://api.vorio.dz/health` →
+- [ ] **Health/readiness**: `curl https://api.wasl.dz/health` →
       `{status:"ok",service:"vorio-api",currency:"DZD"}`;
-      `curl https://api.vorio.dz/ready` → 200 only when the DB answers.
+      `curl https://api.wasl.dz/ready` → 200 only when the DB answers.
 
 ### Environment variables
 

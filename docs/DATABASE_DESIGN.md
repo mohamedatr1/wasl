@@ -1,4 +1,4 @@
-# VORIO — Database Design
+# WASL — Database Design
 
 Engine: **PostgreSQL 16** (dev cluster `F:\market-app\.pgdata`, port 5433,
 database `vorio`, user `vorio`). ORM: SQLAlchemy 2.0 via the backend lane

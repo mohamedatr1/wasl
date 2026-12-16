@@ -8,7 +8,8 @@ because matching is restricted to the known demo email list.
 import argparse
 import sys
 
-sys.path.insert(0, r'F:\market-app\services\api')
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'services' / 'api'))
 
 DEMO_EMAILS = [
     "customer@wasl.dz", "customer2@wasl.dz", "customer3@wasl.dz", "customer4@wasl.dz", "customer5@wasl.dz",

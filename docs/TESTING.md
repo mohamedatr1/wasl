@@ -1,4 +1,4 @@
-# VORIO — Testing & Validation Record
+# WASL — Testing & Validation Record
 
 This file records exactly what was executed for the demo-data lane, with
 commands and outcomes. Backend/mobile test suites belong to their lanes
@@ -38,3 +38,34 @@ commands and outcomes. Backend/mobile test suites belong to their lanes
 - Load/performance tests (see `docs/PERFORMANCE.md` targets).
 - Actual deletion against the shared `vorio` database (scratch DB used
   deliberately; shared demo data left intact for the other lanes).
+
+## Part 5/6 verification record (2026-12-16)
+
+Environment: Windows, Python 3.10.11 venv `services\api\.venv`,
+PostgreSQL 16 on `127.0.0.1:5433` (`vorio` demo + `vorio_test`), Flutter
+3.24.5 at `.toolchain/flutter`, Node 24, Playwright Chromium cached.
+
+| Area | Command | Result |
+|---|---|---|
+| Migrations | `alembic upgrade head` on `vorio` and `vorio_test` | `0009 (head)` — media variant/primary columns, payout lifecycle + seller payout details |
+| Backend tests + coverage | `DATABASE_URL=…/vorio_test python -m pytest tests -q --cov=app --cov-report=term --cov-fail-under=80` | **125 passed**, 9 warnings; **87.15% line coverage** (gate >= 80% passes) |
+| Flutter analyze | `flutter analyze` | **No issues found** |
+| Flutter tests + coverage | `flutter test --coverage` + `python scripts/check_flutter_coverage.py --min 50` | **86 passed** (includes 6 accessibility/RTL tests for profile, following, coupons, start-selling, help, edit-profile across en/fr/ar); **54.72% line coverage** (3712/6784) |
+| Web typecheck/build | `npx tsc --noEmit`, `npm run build` | clean build |
+| Live API E2E (Part 6) | `python scripts/e2e_part6.py` against :8000 | **ALL PASS** (29 checks: multipart upload + static serve, variant media/cover/foreign-variant rejection, payout details + validation, SSE delivery of message/typing/read, admin payouts authz) |
+| Live API E2E (existing) | `scripts/security_check.py`, `smoke_e2e.py`, `e2e_verify.py`, `e2e_deep.py` | **ALL PASS** |
+| Dashboard Playwright smoke | `node scripts/dashboard_smoke.mjs` against built web on :3000 | **ALL PASS** (seller new-product/photos upload controls/messages/payouts/store branding; admin payouts/settings/messages; customer sign-in notice + `/become-seller`) |
+| Cleanup | `python scripts/cleanup_test_data.py` + `cleanup_smoke_orders.py` | DB restored: 18 users, 132 products (127 published), 9 orders, 0 conversations, 1 demo payout, 0 upload files |
+| Load baseline | `python scripts/load_test.py --requests 400 --concurrency 8` (cache on, limiter off for run) | 400/400 HTTP 200, 21.5 rps, p50 368 ms, p95 654 ms, p99 797 ms (see `docs/PERFORMANCE.md`) |
+
+New automated test files added in this pass:
+`services/api/tests/test_part6_features.py` (uploads/storage, variant media,
+payout lifecycle, realtime broker/SSE auth, cache headers + metrics
+histograms) and `apps/mobile/test/accessibility_part6_test.dart`.
+
+CI: `.github/workflows/ci.yml` now has four jobs — backend (pytest with
+>= 80% coverage gate), flutter (analyze + coverage gate >= 50%), web
+(typecheck/build/Playwright smoke) and e2e (fresh Postgres 16 service →
+migrate + seed → start API → run all probe scripts → cleanup → build web,
+start on :3000 → Playwright dashboard smoke).
+

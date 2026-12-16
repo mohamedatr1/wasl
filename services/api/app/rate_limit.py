@@ -214,18 +214,23 @@ class BodySizeLimitMiddleware:
     """Reject Content-Length > limit with 413 before the body is read downstream.
     (The Stripe webhook route additionally caps its own payload at 256KB.)"""
 
-    def __init__(self, app, max_bytes: int = 1024 * 1024):
+    def __init__(self, app, max_bytes: int = 1024 * 1024, upload_max_bytes: int = None, upload_prefix: str = "/api/v1/uploads/"):
         self.app = app
         self.max_bytes = int(max_bytes)
+        self.upload_max_bytes = int(upload_max_bytes) if upload_max_bytes else None
+        self.upload_prefix = upload_prefix
 
     async def __call__(self, scope, receive, send):
         if scope.get("type") == "http":
             headers = {k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope.get("headers", [])}
             clen = headers.get("content-length")
+            limit = self.max_bytes
+            if self.upload_max_bytes and str(scope.get("path", "")).startswith(self.upload_prefix):
+                limit = self.upload_max_bytes
             if clen is not None:
                 try:
-                    if int(clen) > self.max_bytes:
-                        body = json.dumps({"error": {"code": "payload_too_large", "message": f"Request body exceeds {self.max_bytes} bytes"}}).encode()
+                    if int(clen) > limit:
+                        body = json.dumps({"error": {"code": "payload_too_large", "message": f"Request body exceeds {limit} bytes"}}).encode()
                         await send({"type": "http.response.start", "status": 413, "headers": [(b"content-type", b"application/json"), (b"content-length", str(len(body)).encode())]})
                         await send({"type": "http.response.body", "body": body})
                         return

@@ -26,20 +26,64 @@ class _StartSellingScreenState extends ConsumerState<StartSellingScreen> {
   bool _saving = false;
 
   static const List<String> _wilayas = <String>[
-    '01 – Adrar', '02 – Chlef', '03 – Laghouat', '04 – Oum El Bouaghi',
-    '05 – Batna', '06 – Béjaïa', '07 – Biskra', '08 – Béchar', '09 – Blida',
-    '10 – Bouira', '11 – Tamanrasset', '12 – Tébessa', '13 – Tlemcen',
-    '14 – Tiaret', '15 – Tizi Ouzou', '16 – Alger', '17 – Djelfa',
-    '18 – Jijel', '19 – Sétif', '20 – Saïda', '21 – Skikda', '22 – Sidi Bel Abbès',
-    '23 – Annaba', '24 – Guelma', '25 – Constantine', '26 – Médéa',
-    '27 – Mostaganem', "28 – M'Sila", '29 – Mascara', '30 – Ouargla',
-    '31 – Oran', '32 – El Bayadh', '33 – Illizi', '34 – Bordj Bou Arréridj',
-    '35 – Boumerdès', '36 – El Tarf', '37 – Tindouf', '38 – Tissemsilt',
-    '39 – El Oued', '40 – Khenchela', '41 – Souk Ahras', '42 – Tipaza',
-    '43 – Mila', '44 – Aïn Defla', '45 – Naâma', '46 – Aïn Témouchent',
-    '47 – Ghardaïa', '48 – Relizane', '49 – Timimoun', '50 – Bordj Badji Mokhtar',
-    '51 – Ouled Djellal', '52 – Béni Abbès', '53 – In Salah', '54 – In Guezzam',
-    '55 – Touggourt', '56 – Djanet', "57 – El M'Ghair", '58 – El Meniaa',
+    '01 – Adrar',
+    '02 – Chlef',
+    '03 – Laghouat',
+    '04 – Oum El Bouaghi',
+    '05 – Batna',
+    '06 – Béjaïa',
+    '07 – Biskra',
+    '08 – Béchar',
+    '09 – Blida',
+    '10 – Bouira',
+    '11 – Tamanrasset',
+    '12 – Tébessa',
+    '13 – Tlemcen',
+    '14 – Tiaret',
+    '15 – Tizi Ouzou',
+    '16 – Alger',
+    '17 – Djelfa',
+    '18 – Jijel',
+    '19 – Sétif',
+    '20 – Saïda',
+    '21 – Skikda',
+    '22 – Sidi Bel Abbès',
+    '23 – Annaba',
+    '24 – Guelma',
+    '25 – Constantine',
+    '26 – Médéa',
+    '27 – Mostaganem',
+    "28 – M'Sila",
+    '29 – Mascara',
+    '30 – Ouargla',
+    '31 – Oran',
+    '32 – El Bayadh',
+    '33 – Illizi',
+    '34 – Bordj Bou Arréridj',
+    '35 – Boumerdès',
+    '36 – El Tarf',
+    '37 – Tindouf',
+    '38 – Tissemsilt',
+    '39 – El Oued',
+    '40 – Khenchela',
+    '41 – Souk Ahras',
+    '42 – Tipaza',
+    '43 – Mila',
+    '44 – Aïn Defla',
+    '45 – Naâma',
+    '46 – Aïn Témouchent',
+    '47 – Ghardaïa',
+    '48 – Relizane',
+    '49 – Timimoun',
+    '50 – Bordj Badji Mokhtar',
+    '51 – Ouled Djellal',
+    '52 – Béni Abbès',
+    '53 – In Salah',
+    '54 – In Guezzam',
+    '55 – Touggourt',
+    '56 – Djanet',
+    "57 – El M'Ghair",
+    '58 – El Meniaa',
   ];
 
   @override
@@ -54,7 +98,9 @@ class _StartSellingScreenState extends ConsumerState<StartSellingScreen> {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _saving = true);
     try {
-      await ref.read(apiClientProvider).put('/seller/store', data: <String, dynamic>{
+      await ref
+          .read(apiClientProvider)
+          .put('/seller/store', data: <String, dynamic>{
         'store_name': _name.text.trim(),
         'wilaya': _wilaya,
         'description': <String, dynamic>{
@@ -118,14 +164,14 @@ class _StartSellingScreenState extends ConsumerState<StartSellingScreen> {
                   labelText: l10n.t('store_name'),
                   prefixIcon: const Icon(LucideIcons.store),
                 ),
-                validator: (String? v) =>
-                    (v == null || v.trim().isEmpty)
-                        ? l10n.t('required_field')
-                        : null,
+                validator: (String? v) => (v == null || v.trim().isEmpty)
+                    ? l10n.t('required_field')
+                    : null,
               ),
               const SizedBox(height: 14),
               DropdownButtonFormField<String>(
                 value: _wilaya,
+                isExpanded: true,
                 decoration: InputDecoration(
                   labelText: l10n.t('wilaya'),
                   prefixIcon: const Icon(LucideIcons.mapPin),
@@ -133,7 +179,8 @@ class _StartSellingScreenState extends ConsumerState<StartSellingScreen> {
                 items: _wilayas
                     .map((String w) => DropdownMenuItem<String>(
                           value: w,
-                          child: Text(w, maxLines: 1, overflow: TextOverflow.ellipsis),
+                          child: Text(w,
+                              maxLines: 1, overflow: TextOverflow.ellipsis),
                         ))
                     .toList(),
                 onChanged: (String? v) {

@@ -104,6 +104,9 @@ class MediaIn(BaseModel):
     alt_text: Optional[str] = Field(default=None, max_length=255)
     media_type: str = Field(default="image", max_length=32)
     sort_order: int = 0
+    # Optional association with one of this product's variants + gallery cover flag.
+    variant_id: Optional[int] = None
+    is_primary: bool = False
 
 
 _PRODUCT_STATUSES = ("draft", "published", "moderation", "suspended")
@@ -369,6 +372,32 @@ class MePatchIn(BaseModel):
     avatar_url: Optional[str] = Field(default=None, max_length=1024)
 
     _avatar_v = field_validator("avatar_url")(_url_scheme_validator)
+
+
+class SellerPayoutDetailsIn(BaseModel):
+    method: str = Field(default="bank", max_length=32)
+    account_name: str = Field(min_length=2, max_length=160)
+    account_number: str = Field(min_length=4, max_length=64)
+    bank_name: Optional[str] = Field(default=None, max_length=160)
+    notes: Optional[str] = Field(default=None, max_length=255)
+
+    @field_validator("method")
+    @classmethod
+    def _method_valid(cls, v):
+        v = (v or "").strip().lower()
+        if v not in ("bank", "ccp"):
+            raise ValueError("method must be one of bank, ccp")
+        return v
+
+
+class PayoutMarkPaidIn(BaseModel):
+    reference: str = Field(min_length=2, max_length=120)
+    method: Optional[str] = Field(default=None, max_length=32)
+    notes: Optional[str] = Field(default=None, max_length=255)
+
+
+class PayoutRejectIn(BaseModel):
+    reason: str = Field(default="", max_length=255)
 
 
 class SellerAdminPatchIn(BaseModel):

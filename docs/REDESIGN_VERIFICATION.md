@@ -1,4 +1,4 @@
-# VORIO Mobile — Redesign Verification
+# WASL Mobile — Redesign Verification
 
 ## Method (honest limitations)
 
@@ -20,7 +20,7 @@
   - Checkout payload regression (repository tests: orders[0] envelope, address_line/wilaya_code/lat/lng, numeric variant ids, prefs mapping)
 - Debug APK: `flutter build apk --debug --dart-define=API_BASE_URL=http://192.168.100.5:8000/api/v1` → exit 0 →
   - **`F:\market-app\VORIO.apk` — 117,896,841 bytes — 2026-12-15 17:02:55**
-  - Verified with `aapt2`: package `com.vorio.marketplace`, permissions INTERNET + ACCESS_FINE_LOCATION + ACCESS_COARSE_LOCATION; APK contains `IBMPlexSansArabic-*.ttf`, `Inter-*.ttf`, `FontManifest.json`.
+  - Verified with `aapt2`: package `com.wasl.marketplace`, permissions INTERNET + ACCESS_FINE_LOCATION + ACCESS_COARSE_LOCATION; APK contains `IBMPlexSansArabic-*.ttf`, `Inter-*.ttf`, `FontManifest.json`.
 
 ## Defects found by the harness and fixed in passing
 

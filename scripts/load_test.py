@@ -1,6 +1,6 @@
-"""Local load baseline for the VORIO API (stdlib only).
+"""Local load baseline for the WASL API (stdlib only).
 
-Usage: python scripts/load_test.py [--requests 500] [--Concurrency 10]
+Usage: python scripts/load_test.py [--requests 500] [--concurrency 10] [--out results.json]
 Measures latency percentiles for public GET endpoints against a running API
 (default http://127.0.0.1:8000). For meaningful throughput numbers run with
 RATE_LIMIT_ENABLED=false on the server (documented in docs/PERFORMANCE.md);
@@ -40,6 +40,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--requests", type=int, default=500)
     ap.add_argument("--concurrency", type=int, default=10)
+    ap.add_argument("--out", default="", help="optional JSON output file")
     args = ap.parse_args()
     paths = []
     cycle = [p for p, w in ENDPOINTS for _ in range(w)]
@@ -67,8 +68,9 @@ def main():
         "mean_ms": round(statistics.mean(lat), 1) if lat else 0,
     }
     print(json.dumps(out, indent=2))
-    with open(r"F:\market-app\.cache\load_results.json", "w") as f:
-        json.dump(out, f, indent=2)
+    if args.out:
+        with open(args.out, "w", encoding="utf-8") as f:
+            json.dump(out, f, indent=2)
 
 if __name__ == "__main__":
     main()

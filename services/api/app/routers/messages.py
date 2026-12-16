@@ -1,5 +1,15 @@
-"""Buyer <-> seller messaging (from order pages and store profiles)."""
-from fastapi import APIRouter, Depends, Query, Request
+"""Buyer <-> seller messaging (from order pages and store profiles).
+
+Realtime: GET /api/v1/conversations/stream is a Server-Sent Events stream
+(bearer token via Authorization header or `?token=` for browser EventSource).
+Events: `message`, `typing`, `read`. POST /conversations/{id}/typing fans out
+an ephemeral typing event; reading a thread publishes `read` receipts.
+"""
+import json
+import queue
+
+from fastapi import APIRouter, Depends, Header, Query, Request
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
@@ -9,6 +19,8 @@ from app.deps import client_ip, get_current_user
 from app.errors import AppError
 from app.helpers import abs_url, audit, notify
 from app.models import Conversation, Message, Order, SellerProfile, User
+from app.realtime import broker
+from app.security import decode_access_token
 from app.services import now_utc
 
 router = APIRouter(prefix="/api/v1", tags=["messages"])
@@ -94,10 +106,35 @@ def _resolve_seller(db, body: ConversationCreateIn):
 def _participant(db, conv, user):
     if user.role in ("admin", "super_admin"):
         return True
+    return _thread_member(db, conv, user)
+
+
+def _thread_member(db, conv, user):
+    """True only for the thread's buyer or the store's owner (admins excluded)."""
     if conv.buyer_id == user.id:
         return True
     sp = db.get(SellerProfile, conv.seller_id)
     return bool(sp and sp.user_id == user.id)
+
+
+def _participant_user_ids(db, conv):
+    ids = {conv.buyer_id}
+    sp = db.get(SellerProfile, conv.seller_id)
+    if sp and sp.user_id:
+        ids.add(sp.user_id)
+    return ids
+
+
+def _publish_message(db, conv, msg):
+    broker.publish(_participant_user_ids(db, conv), {
+        "type": "message", "conversation_id": conv.id, "message": message_out(msg),
+    })
+
+
+def _publish_to_counterparties(db, conv, sender_id, event):
+    targets = _participant_user_ids(db, conv) - {sender_id}
+    if targets:
+        broker.publish(targets, event)
 
 
 def _notify_other(db, conv, sender):
@@ -142,6 +179,9 @@ def create_conversation(body: ConversationCreateIn, request: Request, db: Sessio
     _notify_other(db, conv, user)
     db.commit()
     db.refresh(conv)
+    if msg:
+        db.refresh(msg)
+        _publish_message(db, conv, msg)
     return {"conversation": conversation_out(db, conv, user, str(request.base_url)), "message": message_out(msg) if msg else None}
 
 
@@ -158,7 +198,8 @@ def list_conversations(request: Request, db: Session = Depends(get_db), user: Us
             conds.append(Conversation.seller_id == sp.id)
         q = select(Conversation).where(or_(*conds))
     rows = db.scalars(q.order_by(Conversation.updated_at.desc()).limit(100)).all()
-    return {"items": [conversation_out(db, c, user, str(request.base_url)) for c in rows]}
+    items = [conversation_out(db, c, user, str(request.base_url)) for c in rows]
+    return {"items": items, "unread_total": sum(int(i.get("unread_count") or 0) for i in items)}
 
 
 @router.get("/admin/conversations")
@@ -169,17 +210,75 @@ def admin_list_conversations(request: Request, db: Session = Depends(get_db), us
     return {"items": [conversation_out(db, c, user, str(request.base_url)) for c in rows]}
 
 
+@router.get("/conversations/stream")
+def conversation_stream(
+    request: Request,
+    token: str = Query(default=None),
+    authorization: str = Header(default=None),
+    db: Session = Depends(get_db),
+):
+    """Server-Sent Events stream of message / typing / read events for the signed-in user."""
+    raw = token
+    if not raw and authorization and authorization.lower().startswith("bearer "):
+        raw = authorization.split(" ", 1)[1].strip()
+    if not raw:
+        raise AppError(401, "unauthorized", "Missing access token")
+    try:
+        payload = decode_access_token(raw)
+    except Exception:
+        raise AppError(401, "unauthorized", "Invalid or expired token")
+    if payload.get("type") != "access":
+        raise AppError(401, "unauthorized", "Invalid token type")
+    try:
+        uid = int(payload.get("sub"))
+    except Exception:
+        raise AppError(401, "unauthorized", "Invalid token subject")
+    user = db.get(User, uid)
+    if not user or not user.is_active:
+        raise AppError(401, "unauthorized", "User not found or inactive")
+
+    def event_stream():
+        q = broker.subscribe(uid)
+        try:
+            yield "event: connected\ndata: {\"ok\": true}\n\n"
+            while True:
+                try:
+                    ev = q.get(timeout=15)
+                except queue.Empty:
+                    yield ": keepalive\n\n"
+                    continue
+                etype = ev.get("type", "message")
+                yield f"event: {etype}\ndata: {json.dumps(ev, ensure_ascii=False)}\n\n"
+        finally:
+            broker.unsubscribe(uid, q)
+
+    return StreamingResponse(
+        event_stream(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "Connection": "keep-alive", "X-Accel-Buffering": "no"},
+    )
+
+
 @router.get("/conversations/{conversation_id}")
 def get_conversation(conversation_id: int, request: Request, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     conv = db.get(Conversation, conversation_id)
     if not conv or not _participant(db, conv, user):
         raise AppError(404, "conversation_not_found", "Conversation not found")
-    # mark counterpart messages read for the viewer
-    for m in db.scalars(select(Message).where(
-        Message.conversation_id == conv.id, Message.sender_id != user.id, Message.read_at.is_(None)
-    )).all():
-        m.read_at = now_utc()
+    # mark counterpart messages read for the viewer (thread members only —
+    # admin moderation reads must not trigger read receipts)
+    read_ids = []
+    if _thread_member(db, conv, user):
+        for m in db.scalars(select(Message).where(
+            Message.conversation_id == conv.id, Message.sender_id != user.id, Message.read_at.is_(None)
+        )).all():
+            m.read_at = now_utc()
+            read_ids.append(m.id)
     db.commit()
+    if read_ids:
+        _publish_to_counterparties(db, conv, user.id, {
+            "type": "read", "conversation_id": conv.id, "message_ids": read_ids,
+            "reader_id": user.id, "read_at": now_utc().isoformat(),
+        })
     msgs = db.scalars(
         select(Message).where(Message.conversation_id == conv.id).order_by(Message.created_at.asc()).limit(200)
     ).all()
@@ -199,7 +298,20 @@ def send_message(conversation_id: int, body: MessageCreateIn, request: Request, 
     _notify_other(db, conv, user)
     db.commit()
     db.refresh(msg)
+    _publish_message(db, conv, msg)
     return message_out(msg)
+
+
+@router.post("/conversations/{conversation_id}/typing")
+def typing_indicator(conversation_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    conv = db.get(Conversation, conversation_id)
+    if not conv or not _participant(db, conv, user):
+        raise AppError(404, "conversation_not_found", "Conversation not found")
+    _publish_to_counterparties(db, conv, user.id, {
+        "type": "typing", "conversation_id": conv.id, "user_id": user.id,
+        "name": user.full_name or "",
+    })
+    return {"ok": True}
 
 
 @router.post("/conversations/{conversation_id}/read")
@@ -207,9 +319,17 @@ def mark_conversation_read(conversation_id: int, db: Session = Depends(get_db), 
     conv = db.get(Conversation, conversation_id)
     if not conv or not _participant(db, conv, user):
         raise AppError(404, "conversation_not_found", "Conversation not found")
-    for m in db.scalars(select(Message).where(
-        Message.conversation_id == conv.id, Message.sender_id != user.id, Message.read_at.is_(None)
-    )).all():
-        m.read_at = now_utc()
+    read_ids = []
+    if _thread_member(db, conv, user):
+        for m in db.scalars(select(Message).where(
+            Message.conversation_id == conv.id, Message.sender_id != user.id, Message.read_at.is_(None)
+        )).all():
+            m.read_at = now_utc()
+            read_ids.append(m.id)
     db.commit()
+    if read_ids:
+        _publish_to_counterparties(db, conv, user.id, {
+            "type": "read", "conversation_id": conv.id, "message_ids": read_ids,
+            "reader_id": user.id, "read_at": now_utc().isoformat(),
+        })
     return {"ok": True}

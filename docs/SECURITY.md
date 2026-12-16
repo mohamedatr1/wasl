@@ -1,4 +1,4 @@
-# VORIO — Security
+# WASL — Security
 
 Scope: the backend API (`services/api`), the demo seed tooling
 (`scripts/`), and configuration. Client-app specifics belong to the

@@ -380,6 +380,8 @@ def checkout(body: CheckoutIn, request: Request, user: User = Depends(get_curren
             notify_order_parties(db, o, "Order placed", f"Order {o.order_number} was placed.", ntype="order")
         from app.ranking import bump_history_version
         bump_history_version()
+        from app.home_cache import invalidate_home_cache
+        invalidate_home_cache()
         db.flush()
         # reload items/shipments for serialization
         for o in orders:

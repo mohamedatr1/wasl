@@ -184,6 +184,10 @@ class AuthRepository {
     });
   }
 
+  /// Upload an avatar image from a local file path; returns the stored URL.
+  Future<String> uploadAvatar(String filePath) =>
+      _api.uploadImage(filePath, kind: 'avatar');
+
   Future<void> requestPasswordReset(String email) async {
     await _api.post('/auth/password-reset/request', data: <String, dynamic>{
       'email': email.trim(),
@@ -250,6 +254,15 @@ class MessagesRepository {
     await _api
         .post('/conversations/$conversationId/read', data: <String, dynamic>{});
   }
+
+  /// Ephemeral typing signal to the other participant.
+  Future<void> sendTyping(String conversationId) async {
+    await _api.post('/conversations/$conversationId/typing',
+        data: <String, dynamic>{});
+  }
+
+  /// Realtime SSE stream for the signed-in user (message / typing / read).
+  Stream<Map<String, dynamic>> streamEvents() => _api.conversationStream();
 }
 
 class CartRepository {

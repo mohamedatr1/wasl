@@ -6,10 +6,10 @@ from sqlalchemy.orm import Session, selectinload
 from app.database import get_db
 from app.deps import require_roles, get_current_user, client_ip
 from app.errors import AppError
-from app.helpers import paged, paginate_params, user_out, product_out, audit, slugify, parse_dt
-from app.models import User, SellerProfile, Product, Category, Brand, Banner, Collection, CollectionItem, Coupon, AuditLog, Order, Review, DeliveryZone, PlatformSetting, Refund, Payment, ShipmentEvent
-from app.schemas import CategoryIn, BrandIn, BrandPatchIn, BannerIn, CollectionIn, PromotionIn, SellerStatusIn, ProductModerateIn, UserPatchIn, ReviewModerateIn, SellerAdminPatchIn
-from app.services import get_effective_settings, apply_review_status, normalize_order_status_filter, validate_transition
+from app.helpers import paged, paginate_params, user_out, product_out, audit, slugify, parse_dt, notify
+from app.models import User, SellerProfile, Product, Category, Brand, Banner, Collection, CollectionItem, Coupon, AuditLog, Order, Review, DeliveryZone, PlatformSetting, Refund, Payment, ShipmentEvent, Payout
+from app.schemas import CategoryIn, BrandIn, BrandPatchIn, BannerIn, CollectionIn, PromotionIn, SellerStatusIn, ProductModerateIn, UserPatchIn, ReviewModerateIn, SellerAdminPatchIn, PayoutMarkPaidIn, PayoutRejectIn
+from app.services import get_effective_settings, apply_review_status, normalize_order_status_filter, validate_transition, now_utc
 from app.home_cache import invalidate_home_cache
 router = APIRouter(tags=["admin"])
 admin_dep = require_roles("admin", "super_admin")
@@ -67,6 +67,7 @@ def patch_user(uid: int, body: UserPatchIn, request: Request, user: User = Depen
         u.full_name = body.full_name
     audit(db, user.id, "admin.user_updated", "user", u.id, {"from_role": old_role, "to_role": u.role, "from_is_active": old_active, "to_is_active": u.is_active, **body.model_dump(exclude_none=True)}, client_ip(request))
     db.commit(); db.refresh(u)
+    invalidate_home_cache()
     return user_out(u)
 
 
@@ -89,6 +90,7 @@ def create_seller_profile(uid: int, body: dict, request: Request, user: User = D
     db.add(sp)
     audit(db, user.id, "admin.seller_created", "seller", None, {"user_id": u.id, "slug": slug}, client_ip(request))
     db.commit(); db.refresh(sp)
+    invalidate_home_cache()
     return {"id": sp.id, "user_id": sp.user_id, "store_name": sp.store_name, "slug": sp.slug, "status": sp.status}
 
 
@@ -114,6 +116,7 @@ def patch_seller(sid: int, body: SellerStatusIn, request: Request, user: User = 
             setattr(s, k, v)
     audit(db, user.id, "admin.seller_status", "seller", s.id, {"fields": sorted(data.keys())}, client_ip(request))
     db.commit(); db.refresh(s)
+    invalidate_home_cache()
     from app.routers.seller import store_out as _seller_store_out
     return _seller_store_out(s, base_url=str(request.base_url))
 
@@ -126,6 +129,7 @@ def approve_seller(sid: int, request: Request, user: User = Depends(admin_dep), 
     s.status = "approved"
     audit(db, user.id, "admin.seller_approved", "seller", s.id, {}, client_ip(request))
     db.commit()
+    invalidate_home_cache()
     return {"id": s.id, "status": s.status}
 
 
@@ -137,6 +141,7 @@ def suspend_seller(sid: int, request: Request, user: User = Depends(admin_dep), 
     s.status = "suspended"
     audit(db, user.id, "admin.seller_suspended", "seller", s.id, {}, client_ip(request))
     db.commit()
+    invalidate_home_cache()
     return {"id": s.id, "status": s.status}
 
 
@@ -188,6 +193,7 @@ def create_category(body: CategoryIn, user: User = Depends(admin_dep), db: Sessi
     if db.scalar(select(Category).where(Category.slug == body.slug)):
         raise AppError(409, "slug_taken", "Category slug exists")
     c = Category(**body.model_dump()); db.add(c); db.commit(); db.refresh(c)
+    invalidate_home_cache()
     return cat_out(c)
 
 
@@ -205,7 +211,7 @@ def update_category(cid: int, body: CategoryIn, request: Request, user: User = D
         raise AppError(409, "slug_taken", "Category slug exists")
     for k, v in d.items():
         setattr(c, k, v)
-    db.commit(); db.refresh(c); return cat_out(c)
+    db.commit(); db.refresh(c); invalidate_home_cache(); return cat_out(c)
 
 
 @router.delete("/api/v1/admin/categories/{cid}")
@@ -217,7 +223,7 @@ def delete_category(cid: int, user: User = Depends(admin_dep), db: Session = Dep
     children_n = db.scalar(select(func.count()).select_from(select(Category).where(Category.parent_id == c.id).subquery())) or 0
     if products_n or children_n:
         raise AppError(409, "category_in_use", "Category has products or subcategories and cannot be deleted", {"products": int(products_n), "children": int(children_n)})
-    db.delete(c); db.commit(); return {"ok": True}
+    db.delete(c); db.commit(); invalidate_home_cache(); return {"ok": True}
 
 
 # Brands CRUD (admin)
@@ -242,6 +248,7 @@ def create_brand(body: BrandIn, request: Request, user: User = Depends(admin_dep
     b = Brand(**body.model_dump()); db.add(b); db.flush()
     audit(db, user.id, "admin.brand_created", "brand", b.id, {"slug": b.slug}, client_ip(request))
     db.commit(); db.refresh(b)
+    invalidate_home_cache()
     return brand_out(b)
 
 
@@ -258,6 +265,7 @@ def update_brand(bid: int, body: BrandPatchIn, request: Request, user: User = De
         setattr(b, k, v)
     audit(db, user.id, "admin.brand_updated", "brand", b.id, d, client_ip(request))
     db.commit(); db.refresh(b)
+    invalidate_home_cache()
     return brand_out(b)
 
 
@@ -270,7 +278,7 @@ def delete_brand(bid: int, request: Request, user: User = Depends(admin_dep), db
     if products_n:
         raise AppError(409, "brand_in_use", "Brand has products and cannot be deleted", {"products": int(products_n)})
     audit(db, user.id, "admin.brand_deleted", "brand", b.id, {"slug": b.slug}, client_ip(request))
-    db.delete(b); db.commit(); return {"ok": True}
+    db.delete(b); db.commit(); invalidate_home_cache(); return {"ok": True}
 
 
 # Banners
@@ -870,6 +878,120 @@ def delete_delivery_zone(id_or_code: str, request: Request, user: User = Depends
     audit(db, user.id, "admin.delivery_zone_deleted", "delivery_zone", z.id, {"wilaya_code": z.wilaya_code}, client_ip(request))
     db.delete(z); db.commit()
     return {"ok": True}
+
+
+# --- Admin payouts (approve / mark paid / reject) ---------------------------
+
+def _admin_payout_out(db: Session, r: Payout) -> dict:
+    sp = db.get(SellerProfile, r.seller_id)
+    order = db.get(Order, r.order_id) if r.order_id else None
+    seller_user = db.get(User, sp.user_id) if sp else None
+    return {
+        "id": r.id, "seller_id": r.seller_id,
+        "store_name": sp.store_name if sp else "",
+        "store_slug": sp.slug if sp else "",
+        "seller_email": seller_user.email if seller_user else "",
+        "order_id": r.order_id,
+        "order_number": order.order_number if order else None,
+        "amount_minor": r.amount_minor, "currency": r.currency, "status": r.status,
+        "method": r.method, "reference": r.reference, "notes": r.notes,
+        "approved_at": r.approved_at.isoformat() if r.approved_at else None,
+        "paid_at": r.paid_at.isoformat() if r.paid_at else None,
+        "created_at": r.created_at.isoformat() if r.created_at else None,
+        "payout_details": {
+            "method": sp.payout_method if sp else None,
+            "account_name": sp.payout_account_name if sp else None,
+            "account_number": sp.payout_account_number if sp else None,
+            "bank_name": sp.payout_bank_name if sp else None,
+            "notes": sp.payout_notes if sp else None,
+        } if sp else None,
+    }
+
+
+@router.get("/api/v1/admin/payouts")
+def admin_list_payouts(request: Request, user: User = Depends(admin_dep), db: Session = Depends(get_db), status: str = Query(default=None), page: int = Query(default=1), limit: int = Query(default=20)):
+    page, limit = paginate_params(page, limit)
+    q = select(Payout)
+    if status:
+        q = q.where(Payout.status == status)
+    total = db.scalar(select(func.count()).select_from(q.subquery())) or 0
+    rows = db.scalars(q.order_by(Payout.created_at.desc()).offset((page - 1) * limit).limit(limit)).all()
+    totals = dict(db.execute(select(Payout.status, func.coalesce(func.sum(Payout.amount_minor), 0)).group_by(Payout.status)).all())
+    out = paged([_admin_payout_out(db, r) for r in rows], total, page, limit)
+    out["summary"] = {
+        "pending_minor": int(totals.get("pending", 0)),
+        "approved_minor": int(totals.get("approved", 0)),
+        "paid_minor": int(totals.get("paid", 0)),
+        "rejected_minor": int(totals.get("rejected", 0)),
+        "total_minor": sum(int(v) for v in totals.values()),
+        "currency": "DZD",
+    }
+    return out
+
+
+def _load_payout(db: Session, payout_id: int) -> Payout:
+    r = db.get(Payout, payout_id)
+    if not r:
+        raise AppError(404, "payout_not_found", "Payout not found")
+    return r
+
+
+def _notify_payout(db: Session, r: Payout, title: str, body: str = ""):
+    sp = db.get(SellerProfile, r.seller_id)
+    if sp and sp.user_id:
+        notify(db, sp.user_id, title, body=body, ntype="payout", payload={"payout_id": r.id})
+
+
+@router.post("/api/v1/admin/payouts/{payout_id}/approve")
+def admin_approve_payout(payout_id: int, request: Request, user: User = Depends(admin_dep), db: Session = Depends(get_db)):
+    r = _load_payout(db, payout_id)
+    if r.status != "pending":
+        raise AppError(400, "invalid_payout_state", f"Cannot approve a payout in status {r.status!r}")
+    r.status = "approved"
+    r.approved_at = now_utc()
+    _notify_payout(db, r, "Payout approved", f"Your payout of {r.amount_minor // 100} DZD has been approved.")
+    audit(db, user.id, "admin.payout_approved", "payout", r.id, {"amount_minor": r.amount_minor}, client_ip(request))
+    db.commit()
+    db.refresh(r)
+    return _admin_payout_out(db, r)
+
+
+@router.post("/api/v1/admin/payouts/{payout_id}/mark-paid")
+@router.post("/api/v1/admin/payouts/{payout_id}/pay")
+def admin_mark_payout_paid(payout_id: int, body: PayoutMarkPaidIn, request: Request, user: User = Depends(admin_dep), db: Session = Depends(get_db)):
+    r = _load_payout(db, payout_id)
+    if r.status not in ("pending", "approved"):
+        raise AppError(400, "invalid_payout_state", f"Cannot mark a payout in status {r.status!r} as paid")
+    ref = (body.reference or "").strip()
+    if len(ref) < 2:
+        raise AppError(422, "validation_error", "A payment reference is required")
+    if not r.approved_at:
+        r.approved_at = now_utc()
+    r.status = "paid"
+    r.paid_at = now_utc()
+    r.reference = ref
+    r.method = body.method or r.method
+    if body.notes is not None:
+        r.notes = body.notes.strip() or None
+    _notify_payout(db, r, "Payout paid", f"Your payout has been marked paid (ref {ref}).")
+    audit(db, user.id, "admin.payout_paid", "payout", r.id, {"reference": ref, "amount_minor": r.amount_minor}, client_ip(request))
+    db.commit()
+    db.refresh(r)
+    return _admin_payout_out(db, r)
+
+
+@router.post("/api/v1/admin/payouts/{payout_id}/reject")
+def admin_reject_payout(payout_id: int, body: PayoutRejectIn, request: Request, user: User = Depends(admin_dep), db: Session = Depends(get_db)):
+    r = _load_payout(db, payout_id)
+    if r.status not in ("pending", "approved"):
+        raise AppError(400, "invalid_payout_state", f"Cannot reject a payout in status {r.status!r}")
+    r.status = "rejected"
+    r.notes = (body.reason or "").strip() or None
+    _notify_payout(db, r, "Payout rejected", r.notes or "Your payout request was rejected.")
+    audit(db, user.id, "admin.payout_rejected", "payout", r.id, {"reason": r.notes}, client_ip(request))
+    db.commit()
+    db.refresh(r)
+    return _admin_payout_out(db, r)
 
 
 # --- Admin platform settings (KV) -------------------------------------------

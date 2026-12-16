@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { api, ApiError } from "@/lib/api";
 import { idOf, pickStr, type AnyRecord } from "@/lib/format";
 import { useAsync } from "@/lib/hooks";
+import { useConversationEvents } from "@/lib/useConversationEvents";
 import {
   Card,
   EmptyState,
@@ -35,6 +36,30 @@ export default function SellerMessagesPage() {
     return api.get<ThreadData>(`/conversations/${selectedId}`);
   }, [selectedId]);
 
+  const selectedRef = useRef<string | null>(null);
+  selectedRef.current = selectedId;
+  const lastTypingSent = useRef(0);
+
+  const { connected, typing } = useConversationEvents({
+    onMessage: (data) => {
+      if (String(data.conversation_id ?? "") === String(selectedRef.current ?? "")) thread.reload();
+      list.reload();
+    },
+    onRead: (data) => {
+      if (String(data.conversation_id ?? "") === String(selectedRef.current ?? "")) thread.reload();
+    },
+  });
+
+  function onDraftChange(value: string) {
+    setDraft(value);
+    if (!selectedId) return;
+    const now = Date.now();
+    if (now - lastTypingSent.current > 2500) {
+      lastTypingSent.current = now;
+      api.post(`/conversations/${selectedId}/typing`).catch(() => {});
+    }
+  }
+
   async function onSend(e: FormEvent) {
     e.preventDefault();
     const body = draft.trim();
@@ -61,6 +86,17 @@ export default function SellerMessagesPage() {
       <PageHeader
         title="Messages"
         description="Conversations with your customers about orders and products. Customers see your replies in the app and by notification."
+        actions={
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${
+              connected ? "border-forest/30 bg-forest-soft text-forest-deep" : "border-line bg-white text-ink-soft"
+            }`}
+            title={connected ? "Live updates connected" : "Live updates reconnecting — message list still loads manually"}
+          >
+            <span className={`h-1.5 w-1.5 rounded-full ${connected ? "bg-forest" : "bg-ink-soft"}`} aria-hidden />
+            {connected ? "Live" : "Connecting…"}
+          </span>
+        }
       />
       {list.error ? <ErrorBanner error={list.error} onRetry={list.reload} title="Messages unavailable" /> : null}
       <div className="grid gap-4 lg:grid-cols-[340px,1fr]">
@@ -142,6 +178,11 @@ export default function SellerMessagesPage() {
                   {conv && pickStr(conv, ["order_number"]) ? (
                     <p className="text-xs text-ink-soft">Order {pickStr(conv, ["order_number"])}</p>
                   ) : null}
+                  {typing && String(typing.conversation_id) === String(selectedId) ? (
+                    <p className="text-xs font-medium text-forest" aria-live="polite">
+                      {typing.name || "Customer"} is typing…
+                    </p>
+                  ) : null}
                 </div>
               </div>
               <div className="flex-1 space-y-2 overflow-y-auto pr-1">
@@ -150,6 +191,11 @@ export default function SellerMessagesPage() {
                   return (
                     <div key={String(m.id)} className={`max-w-[78%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${mine ? "ml-auto bg-forest text-white" : "mr-auto bg-sand text-ink"}`}>
                       {String(m.body ?? "")}
+                      {mine ? (
+                        <span className={`mt-1 block text-right text-[10px] font-semibold tracking-wide uppercase ${m.read_at ? "text-white/80" : "text-white/55"}`}>
+                          {m.read_at ? "✓✓ Read" : "Sent"}
+                        </span>
+                      ) : null}
                     </div>
                   );
                 })}
@@ -161,7 +207,7 @@ export default function SellerMessagesPage() {
               <form onSubmit={onSend} className="mt-4 flex items-center gap-2 border-t border-line pt-4">
                 <input
                   value={draft}
-                  onChange={(e) => setDraft(e.target.value)}
+                  onChange={(e) => onDraftChange(e.target.value)}
                   className={inputCls}
                   placeholder="Write a reply…"
                   aria-label="Reply message"

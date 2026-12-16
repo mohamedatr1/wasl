@@ -1,9 +1,9 @@
-# VORIO CI — backend (pytest + Alembic on Postgres 16), Flutter (analyze+test),
-# web (typecheck + build + Playwright smoke). No Docker in the product itself;
-# the postgres:16 service below is GitHub Actions infrastructure only.
-#
-# NOTE: authored but NOT executed locally (GitHub Actions cannot run offline).
-# First green run on GitHub is the verification step.
+# WASL CI — backend (pytest + coverage + Alembic on PostgreSQL 16),
+# Flutter (analyze + tests + coverage threshold),
+# web (typecheck + build + Playwright smoke),
+# e2e (seeded live API + every E2E probe script + Playwright dashboard smoke).
+# No Docker in the product itself; the postgres:16 service is GitHub Actions
+# infrastructure only.
 
 name: CI
 
@@ -13,7 +13,7 @@ name: CI
 
 jobs:
   backend:
-    name: Backend (pytest)
+    name: Backend (pytest + coverage)
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -64,12 +64,12 @@ jobs:
         working-directory: services/api
         run: .venv/bin/python -m alembic upgrade head
 
-      - name: Run pytest
+      - name: Run pytest with coverage gate (>= 80%)
         working-directory: services/api
-        run: .venv/bin/python -m pytest -q
+        run: .venv/bin/python -m pytest -q --cov=app --cov-report=term --cov-fail-under=80
 
   flutter:
-    name: Flutter (analyze + test)
+    name: Flutter (analyze + test + coverage)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -88,9 +88,12 @@ jobs:
         working-directory: apps/mobile
         run: flutter analyze
 
-      - name: flutter test
+      - name: flutter test with coverage
         working-directory: apps/mobile
-        run: flutter test
+        run: flutter test --coverage
+
+      - name: Coverage threshold gate (>= 50% lines)
+        run: python3 scripts/check_flutter_coverage.py --min 50
 
   web:
     name: Web (typecheck + build + Playwright smoke)
@@ -126,3 +129,117 @@ jobs:
       - name: Playwright smoke tests
         working-directory: apps/web
         run: npx playwright test
+
+  e2e:
+    name: E2E (seeded API + probes + dashboard smoke)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: vorio
+          POSTGRES_DB: vorio
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U vorio"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://vorio@127.0.0.1:5433/vorio
+      APP_ENV: development
+      PUBLIC_BASE_URL: http://127.0.0.1:8000
+      UPLOAD_DIR: ${{ github.workspace }}/services/api/uploads
+      # The E2E job intentionally runs many logins from one IP (probe scripts +
+      # dashboard smoke); keep the limiter ON but with a higher auth budget.
+      RATE_LIMIT_ENABLED: "true"
+      RATE_LIMIT_PER_MINUTE: "1200"
+      AUTH_RATE_LIMIT_PER_MINUTE: "300"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.10
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+          cache: pip
+          cache-dependency-path: services/api/requirements.txt
+
+      - name: Install API dependencies
+        working-directory: services/api
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install --upgrade pip
+          .venv/bin/python -m pip install -r requirements.txt
+
+      - name: Alembic upgrade head
+        working-directory: services/api
+        run: .venv/bin/python -m alembic upgrade head
+
+      - name: Seed the demo database (idempotent)
+        run: services/api/.venv/bin/python -m scripts.seed_demo
+
+      - name: Start API on :8000
+        working-directory: services/api
+        run: |
+          .venv/bin/python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 > /tmp/wasl-api.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8000/health > /dev/null; then echo "API up"; exit 0; fi
+            sleep 2
+          done
+          echo "API failed to start"; cat /tmp/wasl-api.log; exit 1
+
+      - name: Run E2E/security probe scripts
+        run: |
+          python_bin=services/api/.venv/bin/python
+          $python_bin scripts/security_check.py --base-url http://127.0.0.1:8000
+          $python_bin scripts/smoke_e2e.py
+          $python_bin scripts/e2e_verify.py --base-url http://127.0.0.1:8000
+          $python_bin scripts/e2e_deep.py
+          $python_bin scripts/e2e_part6.py
+
+      - name: Cleanup test artifacts from the seeded database
+        run: |
+          services/api/.venv/bin/python scripts/cleanup_test_data.py
+          services/api/.venv/bin/python scripts/cleanup_smoke_orders.py
+
+      - name: Set up Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Install web dependencies (npm ci)
+        working-directory: apps/web
+        run: npm ci
+
+      - name: Build and start dashboards on :3000
+        working-directory: apps/web
+        run: |
+          npm run build
+          npm run start -- --port 3000 --hostname 0.0.0.0 > /tmp/wasl-web.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:3000/login > /dev/null; then echo "web up"; exit 0; fi
+            sleep 2
+          done
+          echo "web failed to start"; cat /tmp/wasl-web.log; exit 1
+
+      - name: Install Playwright Chromium
+        working-directory: apps/web
+        run: npx playwright install --with-deps chromium
+
+      - name: Playwright dashboard smoke (seller / admin / customer onboarding)
+        env:
+          WASL_WEB_URL: http://127.0.0.1:3000
+          NODE_PATH: ${{ github.workspace }}/apps/web/node_modules
+        run: node scripts/dashboard_smoke.mjs
+
+      - name: Upload API logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-api-log
+          path: /tmp/wasl-api.log

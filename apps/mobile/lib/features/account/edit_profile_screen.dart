@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -32,6 +33,30 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   String _locale = 'en';
   bool _saving = false;
   bool _changingPw = false;
+  bool _uploadingAvatar = false;
+
+  Future<void> _pickAvatar() async {
+    final AppLocalizations l10n = context.l10n;
+    try {
+      final XFile? picked = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1024,
+        imageQuality: 85,
+      );
+      if (picked == null || !mounted) return;
+      setState(() => _uploadingAvatar = true);
+      final String url =
+          await ref.read(authRepositoryProvider).uploadAvatar(picked.path);
+      if (!mounted) return;
+      setState(() => _avatar.text = url);
+    } catch (_) {
+      if (mounted) {
+        showAppSnack(context, l10n.t('something_went_wrong'));
+      }
+    } finally {
+      if (mounted) setState(() => _uploadingAvatar = false);
+    }
+  }
 
   AppUser? get _user => ref.read(authProvider).user;
 
@@ -217,7 +242,21 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 6),
+                  Center(
+                    child: TextButton.icon(
+                      onPressed: _uploadingAvatar ? null : _pickAvatar,
+                      icon: _uploadingAvatar
+                          ? const SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(LucideIcons.upload, size: 16),
+                      label: Text(l10n.t('upload_photo')),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
                   Center(
                     child: Text(
                       user?.email ?? '',
@@ -271,6 +310,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                   const SizedBox(height: 14),
                   DropdownButtonFormField<String>(
                     value: _locale,
+                    isExpanded: true,
                     decoration: InputDecoration(
                       labelText: l10n.t('language'),
                       prefixIcon: const Icon(LucideIcons.languages),

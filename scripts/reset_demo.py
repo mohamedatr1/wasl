@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Remove VORIO demo seed data (dev only).
+"""Remove WASL demo seed data (dev only).
 
 Safety rules (all enforced, no override flag for production):
   * Requires the explicit flag --confirm-dev-reset.

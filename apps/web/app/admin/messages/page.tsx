@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { idOf, pickStr, type AnyRecord } from "@/lib/format";
 import { useAsync } from "@/lib/hooks";
+import { useConversationEvents } from "@/lib/useConversationEvents";
 import {
   Card,
   EmptyState,
@@ -26,11 +27,33 @@ export default function AdminMessagesPage() {
     return api.get<{ conversation: AnyRecord; messages: AnyRecord[] }>(`/conversations/${selectedId}`);
   }, [selectedId]);
 
+  const selectedRef = useRef<string | null>(null);
+  selectedRef.current = selectedId;
+  const { connected, typing } = useConversationEvents({
+    onMessage: (data) => {
+      if (String(data.conversation_id ?? "") === String(selectedRef.current ?? "")) thread.reload();
+      list.reload();
+    },
+    onRead: (data) => {
+      if (String(data.conversation_id ?? "") === String(selectedRef.current ?? "")) thread.reload();
+    },
+  });
+
   return (
     <div>
       <PageHeader
         title="Messages"
         description="All buyer–seller conversations for moderation. Open a conversation to read it in full."
+        actions={
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${
+              connected ? "border-forest/30 bg-forest-soft text-forest-deep" : "border-line bg-white text-ink-soft"
+            }`}
+          >
+            <span className={`h-1.5 w-1.5 rounded-full ${connected ? "bg-forest" : "bg-ink-soft"}`} aria-hidden />
+            {connected ? "Live" : "Connecting…"}
+          </span>
+        }
       />
       {list.error ? <ErrorBanner error={list.error} onRetry={list.reload} title="Messages unavailable" /> : null}
 
@@ -94,6 +117,11 @@ export default function AdminMessagesPage() {
                 {thread.data ? pickStr(thread.data.conversation, ["buyer_name"]) : ""} ↔{" "}
                 {thread.data ? pickStr(thread.data.conversation, ["store_name"]) : ""}
               </p>
+              {typing && String(typing.conversation_id) === String(selectedId) ? (
+                <p className="text-xs font-medium text-forest" aria-live="polite">
+                  {typing.name || "Participant"} is typing…
+                </p>
+              ) : null}
               {(thread.data?.messages ?? []).map((m) => {
                 const fromBuyer = thread.data && String(m.sender_id) === String(thread.data.conversation.buyer_id);
                 return (
@@ -103,6 +131,7 @@ export default function AdminMessagesPage() {
                   >
                     <span className="mb-0.5 block text-[10px] font-bold tracking-wide uppercase opacity-70">
                       {fromBuyer ? "Customer" : "Seller"}
+                      {m.read_at ? " · Read" : " · Unread"}
                     </span>
                     {String(m.body ?? "")}
                   </div>

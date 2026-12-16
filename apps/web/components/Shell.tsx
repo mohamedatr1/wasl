@@ -107,6 +107,7 @@ const adminSections: NavSection[] = [
     items: [
       { href: "/admin/orders", label: "Orders & shipments", icon: ShoppingCart },
       { href: "/admin/refunds", label: "Refunds & returns", icon: RotateCcw },
+      { href: "/admin/payouts", label: "Payouts", icon: Wallet },
       { href: "/admin/messages", label: "Messages", icon: MessageCircle },
       { href: "/admin/reviews", label: "Review moderation", icon: Star },
     ],

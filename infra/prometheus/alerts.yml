@@ -1,0 +1,47 @@
+groups:
+  - name: wasl-api
+    rules:
+      - alert: WaslApiTargetDown
+        expr: up{job="wasl-api"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "WASL API is unreachable"
+          description: "Prometheus has failed to scrape the WASL API /metrics endpoint for more than 2 minutes."
+
+      - alert: WaslHigh5xxRate
+        expr: |
+          (
+            sum(rate(wasl_http_requests_total{status=~"5.."}[5m]))
+            /
+            clamp_min(sum(rate(wasl_http_requests_total[5m])), 0.001)
+          ) > 0.02
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Elevated 5xx error rate (>2%) on WASL API"
+          description: "More than 2% of API requests returned 5xx over the last 5 minutes. Check Sentry and API logs (X-Request-ID)."
+
+      - alert: WaslHighLatencyP95
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum by (le) (rate(wasl_http_request_duration_seconds_bucket[5m]))
+          ) > 1.5
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "WASL API p95 latency above 1.5s"
+          description: "95th percentile request latency stayed above 1.5 seconds for 10 minutes. Check DB load, caches (X-Cache header) and worker count."
+
+      - alert: WaslNoTraffic
+        expr: sum(rate(wasl_http_requests_total[10m])) == 0 and on() (hour() >= 6 and hour() <= 23)
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "No API traffic observed during business hours"
+          description: "The WASL API has received no requests for 30 minutes between 06:00 and 23:00 — check the proxy, DNS and web/mobile clients."
