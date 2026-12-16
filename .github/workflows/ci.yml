@@ -11,6 +11,12 @@ name: CI
   push:
   pull_request:
 
+# One active CI run per branch/PR: a newer push cancels the superseded run
+# instead of stacking duplicate runs on GitHub-hosted runners.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   backend:
     name: Backend (pytest + coverage)
