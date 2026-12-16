@@ -75,21 +75,20 @@ refunds, delivery zones, settings), the UI tries the canonical REST spelling
 first and falls back to equivalent status-patch endpoints, surfacing the final
 API error if all fail. Product and store payloads mirror localized fields
 (`title_en/fr/ar` plus nested `title: {en,fr,ar}`) to tolerate schema variants.
-Media is URL-based because the contract has no binary upload endpoint.
+Media supports both pasted URLs and device uploads: `ImageUploadButton` / `api.uploadImage`
+POST multipart images to `/api/v1/uploads/image` (stored under `/uploads`, used by the
+product form and store branding).
 
-Verified against the running backend (2026-12-15): login/`/auth/me`, seller &
+Verified against the running backend (2026-12-16): login/`/auth/me`, seller &
 admin analytics, products, payouts, users, sellers, categories (`names`
-object), banners, collections, promotions (`discount_bps`, string title) and
-audit-logs match the shapes above. Orders are also exposed at `GET /orders`
-(used as fallback when `/seller/orders` or `/admin/orders` is absent), the
-brand list at `GET /brands`, and variants carry `stock_quantity`. Delivery
-zones/settings/review-moderation endpoints returned 404 at verification time;
-those screens show an explicit unavailable state until the backend exposes
-them. Refresh-cookie status at the hardening pass: login still returned
-tokens in the body with no `Set-Cookie` and wildcard CORS — the frontend
-already implements the cookie contract (silent refresh, credentialed fetch,
-backend logout); the authenticated Playwright smoke test activates once the
-backend sets `wasl_refresh` with explicit-origin credentialed CORS.
+object), banners, collections, promotions (`discount_bps`, string title),
+audit logs, delivery zones, settings, review moderation and admin payouts match
+the shapes above. Browser sessions use the httpOnly `wasl_refresh` cookie with
+an in-memory access token (silent refresh on load/401, none persisted to web
+storage); credentialed CORS is enabled with explicit origins. Messages pages
+consume the SSE stream (`/conversations/stream`) for live messages, typing and
+read receipts. Product photos upload via `POST /uploads/image`; payouts have a
+seller details form and an admin approve / mark-paid / reject lifecycle.
 
 Functional-pass notes (code review): endpoint fallbacks via `firstSuccess`
 only fall through on 404/405/not-found — 403/409/422/5xx/network errors
@@ -114,11 +113,14 @@ npx playwright install chromium   # one-time, for the smoke test
 npm run test:e2e    # Playwright: login renders, guards redirect
 ```
 
-The authenticated smoke test (demo seller sign-in → `/seller`, session
-survives reload via the refresh cookie, nothing persisted to web storage)
-runs only when `WASL_DEMO_SELLER_PASSWORD` is set in the environment (see
-`docs/DEMO_GUIDE.md`); otherwise it is skipped. It needs the backend running
-with refresh-cookie support at `NEXT_PUBLIC_API_BASE_URL`.
+The authenticated Playwright test in `e2e/smoke.spec.ts` (demo seller sign-in →
+`/seller`, session survives reload via the refresh cookie, nothing persisted
+to web storage) runs when `WASL_DEMO_SELLER_PASSWORD` is set (see
+`docs/DEMO_GUIDE.md`); otherwise it is skipped. The cross-browser dashboard
+smoke for seller, admin and customer-onboarding journeys lives in
+`scripts/dashboard_smoke.mjs` and runs in CI against the production build on
+`http://localhost:3000` (same site as the API base URL so the `SameSite=Lax`
+refresh cookie is sent on reloads).
 
 Set `PLAYWRIGHT_BROWSERS_PATH=F:\market-app\.cache\ms-playwright` before
 installing browsers if C: space is tight.

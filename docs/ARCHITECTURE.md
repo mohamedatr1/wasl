@@ -71,9 +71,10 @@ It is deterministic (fixed slugs/SKUs/order numbers) and idempotent
 for home, catalog, product details, cart, checkout, orders, seller
 stores, wishlist, comparison, reviews, notifications, account and auth.
 Media URLs seeded by the demo are site-relative
-(`/assets/demo-images/detail/<slug>.jpg`); whoever serves the app must
-mount `assets/demo-images/` at that path (documented limitation — the API
-does not yet serve static files itself).
+(`/assets/demo-images/detail/<slug>.webp`); the API mounts the repo
+`assets/` directory at `/assets` and user uploads (if enabled) at
+`/uploads`. Relative URLs are absolutized via `PUBLIC_BASE_URL` (or the
+request base URL) in serializers; a production proxy/CDN can front both.
 
 ## Cross-cutting concerns
 

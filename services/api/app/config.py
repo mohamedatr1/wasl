@@ -72,7 +72,8 @@ class Settings(BaseSettings):
     dev_expose_reset_token: bool = False
     trusted_proxy_count: int = 0
     stripe_live_mode: bool = False
-    # In-process rate limiting (no Redis): token buckets per IP / per auth account.
+    # Rate limiting: token buckets per IP (global + stricter /auth/*) and per auth account.
+    # Uses shared Redis fixed-window counters when REDIS_URL is set, in-process otherwise.
     rate_limit_enabled: bool = True
     rate_limit_per_minute: int = 120
     auth_rate_limit_per_minute: int = 20

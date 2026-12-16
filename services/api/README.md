@@ -44,11 +44,14 @@ cancel stock restore, returns, and verified-purchase reviews.
 - Wilaya delivery fees from `delivery_zones` (seeded for all 58 wilayas by migration).
 - Consistent error envelope `{error:{code,message,details?}}`, pagination `{items,total,page,limit}`,
   structured JSON request logging with request IDs, audit logs for security/commerce events.
-- Redis is optional and not required locally; no cache dependency is wired in by default.
-- Rate limiting is in-process token-bucket (`app/rate_limit.py`, no Redis): global per-IP
-  (`RATE_LIMIT_PER_MINUTE`, default 120), stricter on `/auth/*` (`AUTH_RATE_LIMIT_PER_MINUTE`,
-  default 20) plus per-account on login. Over-limit returns 429 `{error:{code:"rate_limited"}}`
-  with `Retry-After`. Disable with `RATE_LIMIT_ENABLED=false` (tests do this).
+- Redis is optional locally: when `REDIS_URL` is set the rate limiter uses shared
+  fixed-window counters (`RedisRateLimiter`, in-process fallback); without it buckets are per-process.
+- Rate limiting (`app/rate_limit.py`): token-bucket middleware — global per-IP
+  (`RATE_LIMIT_PER_MINUTE`, default 120), stricter per-IP on `/auth/*`
+  (`AUTH_RATE_LIMIT_PER_MINUTE`, default 20) and per-account buckets (keyed by email) on
+  login/register/password-reset. Over-limit returns 429 `{error:{code:"rate_limited"}}` with
+  `Retry-After`; memory is bounded and Redis shared counters are used when `REDIS_URL` is set.
+  Disable only for tests: `RATE_LIMIT_ENABLED=false`.
 - Payments (`app/payments.py`): `cod` default, `sandbox` simulated, `card` → Stripe Checkout
   via plain httpx when `STRIPE_SECRET_KEY` is set (otherwise 503 `payment_provider_not_configured`,
   never fake success). `POST /api/v1/payments/webhooks/stripe` verifies `Stripe-Signature`
@@ -62,6 +65,19 @@ cancel stock restore, returns, and verified-purchase reviews.
   (`path=/api/v1/auth`, `SameSite=Lax`, `Secure` in production/https); `/auth/refresh` accepts
   cookie-only (empty body) and body tokens (mobile); `/auth/logout` revokes + clears the cookie.
   CORS allows credentials only with explicit `CORS_ORIGINS` (never wildcard+credentials).
+- Uploads (`POST /api/v1/uploads/image`): multipart image upload behind `app/storage.py`
+  (`StorageBackend`, local disk implementation); bytes-sniffed JPEG/PNG/WebP/GIF, 5 MB cap,
+  role-gated kinds, served at `/uploads`.
+- Product `media[]` rows support `variant_id`, `is_primary`, `alt_text`; one cover is
+  enforced and serialized first (`cover_url` exposed).
+- Realtime messaging: SSE `GET /api/v1/conversations/stream` (`message`, `typing`, `read`
+  events) backed by the in-process broker in `app/realtime.py`; post typing via
+  `POST /conversations/{id}/typing`; read receipts via `POST /conversations/{id}/read`.
+- Payouts: seller details (`GET/PUT /seller/payout-details`); admin lifecycle
+  (`GET /admin/payouts`, `POST /admin/payouts/{id}/approve|mark-paid|reject`).
+- Short-TTL in-process cache for `/home`, `/categories`, `/brands`, product detail with
+  explicit invalidation (`X-Cache` header); `/metrics` exposes Prometheus counters plus
+  latency histograms.
 ## Algorithms (ranking / search / recommendations)
 
 Deterministic, explainable scoring — **no ML models, no embeddings service, no opaque scores**.
@@ -103,9 +119,8 @@ plus `POST /search/events/click`. `GET /search/popular` aggregates real
 `search_events` (30d, count ≥2) with a curated fallback when there is no data.
 `products.search_text`/`search_tsv` are maintained on seller create/patch via
 `ranking.refresh_search_tsv` (seed-lane direct inserts are covered by the
-Python relevance/trigram fallbacks). Click-through CTR learning is **future
-work** — clicks are recorded but not yet used as a ranking signal.
-
+Python relevance/trigram fallbacks). Search clicks feed the hybrid search
+click boost and co-view recommendations (see `ranking.py`).
 Complexity: candidate caps bound every path (search 300, TF-IDF build ≤5000
 published items cached in-process and rebuilt lazily on product mutations,
 related scan ≤500, recommendation candidates ≤200); all heavy loops are over

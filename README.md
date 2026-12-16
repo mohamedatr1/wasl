@@ -136,3 +136,12 @@ Commands are run from the repo root, e.g.
 
 Configuration template: `.env.example`. Money is stored as integer
 centimes everywhere (`100 = 1.00 DZD`).
+
+## License
+
+Released under the **MIT License** — see [`LICENSE`](LICENSE). You may reuse,
+modify and redistribute the code, including commercially, provided the
+copyright and permission notice are kept. Third-party assets (demo photos,
+fonts, app-store brand marks) remain under their own licences as noted in
+`assets/demo-images/manifest.json`, `assets/fonts/OFL*.txt` and
+`docs/Known_LIMITATIONS.md`.

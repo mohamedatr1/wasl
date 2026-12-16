@@ -1,8 +1,11 @@
-"""Dependency-free in-process token-bucket rate limiting (no Redis).
+"""Token-bucket rate limiting with optional shared Redis counters.
 
-Buckets are keyed per IP (global limit), per IP on /api/v1/auth/* and per
-account on login, with the stricter auth limit. Memory is bounded: idle full
-buckets are pruned and the bucket map is capped.
+In-process buckets are keyed per IP (global limit), per IP on /api/v1/auth/*
+and per account on login/register/password-reset, with the stricter auth
+limit. Memory is bounded: idle full buckets are pruned and the bucket map is
+capped. When REDIS_URL is set, build_limiter() returns RedisRateLimiter
+(shared fixed-window counters across workers) with this in-process limiter as
+fallback on Redis errors.
 """
 import json
 import logging

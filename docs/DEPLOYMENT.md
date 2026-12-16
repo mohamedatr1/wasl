@@ -68,7 +68,10 @@ services\api\.venv\Scripts\python.exe -m scripts.reset_demo --confirm-dev-reset 
 - [ ] Process manager / service wrapper for uvicorn (e.g. NSSM/Windows
       service or systemd on Linux) with log rotation; request logs are
       JSON lines from `app/main.py`.
-- [ ] Rate-limit auth endpoints at the edge; monitor `/ready`.
+- [ ] Keep API rate limiting enabled (`RATE_LIMIT_ENABLED=true`, tighten
+      `RATE_LIMIT_PER_MINUTE` / `AUTH_RATE_LIMIT_PER_MINUTE`), set `REDIS_URL`
+      for multi-worker shared counters, and add edge rate limiting/WAF; monitor
+      `/ready` and `/metrics`.
 
 ## Production runbook checklist
 
@@ -138,7 +141,8 @@ with `fsync=off` outside a throwaway benchmark.
 ### Environment variables
 
 From `services/api/app/config.py` + `services/api/.env.example`
-(checked 2026-12-15). Anything not listed here has **no effect** yet.
+(checked 2026-12-16). Secrets are never committed; `.env.example` files
+contain placeholders only.
 
 | Variable | Purpose | Production note |
 |---|---|---|
@@ -150,7 +154,13 @@ From `services/api/app/config.py` + `services/api/.env.example`
 | `CORS_ORIGINS` | Allowed web origins | Explicit list, never `*` with credentials |
 | `DEMO_ASSETS_DIR` | Dir served at `/assets` (defaults to `<repo>/assets`) | Point at the deployed assets |
 | `PUBLIC_BASE_URL` | Absolutize relative media URLs | Set to the public API origin |
-| `STRIPE_*`, `FCM_*`, `RATE_LIMIT_*` | **Reserved names only** — not present in backend config or `.env.example` as of inspection; setting them currently does nothing | Wire in backend code first, then document here |
+| `RATE_LIMIT_ENABLED` / `RATE_LIMIT_PER_MINUTE` (120) / `AUTH_RATE_LIMIT_PER_MINUTE` (20) | Token-bucket rate limiting (global per-IP, stricter `/auth/*` per-IP and per-account on login/register/reset) | Keep enabled; tighten for public traffic; `TRUSTED_PROXY_COUNT` = proxy hops |
+| `REDIS_URL` | Shared rate-limit counters across workers (`RedisRateLimiter`, in-process fallback) | Recommended with `--workers 2`+ |
+| `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` / `STRIPE_SUCCESS_URL` / `STRIPE_CANCEL_URL` / `STRIPE_LIVE_MODE` | Card payments via Stripe Checkout + webhook HMAC verification | Leave empty for COD-only; `STRIPE_LIVE_MODE=false` until live keys reviewed |
+| `SANDBOX_PAYMENTS_ENABLED_ENV` / `DEV_EXPOSE_RESET_TOKEN` | Sandbox payments kill-switch; reset-token dev exposure | Keep sandbox off + reset exposure `false` in production |
+| `FCM_ACCESS_TOKEN` / `FCM_PROJECT_ID` / `FCM_SERVICE_ACCOUNT_PATH` | Push notification delivery (FCM HTTP v1) | Optional; empty = in-app notifications only |
+| `STORAGE_BACKEND` (local) / `UPLOAD_DIR` / `UPLOAD_MAX_BYTES` (5 MB) | User uploads (`POST /api/v1/uploads/image`, served at `/uploads`) | Point `UPLOAD_DIR` at persistent storage; object storage plugs into `app/storage.py` |
+| `METRICS_TOKEN` / `SENTRY_DSN` / `SENTRY_TRACES_SAMPLE_RATE` | Protect `/metrics`; error + performance tracing | Set a metrics token; sample rate e.g. `0.1` |
 
 Repo-root `.env.example` mirrors this table for seed tooling
 (`PIP_CACHE_DIR` must stay on F: in this workspace).
@@ -194,28 +204,39 @@ deactivate all `@wasl.dz` demo accounts and revoke their sessions.
 The seed script itself refuses non-loopback/production targets.
 
 ### Metrics & error tracking
-- `GET /metrics` emits Prometheus counters (`wasl_http_requests_total`,
-  `wasl_uptime_seconds`). Set `METRICS_TOKEN` and scrape with header
-  `X-Metrics-Token` in production.
+- `GET /metrics` exposes Prometheus counters (`wasl_http_requests_total`,
+  `wasl_uptime_seconds`) plus latency histograms
+  (`wasl_http_request_duration_seconds_bucket|sum|count`). Set
+  `METRICS_TOKEN` and scrape with header `X-Metrics-Token` in production;
+  scrape + alert rules (target down, 5xx rate, p95 latency, no traffic)
+  live in `infra/prometheus/`.
 - Set `SENTRY_DSN` to enable Sentry (initialised lazily; failures to init
-  are logged, never fatal). Database query errors remain in structured logs.
+  are logged, never fatal); `SENTRY_TRACES_SAMPLE_RATE` sets performance
+  tracing (default 0.0 = errors only, e.g. `0.1` in production). Database
+  query errors remain in structured JSON logs.
 
 ### Scaling
 - API: run `--workers 2`+ (see `infra/systemd/wasl-api.service`) and set
   `REDIS_URL` so rate limiting is shared across workers (fixed-window
-  Redis counters with in-process fallback). Home/recommendation caches are
-  per-process TTL caches — correct but not shared; Redis is the next step
-  if you scale beyond a small fleet.
+  Redis counters with in-process fallback). Short-TTL response caches
+  (`/home`, `/categories`, `/brands`, product detail; `X-Cache` header)
+  and the SSE messaging broker (`app/realtime.py`) are per-process: they
+  stay correct with multiple workers (explicit invalidation / snapshot
+  reload) but realtime events fan out within one process — move the broker
+  to Redis pub/sub behind the same interface when scaling out.
 - Reverse proxy: `infra/nginx/wasl.conf` (TLS, `/assets` served from disk
-  with 30-day immutable caching, dashboards on apex, API on `api.`).
+  with 30-day immutable caching, dashboards on apex, API on `api.`);
+  mount `/uploads` with the same caching policy once uploads are enabled.
 
 ### Security verification (repeatable)
-`python scripts\security_check.py --prod-base-url http://127.0.0.1:8010`
+`python scripts/security_check.py --base-url http://127.0.0.1:8000`
 runs live checks: unauthenticated/customer admin rejection, evil-CORS
 non-echo, security headers, reset-token non-exposure, SQLi-shaped input
-handling, cross-user order IDOR (full checkout flow), and — against a
-production-mode instance — sandbox-payment rejection. All checks passed
-2026-12-15.
+handling, cross-user order IDOR (full checkout flow); add
+`--prod-base-url` to also verify sandbox-payment rejection in production.
+All checks passed in the 2026-12-16 verification run and in CI. The
+backend suite (`pytest --cov=app --cov-fail-under=80`) and the web
+Playwright/dashboard smokes run automatically in GitHub Actions.
 
 ### Mobile release
 Android signing keystore is generated locally (gitignored
