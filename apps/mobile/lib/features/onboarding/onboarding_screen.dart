@@ -79,7 +79,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   static const List<_OnboardingPage> _pages = <_OnboardingPage>[
     _OnboardingPage(LucideIcons.shoppingBag, 'onboarding_title_1',
         'onboarding_body_1', AppColors.primary),
-    _OnboardingPage(Icons.local_offer_outlined, 'onboarding_title_2',
+    _OnboardingPage(LucideIcons.percent, 'onboarding_title_2',
         'onboarding_body_2', AppColors.accent),
     _OnboardingPage(LucideIcons.truck, 'onboarding_title_3',
         'onboarding_body_3', AppColors.primary),
@@ -145,11 +145,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                         Container(
                           width: 76,
                           height: 76,
+                          alignment: Alignment.center,
                           decoration: BoxDecoration(
                             color: page.color.withOpacity(0.12),
                             borderRadius: BorderRadius.circular(18),
                           ),
-                          child: Icon(page.icon, size: 38, color: page.color),
+                          child: index == 0
+                              ? const WaslLogo(iconOnly: true)
+                              : Icon(page.icon, size: 38, color: page.color),
                         ),
                         const SizedBox(height: 28),
                         Text(
