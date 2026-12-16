@@ -13,6 +13,7 @@ import '../../core/models/market_models.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/common_widgets.dart';
 import '../reviews/review_section.dart';
+import '../messages/messages_screen.dart';
 
 class ProductScreen extends ConsumerStatefulWidget {
   const ProductScreen({super.key, required this.productId});
@@ -679,6 +680,21 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
                                             color: VColors.muted),
                                       ),
                                   ],
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: l10n.t('message_seller'),
+                                icon: const Icon(LucideIcons.messageCircle,
+                                    color: VColors.primary, size: 21),
+                                onPressed: () => openConversationWith(
+                                  context,
+                                  ref,
+                                  sellerId: product.seller.id.isNotEmpty
+                                      ? product.seller.id
+                                      : null,
+                                  storeSlug: product.seller.slug.isNotEmpty
+                                      ? product.seller.slug
+                                      : null,
                                 ),
                               ),
                               const Icon(

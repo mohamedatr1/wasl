@@ -458,7 +458,7 @@ class OrderDetailScreen extends ConsumerWidget {
                   Expanded(
                     child: OutlinedButton.icon(
                       onPressed: () => _cancelOrder(context, ref, l10n),
-                      icon: const Icon(Icons.cancel_outlined, size: 18),
+                      icon: const Icon(LucideIcons.x, size: 18),
                       label: Text(l10n.t('cancel_order')),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: AppColors.error,
@@ -472,17 +472,46 @@ class OrderDetailScreen extends ConsumerWidget {
                   Expanded(
                     child: OutlinedButton.icon(
                       onPressed: () => _requestReturn(context, ref, l10n),
-                      icon: const Icon(Icons.assignment_return_outlined,
-                          size: 18),
+                      icon: const Icon(LucideIcons.rotateCcw, size: 18),
                       label: Text(l10n.t('return_item')),
                     ),
                   ),
               ],
             ),
+            if (order.status == 'delivered' ||
+                order.status == 'returned') ...<Widget>[
+              const SizedBox(height: 14),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () => _reorder(context, ref, l10n, order),
+                  icon: const Icon(LucideIcons.rotateCcw, size: 18),
+                  label: Text(l10n.t('order_again')),
+                ),
+              ),
+            ],
           ],
         ),
       ),
     );
+  }
+
+  Future<void> _reorder(BuildContext context, WidgetRef ref,
+      AppLocalizations l10n, Order order) async {
+    final repo = ref.read(cartRepositoryProvider);
+    var added = 0;
+    for (final OrderItem item in order.items) {
+      if (item.productId.isEmpty || item.variantId.isEmpty) continue;
+      try {
+        await repo.addItem(item.productId,
+            variantId: item.variantId, quantity: item.quantity);
+        added++;
+      } catch (_) {}
+    }
+    await ref.read(cartProvider.notifier).load();
+    if (!context.mounted) return;
+    showAppSnack(context, l10n.t('added_to_cart'));
+    if (added > 0) context.push('/cart');
   }
 
   List<OrderEvent> _fallbackEvents(Order order, AppLocalizations l10n) {

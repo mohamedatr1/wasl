@@ -18,7 +18,7 @@ class ConversationCreateIn(BaseModel):
     seller_id: int = None
     store_slug: str = None
     order_id: int = None
-    body: str = Field(min_length=1, max_length=2000)
+    body: str = Field(default="", max_length=2000)
 
 
 class MessageCreateIn(BaseModel):
@@ -132,14 +132,17 @@ def create_conversation(body: ConversationCreateIn, request: Request, db: Sessio
         conv = Conversation(buyer_id=user.id, seller_id=sp.id, order_id=body.order_id)
         db.add(conv)
         db.flush()
-    msg = Message(conversation_id=conv.id, sender_id=user.id, body=body.body.strip())
-    db.add(msg)
+    if body.body and body.body.strip():
+        msg = Message(conversation_id=conv.id, sender_id=user.id, body=body.body.strip())
+        db.add(msg)
+    else:
+        msg = None
     conv.updated_at = now_utc()
     audit(db, user.id, "message.sent", "conversation", conv.id, {"first": True}, client_ip(request))
     _notify_other(db, conv, user)
     db.commit()
     db.refresh(conv)
-    return {"conversation": conversation_out(db, conv, user, str(request.base_url)), "message": message_out(msg)}
+    return {"conversation": conversation_out(db, conv, user, str(request.base_url)), "message": message_out(msg) if msg else None}
 
 
 @router.get("/conversations")

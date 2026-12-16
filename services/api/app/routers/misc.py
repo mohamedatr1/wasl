@@ -2,9 +2,9 @@ from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy import select, func
 from sqlalchemy.orm import Session, selectinload
 from app.database import get_db
-from app.deps import get_current_user, client_ip
+from app.deps import get_current_user, get_optional_user, client_ip
 from app.errors import AppError
-from app.helpers import paged, paginate_params, product_out, address_out, audit
+from app.helpers import paged, paginate_params, product_out, address_out, audit, abs_url, as_utc
 from app.models import User, Address, WishlistItem, Product, PriceAlert, StockAlert, Review, ReviewHelpful, ReviewReport, OrderItem, Order, Notification, NotificationPreference, DeviceToken
 from app.schemas import AddressIn, WishlistIn, PriceAlertIn, StockAlertIn, CompareIn, ReviewIn, ReportIn, NotificationPrefsIn, DeviceIn
 
@@ -323,3 +323,82 @@ def unregister_device_by_token(token: str, user: User = Depends(get_current_user
     if d:
         db.delete(d); db.commit()
     return {"ok": True}
+
+
+# --- Store follows + available coupons ---------------------------------------
+
+@router.post("/api/v1/sellers/{seller_id}/follow", status_code=201)
+def follow_seller(seller_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    from app.models import Follow, SellerProfile
+    sp = db.get(SellerProfile, seller_id)
+    if not sp or sp.status != "approved":
+        raise AppError(404, "seller_not_found", "Store not found")
+    if sp.user_id == user.id:
+        raise AppError(400, "cannot_follow_own_store", "You cannot follow your own store")
+    existing = db.scalar(select(Follow).where(Follow.follower_id == user.id, Follow.seller_profile_id == sp.id))
+    if not existing:
+        db.add(Follow(follower_id=user.id, seller_profile_id=sp.id))
+        db.commit()
+    count = db.scalar(select(func.count(Follow.id)).where(Follow.seller_profile_id == sp.id)) or 0
+    return {"following": True, "follower_count": count}
+
+
+@router.delete("/api/v1/sellers/{seller_id}/follow")
+def unfollow_seller(seller_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    from app.models import Follow
+    row = db.scalar(select(Follow).where(Follow.follower_id == user.id, Follow.seller_profile_id == seller_id))
+    if row:
+        db.delete(row)
+        db.commit()
+    count = db.scalar(select(func.count(Follow.id)).where(Follow.seller_profile_id == seller_id)) or 0
+    return {"following": False, "follower_count": count}
+
+
+@router.get("/api/v1/me/follows")
+def my_follows(request: Request, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    from app.models import Follow, SellerProfile
+    rows = db.scalars(
+        select(SellerProfile).join(Follow, Follow.seller_profile_id == SellerProfile.id)
+        .where(Follow.follower_id == user.id, SellerProfile.status == "approved")
+        .order_by(Follow.created_at.desc())
+    ).all()
+    items = []
+    for sp in rows:
+        cnt = db.scalar(select(func.count(Product.id)).where(Product.seller_id == sp.id, Product.status == "published")) or 0
+        items.append({
+            "id": sp.id, "store_name": sp.store_name, "slug": sp.slug,
+            "logo_url": abs_url(sp.logo_url, str(request.base_url)), "wilaya": sp.wilaya,
+            "product_count": cnt,
+        })
+    return {"items": items}
+
+
+@router.get("/api/v1/coupons/available")
+def available_coupons(request: Request, db: Session = Depends(get_db), user: User = Depends(get_optional_user)):
+    from app.models import Coupon, Order
+    from app.services import now_utc as _now
+    now = _now()
+    q = select(Coupon).where(Coupon.is_active == True)
+    if user:
+        has_prior = db.scalar(select(Order.id).where(Order.user_id == user.id, Order.status != "cancelled")) is not None
+        if has_prior:
+            q = q.where(Coupon.first_order_only == False)
+    rows = db.scalars(q.order_by(Coupon.code)).all()
+    items = []
+    for c in rows:
+        end = c.ends_at
+        if end and as_utc(end) < now:
+            continue
+        if c.max_uses is not None and c.max_uses > 0 and (c.used_count or 0) >= c.max_uses:
+            continue
+        items.append({
+            "code": c.code,
+            "kind": c.kind,
+            "discount_type": c.discount_type,
+            "percent": (c.discount_bps / 100) if c.discount_bps is not None else None,
+            "value_minor": c.discount_amount_minor,
+            "min_order_minor": c.min_order_minor,
+            "first_order_only": bool(getattr(c, "first_order_only", False)),
+            "expires_at": end.isoformat() if end else None,
+        })
+    return {"items": items}

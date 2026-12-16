@@ -54,6 +54,15 @@ class PasswordResetConfirmIn(BaseModel):
     new_password: str = Field(min_length=8, max_length=128)
 
 
+class ChangePasswordIn(BaseModel):
+    current_password: str = Field(max_length=128)
+    new_password: str = Field(min_length=8, max_length=128)
+
+
+class DeleteAccountIn(BaseModel):
+    password: str = Field(max_length=128)
+
+
 class AddressIn(BaseModel):
     label: Optional[str] = Field(default=None, max_length=80)
     full_name: str = Field(max_length=160)

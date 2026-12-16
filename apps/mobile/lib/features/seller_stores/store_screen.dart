@@ -31,6 +31,7 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
   int _total = 0;
 
   Store? _store;
+  bool _followBusy = false;
 
   @override
   void initState() {
@@ -123,6 +124,42 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
     );
   }
 
+  Future<void> _toggleFollow() async {
+    final Store? store = _store;
+    if (store == null || _followBusy) return;
+    setState(() => _followBusy = true);
+    try {
+      final Map<String, dynamic> r = store.isFollowing
+          ? await ref.read(userRepositoryProvider).unfollowSeller(store.id)
+          : await ref.read(userRepositoryProvider).followSeller(store.id);
+      if (!mounted) return;
+      ref.invalidate(followingProvider);
+      setState(() {
+        _store = Store(
+          id: store.id,
+          name: store.name,
+          slug: store.slug,
+          logoUrl: store.logoUrl,
+          bannerUrl: store.bannerUrl,
+          description: store.description,
+          rating: store.rating,
+          ratingCount: store.ratingCount,
+          productsCount: store.productsCount,
+          followersCount:
+              (r['follower_count'] as num?)?.toInt() ?? store.followersCount,
+          city: store.city,
+          verified: store.verified,
+          isFollowing: r['following'] == true,
+        );
+      });
+    } catch (_) {
+      if (!mounted) return;
+      showAppSnack(context, context.l10n.t('something_went_wrong'));
+    } finally {
+      if (mounted) setState(() => _followBusy = false);
+    }
+  }
+
   Widget _buildContent(AppLocalizations l10n) {
     final Store store = _store!;
     return RefreshIndicator(
@@ -141,6 +178,38 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
                   fallbackLabel: store.name),
             ),
           const SizedBox(height: 16),
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _followBusy ? null : _toggleFollow,
+                  icon: Icon(
+                    _store!.isFollowing
+                        ? LucideIcons.heartHandshake
+                        : LucideIcons.heart,
+                    size: 18,
+                  ),
+                  label: Text(
+                    _store!.isFollowing
+                        ? '${l10n.t('following')} · ${_store!.followersCount}'
+                        : '${l10n.t('follow')} · ${_store!.followersCount}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => openConversationWith(context, ref,
+                      storeSlug: widget.slug),
+                  icon: const Icon(LucideIcons.messageCircle, size: 18),
+                  label: Text(l10n.t('message_store')),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
           Row(
             children: <Widget>[
               ClipOval(

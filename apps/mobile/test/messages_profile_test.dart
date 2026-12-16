@@ -9,6 +9,7 @@ import 'package:wasl_marketplace/core/models/market_models.dart';
 import 'package:wasl_marketplace/core/network/repositories.dart';
 import 'package:wasl_marketplace/core/theme/app_theme.dart';
 import 'package:wasl_marketplace/features/account/edit_profile_screen.dart';
+import 'package:wasl_marketplace/features/account/profile_screen.dart';
 import 'package:wasl_marketplace/features/messages/messages_screen.dart';
 
 class _FakeMessagesRepo implements MessagesRepository {
@@ -125,5 +126,28 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Edit profile'), findsOneWidget);
     expect(find.byType(TextFormField), findsNWidgets(3));
+  });
+
+  testWidgets('profile screen shows identity, role and contact',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(_wrap(
+      ProfileScreen(
+        userOverride: AppUser(
+          id: 'u9',
+          name: 'Sara Mansouri',
+          email: 'sara@wasl.dz',
+          phone: '+213550123456',
+          role: 'customer',
+          language: 'fr',
+          createdAt: DateTime.utc(2026, 1, 15),
+        ),
+      ),
+      <Override>[],
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Sara Mansouri'), findsOneWidget);
+    expect(find.text('sara@wasl.dz'), findsOneWidget);
+    expect(find.text('Customer'), findsOneWidget);
+    expect(find.text('Edit profile'), findsOneWidget);
   });
 }

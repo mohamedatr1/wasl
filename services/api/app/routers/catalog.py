@@ -323,7 +323,7 @@ def search_click_event(body: dict, request: Request, db: Session = Depends(get_d
 
 
 @router.get("/api/v1/stores")
-def list_stores(request: Request, db: Session = Depends(get_db), page: int = Query(default=1), limit: int = Query(default=20)):
+def list_stores(request: Request, db: Session = Depends(get_db), user=Depends(get_optional_user), page: int = Query(default=1), limit: int = Query(default=20)):
     page, limit = paginate_params(page, limit)
     q = select(SellerProfile).where(SellerProfile.status == "approved")
     total = db.scalar(select(func.count()).select_from(q.subquery())) or 0
@@ -331,12 +331,21 @@ def list_stores(request: Request, db: Session = Depends(get_db), page: int = Que
     counts = {}
     if rows:
         counts = dict(db.execute(select(Product.seller_id, func.count(Product.id)).where(Product.seller_id.in_([r.id for r in rows]), Product.status == "published").group_by(Product.seller_id)).all())
-    items = [{"id": s.id, "store_name": s.store_name, "slug": s.slug, "description": s.description, "logo_url": abs_url(s.logo_url, request.base_url), "cover_url": abs_url(s.cover_url, request.base_url), "wilaya": s.wilaya, "product_count": counts.get(s.id, 0)} for s in rows]
+    from app.models import Follow as _Follow
+    fcounts = {}
+    if rows:
+        fcounts = dict(db.execute(select(_Follow.seller_profile_id, func.count(_Follow.id)).where(_Follow.seller_profile_id.in_([r.id for r in rows])).group_by(_Follow.seller_profile_id)).all())
+    _uid = user.id if user else None
+    followed = set()
+    if _uid:
+        followed = set(db.scalars(select(_Follow.seller_profile_id).where(_Follow.follower_id == _uid)).all())
+    items = [{"id": s.id, "store_name": s.store_name, "slug": s.slug, "description": s.description, "logo_url": abs_url(s.logo_url, request.base_url), "cover_url": abs_url(s.cover_url, request.base_url), "wilaya": s.wilaya, "product_count": counts.get(s.id, 0), "follower_count": fcounts.get(s.id, 0), "is_following": s.id in followed} for s in rows]
     return paged(items, total, page, limit)
 
 
 @router.get("/api/v1/stores/{slug}")
-def store_detail(slug: str, request: Request, db: Session = Depends(get_db), page: int = Query(default=1), limit: int = Query(default=20)):
+def store_detail(slug: str, request: Request, db: Session = Depends(get_db), user=Depends(get_optional_user), page: int = Query(default=1), limit: int = Query(default=20)):
+    from app.models import Follow as _Follow
     s = db.scalar(select(SellerProfile).where(SellerProfile.slug == slug, SellerProfile.status == "approved"))
     if not s:
         raise AppError(404, "store_not_found", "Store not found")
@@ -344,7 +353,7 @@ def store_detail(slug: str, request: Request, db: Session = Depends(get_db), pag
     q = product_query(db).where(Product.seller_id == s.id)
     total = db.scalar(select(func.count()).select_from(q.subquery())) or 0
     rows = db.scalars(q.order_by(Product.created_at.desc()).offset((page - 1) * limit).limit(limit)).unique().all()
-    return {"id": s.id, "store_name": s.store_name, "slug": s.slug, "description": s.description, "logo_url": abs_url(s.logo_url, request.base_url), "cover_url": abs_url(s.cover_url, request.base_url), "wilaya": s.wilaya, "product_count": total, "products": paged([product_out(p, db, base_url=request.base_url) for p in rows], total, page, limit)}
+    return {"id": s.id, "store_name": s.store_name, "slug": s.slug, "description": s.description, "logo_url": abs_url(s.logo_url, request.base_url), "cover_url": abs_url(s.cover_url, request.base_url), "wilaya": s.wilaya, "product_count": total, "follower_count": db.scalar(select(func.count(_Follow.id)).where(_Follow.seller_profile_id == s.id)) or 0, "is_following": bool(user and db.scalar(select(_Follow.id).where(_Follow.follower_id == user.id, _Follow.seller_profile_id == s.id))), "products": paged([product_out(p, db, base_url=request.base_url) for p in rows], total, page, limit)}
 
 
 @router.get("/api/v1/search/suggestions")

@@ -80,6 +80,7 @@ const ROUTE_ICONS: Array<[string, LucideIcon]> = [
   ["/admin/reviews", Star],
   ["/seller/payouts", Wallet],
   ["/seller/store", Store],
+  ["/become-seller", Store],
   ["/admin/users", Users],
   ["/admin/sellers", Store],
   ["/admin/categories", Layers],

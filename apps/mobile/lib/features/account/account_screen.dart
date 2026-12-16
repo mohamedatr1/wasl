@@ -139,6 +139,20 @@ class AccountScreen extends ConsumerWidget {
               children: <Widget>[
                 _tile(
                   context,
+                  icon: LucideIcons.userRound,
+                  title: l10n.t('my_profile'),
+                  subtitle: l10n.t('view_profile'),
+                  onTap: () {
+                    if (auth.isLoggedIn) {
+                      context.push('/profile');
+                    } else {
+                      showLoginRequired(context);
+                    }
+                  },
+                ),
+                const Divider(height: 1, indent: 18, endIndent: 18),
+                _tile(
+                  context,
                   icon: LucideIcons.mapPin,
                   title: l10n.t('my_addresses'),
                   subtitle: l10n.t('delivery_address'),
@@ -161,7 +175,7 @@ class AccountScreen extends ConsumerWidget {
                 const Divider(height: 1, indent: 18, endIndent: 18),
                 _tile(
                   context,
-                  icon: Icons.price_change_outlined,
+                  icon: LucideIcons.bellRing,
                   title: l10n.t('alerts'),
                   subtitle:
                       '${l10n.t('price_alerts')} · ${l10n.t('stock_alerts')}',
@@ -197,10 +211,64 @@ class AccountScreen extends ConsumerWidget {
                   subtitle: l10n.t('messages_empty_body'),
                   onTap: () => context.push('/messages'),
                 ),
+                const Divider(height: 1, indent: 18, endIndent: 18),
+                _tile(
+                  context,
+                  icon: LucideIcons.heartHandshake,
+                  title: l10n.t('following_title'),
+                  subtitle: l10n.t('following_empty'),
+                  onTap: () {
+                    if (auth.isLoggedIn) {
+                      context.push('/following');
+                    } else {
+                      showLoginRequired(context);
+                    }
+                  },
+                ),
+                const Divider(height: 1, indent: 18, endIndent: 18),
+                _tile(
+                  context,
+                  icon: LucideIcons.ticketPercent,
+                  title: l10n.t('offers_coupons'),
+                  subtitle: l10n.t('coupons_empty'),
+                  onTap: () {
+                    if (auth.isLoggedIn) {
+                      context.push('/coupons');
+                    } else {
+                      showLoginRequired(context);
+                    }
+                  },
+                ),
+                const Divider(height: 1, indent: 18, endIndent: 18),
+                _tile(
+                  context,
+                  icon: LucideIcons.lifeBuoy,
+                  title: l10n.t('help_support'),
+                  subtitle: 'support@wasl.dz',
+                  onTap: () => context.push('/help'),
+                ),
               ],
             ),
           ),
           const SizedBox(height: 16),
+          if (auth.isLoggedIn &&
+              (user?.role ?? 'customer') == 'customer') ...<Widget>[
+            const SizedBox(height: 16),
+            Card(
+              margin: EdgeInsets.zero,
+              child: Column(
+                children: <Widget>[
+                  _tile(
+                    context,
+                    icon: LucideIcons.store,
+                    title: l10n.t('start_selling'),
+                    subtitle: l10n.t('start_selling_body'),
+                    onTap: () => context.push('/start-selling'),
+                  ),
+                ],
+              ),
+            ),
+          ],
           _sectionLabel(l10n.t('settings')),
           Card(
             margin: EdgeInsets.zero,
@@ -619,7 +687,7 @@ class AlertsScreen extends ConsumerWidget {
                           ),
                           child: Icon(
                             isPrice
-                                ? Icons.price_change_outlined
+                                ? LucideIcons.bellRing
                                 : LucideIcons.package,
                             color: AppColors.primary,
                           ),

@@ -171,6 +171,19 @@ class AuthRepository {
     await _api.tokenStorage.clear();
   }
 
+  Future<void> changePassword(String current, String next) async {
+    await _api.post('/auth/change-password', data: <String, dynamic>{
+      'current_password': current,
+      'new_password': next,
+    });
+  }
+
+  Future<void> deleteAccount(String password) async {
+    await _api.post('/auth/delete-account', data: <String, dynamic>{
+      'password': password,
+    });
+  }
+
   Future<void> requestPasswordReset(String email) async {
     await _api.post('/auth/password-reset/request', data: <String, dynamic>{
       'email': email.trim(),
@@ -469,6 +482,27 @@ class UserRepository {
 
   Future<void> deleteAddress(String id) async {
     await _api.delete('/users/me/addresses/$id');
+  }
+
+  // Follows + coupons ---------------------------------------------------------
+  Future<Map<String, dynamic>> followSeller(String sellerId) async => _m(
+      await _api.post('/sellers/$sellerId/follow', data: <String, dynamic>{}));
+
+  Future<Map<String, dynamic>> unfollowSeller(String sellerId) async =>
+      _m(await _api.delete('/sellers/$sellerId/follow'));
+
+  Future<List<FollowedStore>> getFollows() async {
+    final dynamic body = await _api.get('/me/follows');
+    return extractList(body)
+        .map((dynamic e) => FollowedStore.fromJson(_m(e)))
+        .toList();
+  }
+
+  Future<List<AvailableCoupon>> getAvailableCoupons() async {
+    final dynamic body = await _api.get('/coupons/available');
+    return extractList(body)
+        .map((dynamic e) => AvailableCoupon.fromJson(_m(e)))
+        .toList();
   }
 
   // Notifications ---------------------------------------------------------

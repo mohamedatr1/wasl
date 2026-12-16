@@ -10,7 +10,7 @@ from app.deps import get_current_user, client_ip
 from app.errors import AppError
 from app.helpers import user_out, audit, as_utc, abs_url
 from app.models import User, RefreshSession, PasswordResetToken
-from app.schemas import RegisterIn, LoginIn, RefreshIn, LogoutIn, PasswordResetRequestIn, PasswordResetConfirmIn, MePatchIn
+from app.schemas import RegisterIn, LoginIn, RefreshIn, LogoutIn, PasswordResetRequestIn, PasswordResetConfirmIn, MePatchIn, ChangePasswordIn, DeleteAccountIn
 from app.security import hash_password, verify_password, create_access_token, new_refresh_token, hash_token, needs_rehash
 from app.emailer import send_password_reset_email
 from app.services import now_utc
@@ -226,5 +226,29 @@ def password_reset_confirm(body: PasswordResetConfirmIn, request: Request, db: S
     for sess in db.scalars(select(RefreshSession).where(RefreshSession.user_id == user.id, RefreshSession.revoked_at.is_(None))).all():
         sess.revoked_at = now_utc()
     audit(db, user.id, "auth.password_reset", "user", user.id, {}, client_ip(request))
+    db.commit()
+    return {"ok": True}
+
+
+@router.post("/change-password")
+def change_password(body: ChangePasswordIn, request: Request, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    if not verify_password(body.current_password, user.password_hash):
+        raise AppError(401, "invalid_credentials", "Current password is incorrect")
+    user.password_hash = hash_password(body.new_password)
+    for sess in db.scalars(select(RefreshSession).where(RefreshSession.user_id == user.id, RefreshSession.revoked_at.is_(None))).all():
+        sess.revoked_at = now_utc()
+    audit(db, user.id, "auth.password_changed", "user", user.id, {}, client_ip(request))
+    db.commit()
+    return {"ok": True}
+
+
+@router.post("/delete-account")
+def delete_account(body: DeleteAccountIn, request: Request, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    if not verify_password(body.password, user.password_hash):
+        raise AppError(401, "invalid_credentials", "Password is incorrect")
+    user.is_active = False
+    for sess in db.scalars(select(RefreshSession).where(RefreshSession.user_id == user.id, RefreshSession.revoked_at.is_(None))).all():
+        sess.revoked_at = now_utc()
+    audit(db, user.id, "auth.account_deleted", "user", user.id, {}, client_ip(request))
     db.commit()
     return {"ok": True}

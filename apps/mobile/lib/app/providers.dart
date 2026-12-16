@@ -33,6 +33,14 @@ final catalogRepositoryProvider = Provider<CatalogRepository>(
 final Provider<AuthRepository> authRepositoryProvider =
     Provider<AuthRepository>(
         (Ref ref) => AuthRepository(ref.watch(apiClientProvider)));
+final followingProvider = FutureProvider<List<FollowedStore>>(
+  (Ref ref) => ref.watch(userRepositoryProvider).getFollows(),
+);
+
+final couponsProvider = FutureProvider<List<AvailableCoupon>>(
+  (Ref ref) => ref.watch(userRepositoryProvider).getAvailableCoupons(),
+);
+
 final messagesRepositoryProvider = Provider<MessagesRepository>(
     (Ref ref) => MessagesRepository(ref.watch(apiClientProvider)));
 

@@ -70,11 +70,7 @@ class AppNetworkImage extends StatelessWidget {
         height: height,
         color: AppColors.imageBackground,
         child: const Center(
-          child: SizedBox(
-            width: 20,
-            height: 20,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          ),
+          child: Icon(LucideIcons.image, size: 22, color: AppColors.muted),
         ),
       ),
       errorWidget: (BuildContext context, String _, Object __) => _fallback(),

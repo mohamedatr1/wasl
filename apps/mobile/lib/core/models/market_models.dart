@@ -696,6 +696,7 @@ class Store {
     this.followersCount = 0,
     this.city = '',
     this.verified = false,
+    this.isFollowing = false,
   });
 
   final String id;
@@ -710,6 +711,7 @@ class Store {
   final int followersCount;
   final String city;
   final bool verified;
+  final bool isFollowing;
 
   factory Store.fromJson(Map<String, dynamic> json) => Store(
         id: _id(json['id']),
@@ -724,10 +726,11 @@ class Store {
         ratingCount: _firstInt(json, <String>['rating_count', 'reviews_count']),
         productsCount:
             _firstInt(json, <String>['product_count', 'products_count']),
-        followersCount:
-            _firstInt(json, <String>['followers_count', 'followers']),
+        followersCount: _firstInt(
+            json, <String>['followers_count', 'follower_count', 'followers']),
         city: _firstStr(json, <String>['city', 'wilaya', 'location']),
         verified: _bool(json['verified'] ?? json['is_verified']),
+        isFollowing: _bool(json['is_following']),
       );
 }
 
@@ -1275,6 +1278,7 @@ class AppUser {
     this.phone = '',
     this.avatarUrl = '',
     this.language = '',
+    this.role = 'customer',
     this.createdAt,
   });
 
@@ -1284,6 +1288,7 @@ class AppUser {
   final String phone;
   final String avatarUrl;
   final String language;
+  final String role;
   final DateTime? createdAt;
 
   factory AppUser.fromJson(Map<String, dynamic> json) => AppUser(
@@ -1293,6 +1298,7 @@ class AppUser {
         phone: _str(json['phone']),
         avatarUrl: _firstStr(json, <String>['avatar_url', 'avatar']),
         language: _str(json['language'] ?? json['locale']),
+        role: _str(json['role']).isNotEmpty ? _str(json['role']) : 'customer',
         createdAt: _date(json['created_at']),
       );
 }
@@ -1485,7 +1491,8 @@ class Order {
           eventList.map((dynamic e) => OrderEvent.fromJson(_map(e))).toList(),
       sellerId: _id(json['seller_id'] ??
           (json['seller'] is Map ? _map(json['seller'])['id'] : null)),
-      sellerSlug: json['seller'] is Map ? _str(_map(json['seller'])['slug']) : '',
+      sellerSlug:
+          json['seller'] is Map ? _str(_map(json['seller'])['slug']) : '',
       sellerName: json['seller'] is Map
           ? _firstStr(_map(json['seller']), <String>['store_name', 'name'])
           : '',
@@ -1679,6 +1686,70 @@ class ConversationDetail {
                     : const ChatMessage())
                 .toList()
             : <ChatMessage>[],
+      );
+}
+
+class FollowedStore {
+  const FollowedStore({
+    this.id = '',
+    this.storeName = '',
+    this.slug = '',
+    this.logoUrl = '',
+    this.wilaya = '',
+    this.productCount = 0,
+  });
+
+  final String id;
+  final String storeName;
+  final String slug;
+  final String logoUrl;
+  final String wilaya;
+  final int productCount;
+
+  factory FollowedStore.fromJson(Map<String, dynamic> json) => FollowedStore(
+        id: _id(json['id']),
+        storeName: _firstStr(json, <String>['store_name', 'name']),
+        slug: _str(json['slug']),
+        logoUrl: _firstStr(json, <String>['logo_url', 'avatar_url']),
+        wilaya: _str(json['wilaya']),
+        productCount:
+            _firstInt(json, <String>['product_count', 'products_count']),
+      );
+}
+
+class AvailableCoupon {
+  const AvailableCoupon({
+    this.code = '',
+    this.kind = '',
+    this.discountType = '',
+    this.percent,
+    this.valueMinor = 0,
+    this.minOrderMinor = 0,
+    this.firstOrderOnly = false,
+    this.expiresAt,
+  });
+
+  final String code;
+  final String kind;
+  final String discountType;
+  final double? percent;
+  final int valueMinor;
+  final int minOrderMinor;
+  final bool firstOrderOnly;
+  final DateTime? expiresAt;
+
+  factory AvailableCoupon.fromJson(Map<String, dynamic> json) =>
+      AvailableCoupon(
+        code: _str(json['code']),
+        kind: _str(json['kind']),
+        discountType: _str(json['discount_type']),
+        percent:
+            json['percent'] is num ? (json['percent'] as num).toDouble() : null,
+        valueMinor:
+            _firstInt(json, <String>['value_minor', 'discount_amount_minor']),
+        minOrderMinor: _firstInt(json, <String>['min_order_minor']),
+        firstOrderOnly: _bool(json['first_order_only']),
+        expiresAt: _date(json['expires_at']),
       );
 }
 

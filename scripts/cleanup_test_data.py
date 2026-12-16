@@ -13,7 +13,7 @@ sys.path.insert(0, r'F:\market-app\services\api')
 from sqlalchemy import select, or_
 from app.database import SessionLocal
 from app.models import (
-    Address, AuditLog, Cart, CartItem, Conversation, Message, Notification,
+    Address, AuditLog, Cart, CartItem, Conversation, Follow, Message, Notification,
     Order, OrderItem, Payment, Product, ProductMedia, ProductVariant, Refund,
     RefreshSession, Review, Shipment, ShipmentEvent, User, WishlistItem,
     PasswordResetToken,
@@ -51,6 +51,8 @@ try:
     users = db.scalars(select(User).where(or_(User.email.like('e2e-%@wasl.dz'), User.email.like('seccheck-%@wasl.dz'), User.email.like('diagfs-%@wasl.dz'), User.email.like('diag-%@wasl.dz')))).all()
     print('test users:', [u.email for u in users])
     for u in users:
+        for fl in db.scalars(select(Follow).where(Follow.follower_id == u.id)).all():
+            db.delete(fl)
         for conv in db.scalars(select(Conversation).where(Conversation.buyer_id == u.id)).all():
             for m in db.scalars(select(Message).where(Message.conversation_id == conv.id)).all():
                 db.delete(m)

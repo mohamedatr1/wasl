@@ -64,9 +64,14 @@ def test_seller_store_upsert_creates_profile_and_customer_forbidden(client):
     r = client.get("/api/v1/seller/store", headers=H(u["token"]))
     assert r.status_code == 200 and r.json()["store_name"] == "Brand New Store"
 
+    # Self-service onboarding: a customer creating their first store is
+    # upgraded to seller with a PENDING profile (admin approval required
+    # before anything can be published).
     customer = register_user(client, "cust")
-    assert client.get("/api/v1/seller/store", headers=H(customer["token"])).status_code == 403
-    assert client.put("/api/v1/seller/store", headers=H(customer["token"]), json={"store_name": "X"}).status_code == 403
+    r = client.put("/api/v1/seller/store", headers=H(customer["token"]), json={"store_name": "Customer Store"})
+    assert r.status_code == 200 and r.json()["created"] is True and r.json()["status"] == "pending"
+    r = client.get("/api/v1/auth/me", headers=H(customer["token"]))
+    assert r.json()["role"] == "seller"
 
 
 def test_seller_promotions_crud_isolation_and_checkout_use(client):
