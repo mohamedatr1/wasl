@@ -100,7 +100,8 @@ def product_out(p: Product, db: Session = None, base_url=None):
 
 
 def user_out(u):
-    return {"id": u.id, "email": u.email, "phone": u.phone, "full_name": u.full_name, "role": u.role, "is_active": bool(u.is_active), "locale": u.locale, "created_at": u.created_at.isoformat() if u.created_at else None}
+    return {"id": u.id, "email": u.email, "phone": u.phone, "full_name": u.full_name, "role": u.role, "is_active": bool(u.is_active), "locale": u.locale,
+        "avatar_url": getattr(u, "avatar_url", None), "created_at": u.created_at.isoformat() if u.created_at else None}
 
 
 def address_out(a):

@@ -58,10 +58,7 @@ export default function AdminOrdersPage() {
   const { data, loading, error, reload } = useAsync(
     async () =>
       toPage<AnyRecord>(
-        await firstSuccess([
-          () => api.get<unknown>(`/admin/orders${qs({ page, limit, status: status || undefined })}`),
-          () => api.get<unknown>(`/orders${qs({ page, limit, status: status || undefined })}`),
-        ]),
+        await api.get<unknown>(`/admin/orders${qs({ page, limit, status: status || undefined })}`),
         page,
         limit,
       ),

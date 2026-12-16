@@ -126,7 +126,7 @@ def metrics(request: Request):
 
 
 # routers last
-from app.routers import auth, catalog, seller, cart_checkout, orders, misc, admin, payments  # noqa: E402
+from app.routers import auth, catalog, seller, cart_checkout, orders, misc, admin, payments, messages  # noqa: E402
 
 app.include_router(auth.router)
 app.include_router(catalog.router)
@@ -136,6 +136,7 @@ app.include_router(orders.router)
 app.include_router(misc.router)
 app.include_router(admin.router)
 app.include_router(payments.router)
+app.include_router(messages.router)
 
 # Seed demo images: stored media URLs are relative (/assets/demo-images/...)
 # and are served from the repo assets dir (DEMO_ASSETS_DIR override).

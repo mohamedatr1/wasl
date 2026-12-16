@@ -33,6 +33,18 @@ final catalogRepositoryProvider = Provider<CatalogRepository>(
 final Provider<AuthRepository> authRepositoryProvider =
     Provider<AuthRepository>(
         (Ref ref) => AuthRepository(ref.watch(apiClientProvider)));
+final messagesRepositoryProvider = Provider<MessagesRepository>(
+    (Ref ref) => MessagesRepository(ref.watch(apiClientProvider)));
+
+final conversationsProvider = FutureProvider<List<Conversation>>(
+  (Ref ref) => ref.watch(messagesRepositoryProvider).listConversations(),
+);
+
+final conversationProvider = FutureProvider.family<ConversationDetail, String>(
+  (Ref ref, String id) =>
+      ref.watch(messagesRepositoryProvider).getConversation(id),
+);
+
 final cartRepositoryProvider = Provider<CartRepository>(
     (Ref ref) => CartRepository(ref.watch(apiClientProvider)));
 final checkoutRepositoryProvider = Provider<CheckoutRepository>(

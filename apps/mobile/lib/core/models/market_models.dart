@@ -1401,6 +1401,9 @@ class Order {
     this.trackingNumber = '',
     this.addressSummary = '',
     this.events = const <OrderEvent>[],
+    this.sellerId = '',
+    this.sellerSlug = '',
+    this.sellerName = '',
   });
 
   final String id;
@@ -1418,6 +1421,9 @@ class Order {
   final String trackingNumber;
   final String addressSummary;
   final List<OrderEvent> events;
+  final String sellerId;
+  final String sellerSlug;
+  final String sellerName;
 
   // Mirrors backend VALID_TRANSITIONS: cancel from pending_payment /
   // confirmed / processing; returns from shipped / delivered.
@@ -1477,6 +1483,12 @@ class Order {
       addressSummary: addressSummary,
       events:
           eventList.map((dynamic e) => OrderEvent.fromJson(_map(e))).toList(),
+      sellerId: _id(json['seller_id'] ??
+          (json['seller'] is Map ? _map(json['seller'])['id'] : null)),
+      sellerSlug: json['seller'] is Map ? _str(_map(json['seller'])['slug']) : '',
+      sellerName: json['seller'] is Map
+          ? _firstStr(_map(json['seller']), <String>['store_name', 'name'])
+          : '',
     );
   }
 }
@@ -1528,6 +1540,7 @@ class AppNotification {
     this.createdAt,
     this.productId = '',
     this.orderId = '',
+    this.conversationId = '',
   });
 
   final String id;
@@ -1538,6 +1551,7 @@ class AppNotification {
   final DateTime? createdAt;
   final String productId;
   final String orderId;
+  final String conversationId;
 
   factory AppNotification.fromJson(Map<String, dynamic> json) {
     final Map<String, dynamic> data = json['payload'] is Map
@@ -1560,8 +1574,112 @@ class AppNotification {
       orderId: _firstStr(data, <String>['order_id']) != ''
           ? _firstStr(data, <String>['order_id'])
           : _id(json['order_id']),
+      conversationId: _firstStr(data, <String>['conversation_id']),
     );
   }
+}
+
+class Conversation {
+  const Conversation({
+    this.id = '',
+    this.buyerId = '',
+    this.sellerId = '',
+    this.storeName = '',
+    this.storeSlug = '',
+    this.sellerLogoUrl = '',
+    this.buyerName = '',
+    this.orderId = '',
+    this.orderNumber = '',
+    this.isSellerSide = false,
+    this.unreadCount = 0,
+    this.lastMessageBody = '',
+    this.updatedAt,
+  });
+
+  final String id;
+  final String buyerId;
+  final String sellerId;
+  final String storeName;
+  final String storeSlug;
+  final String sellerLogoUrl;
+  final String buyerName;
+  final String orderId;
+  final String orderNumber;
+  final bool isSellerSide;
+  final int unreadCount;
+  final String lastMessageBody;
+  final DateTime? updatedAt;
+
+  String get counterpartName => isSellerSide ? buyerName : storeName;
+
+  factory Conversation.fromJson(Map<String, dynamic> json) {
+    final Map<String, dynamic> last = json['last_message'] is Map
+        ? _map(json['last_message'])
+        : <String, dynamic>{};
+    return Conversation(
+      id: _id(json['id']),
+      buyerId: _id(json['buyer_id']),
+      sellerId: _id(json['seller_id']),
+      storeName: _firstStr(json, <String>['store_name']),
+      storeSlug: _firstStr(json, <String>['store_slug']),
+      sellerLogoUrl: _firstStr(json, <String>['seller_logo_url']),
+      buyerName: _firstStr(json, <String>['buyer_name']),
+      orderId: _id(json['order_id']),
+      orderNumber: _str(json['order_number']),
+      isSellerSide: _bool(json['is_seller_side']),
+      unreadCount: _firstInt(json, <String>['unread_count']),
+      lastMessageBody: _str(last['body']),
+      updatedAt: _date(json['updated_at']),
+    );
+  }
+}
+
+class ChatMessage {
+  const ChatMessage({
+    this.id = '',
+    this.conversationId = '',
+    this.senderId = '',
+    this.body = '',
+    this.createdAt,
+    this.readAt,
+  });
+
+  final String id;
+  final String conversationId;
+  final String senderId;
+  final String body;
+  final DateTime? createdAt;
+  final DateTime? readAt;
+
+  factory ChatMessage.fromJson(Map<String, dynamic> json) => ChatMessage(
+        id: _id(json['id']),
+        conversationId: _id(json['conversation_id']),
+        senderId: _id(json['sender_id']),
+        body: _str(json['body']),
+        createdAt: _date(json['created_at']),
+        readAt: _date(json['read_at']),
+      );
+}
+
+class ConversationDetail {
+  const ConversationDetail(
+      {required this.conversation, required this.messages});
+
+  final Conversation conversation;
+  final List<ChatMessage> messages;
+
+  factory ConversationDetail.fromJson(Map<String, dynamic> json) =>
+      ConversationDetail(
+        conversation: Conversation.fromJson(
+            json['conversation'] is Map ? _map(json['conversation']) : json),
+        messages: json['messages'] is List
+            ? (json['messages'] as List<dynamic>)
+                .map((dynamic e) => e is Map
+                    ? ChatMessage.fromJson(_map(e))
+                    : const ChatMessage())
+                .toList()
+            : <ChatMessage>[],
+      );
 }
 
 class ProductAlert {

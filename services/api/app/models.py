@@ -21,6 +21,7 @@ class User(Base):
     role = Column(String(24), nullable=False, default="customer")
     is_active = Column(Boolean, nullable=False, default=True)
     locale = Column(String(8), nullable=False, default="en")
+    avatar_url = Column(String(1024), nullable=True)
     created_at = Column(DateTime(timezone=True), nullable=False, default=now)
     updated_at = Column(DateTime(timezone=True), nullable=False, default=now, onupdate=now)
     seller_profile = relationship("SellerProfile", back_populates="user", uselist=False, cascade="all, delete-orphan")
@@ -576,4 +577,23 @@ class IdempotencyKey(Base):
     request_hash = Column(String(128), nullable=False)
     response = Column(JSON, nullable=False)
     status_code = Column(Integer, nullable=False)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=now)
+
+class Conversation(Base):
+    __tablename__ = "conversations"
+    id = Column(Integer, primary_key=True)
+    buyer_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    seller_id = Column(Integer, ForeignKey("seller_profiles.id", ondelete="CASCADE"), nullable=False, index=True)
+    order_id = Column(Integer, ForeignKey("orders.id", ondelete="SET NULL"), nullable=True, index=True)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=now)
+    updated_at = Column(DateTime(timezone=True), nullable=False, default=now, onupdate=now)
+
+
+class Message(Base):
+    __tablename__ = "messages"
+    id = Column(Integer, primary_key=True)
+    conversation_id = Column(Integer, ForeignKey("conversations.id", ondelete="CASCADE"), nullable=False, index=True)
+    sender_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    body = Column(Text, nullable=False)
+    read_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), nullable=False, default=now)

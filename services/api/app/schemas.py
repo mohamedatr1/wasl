@@ -119,6 +119,13 @@ class ProductIn(BaseModel):
     _status_v = field_validator("status")(_status_validator)
     _condition_v = field_validator("condition")(_condition_validator)
 
+    @field_validator("media", mode="before")
+    @classmethod
+    def _media_from_strings(cls, v):
+        if isinstance(v, list):
+            return [{"url": x} if isinstance(x, str) else x for x in v]
+        return v
+
 
 class ProductPatch(BaseModel):
     title: Optional[Dict[str, Any]] = None
@@ -134,6 +141,13 @@ class ProductPatch(BaseModel):
 
     _status_v = field_validator("status")(_status_validator)
     _condition_v = field_validator("condition")(_condition_validator)
+
+    @field_validator("media", mode="before")
+    @classmethod
+    def _media_from_strings(cls, v):
+        if isinstance(v, list):
+            return [{"url": x} if isinstance(x, str) else x for x in v]
+        return v
 
 
 class CartAddIn(BaseModel):
@@ -310,7 +324,15 @@ class PromotionIn(BaseModel):
 
 
 class SellerStatusIn(BaseModel):
-    status: str = Field(max_length=24)
+    status: Optional[str] = Field(default=None, max_length=24)
+    store_name: Optional[str] = Field(default=None, max_length=160)
+    names: Optional[Dict[str, Any]] = None
+    description: Optional[Any] = None
+    logo_url: Optional[str] = Field(default=None, max_length=1024)
+    cover_url: Optional[str] = Field(default=None, max_length=1024)
+    wilaya: Optional[str] = Field(default=None, max_length=64)
+    contact_email: Optional[str] = Field(default=None, max_length=254)
+    phone: Optional[str] = Field(default=None, max_length=32)
 
 
 class ProductModerateIn(BaseModel):
@@ -318,6 +340,24 @@ class ProductModerateIn(BaseModel):
     is_featured: Optional[bool] = None
 
     _status_v = field_validator("status")(_status_validator)
+
+
+class MePatchIn(BaseModel):
+    full_name: Optional[str] = Field(default=None, max_length=160)
+    phone: Optional[str] = Field(default=None, max_length=32)
+    locale: Optional[str] = Field(default=None, max_length=8)
+    avatar_url: Optional[str] = Field(default=None, max_length=1024)
+
+
+class SellerAdminPatchIn(BaseModel):
+    store_name: Optional[str] = Field(default=None, max_length=160)
+    names: Optional[Dict[str, Any]] = None
+    description: Optional[Any] = None
+    logo_url: Optional[str] = Field(default=None, max_length=1024)
+    cover_url: Optional[str] = Field(default=None, max_length=1024)
+    wilaya: Optional[str] = Field(default=None, max_length=64)
+    contact_email: Optional[str] = Field(default=None, max_length=254)
+    phone: Optional[str] = Field(default=None, max_length=32)
 
 
 class UserPatchIn(BaseModel):

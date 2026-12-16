@@ -8,9 +8,9 @@ from app.config import get_settings
 from app.database import get_db
 from app.deps import get_current_user, client_ip
 from app.errors import AppError
-from app.helpers import user_out, audit, as_utc
+from app.helpers import user_out, audit, as_utc, abs_url
 from app.models import User, RefreshSession, PasswordResetToken
-from app.schemas import RegisterIn, LoginIn, RefreshIn, LogoutIn, PasswordResetRequestIn, PasswordResetConfirmIn
+from app.schemas import RegisterIn, LoginIn, RefreshIn, LogoutIn, PasswordResetRequestIn, PasswordResetConfirmIn, MePatchIn
 from app.security import hash_password, verify_password, create_access_token, new_refresh_token, hash_token, needs_rehash
 from app.emailer import send_password_reset_email
 from app.services import now_utc
@@ -150,8 +150,31 @@ def logout(body: LogoutIn, request: Request, response: Response, db: Session = D
 
 
 @router.get("/me")
-def me(user: User = Depends(get_current_user)):
-    return user_out(user)
+def me(request: Request, user: User = Depends(get_current_user)):
+    out = user_out(user)
+    if getattr(user, "avatar_url", None):
+        out["avatar_url"] = abs_url(user.avatar_url, str(request.base_url))
+    return out
+
+
+@router.patch("/me")
+def patch_me(body: MePatchIn, request: Request, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    data = body.model_dump(exclude_unset=True)
+    if "locale" in data and data["locale"] not in ("en", "fr", "ar"):
+        raise AppError(422, "validation_error", "locale must be one of en, fr, ar")
+    if data.get("phone"):
+        clash = db.scalar(select(User).where(User.phone == data["phone"], User.id != user.id))
+        if clash:
+            raise AppError(409, "phone_taken", "Phone number already registered")
+    for k, v in data.items():
+        setattr(user, k, v if v else None)
+    audit(db, user.id, "auth.profile_updated", "user", user.id, {"fields": sorted(data.keys())}, client_ip(request))
+    db.commit()
+    db.refresh(user)
+    out = user_out(user)
+    if getattr(user, "avatar_url", None):
+        out["avatar_url"] = abs_url(user.avatar_url, str(request.base_url))
+    return out
 
 
 @router.post("/password-reset/request")

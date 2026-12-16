@@ -7,11 +7,13 @@ import '../../app/providers.dart';
 import '../../features/account/account_screen.dart';
 import '../../features/authentication/auth_screen.dart';
 import '../../features/account/legal_screen.dart';
+import '../../features/account/edit_profile_screen.dart';
 import '../../features/cart/cart_screen.dart';
 import '../../features/catalog/catalog_screen.dart';
 import '../../features/checkout/checkout_screen.dart';
 import '../../features/comparison/compare_screen.dart';
 import '../../features/home/home_screen.dart';
+import '../../features/messages/messages_screen.dart';
 import '../../features/notifications/notifications_screen.dart';
 import '../../features/onboarding/onboarding_screen.dart';
 import '../../features/orders/orders_screen.dart';
@@ -263,6 +265,28 @@ GoRouter createAppRouter() {
         name: 'legal',
         pageBuilder: (BuildContext context, GoRouterState state) =>
             _fadeSlidePage(context, state, const LegalScreen()),
+      ),
+      GoRoute(
+        path: '/edit-profile',
+        name: 'editProfile',
+        pageBuilder: (BuildContext context, GoRouterState state) =>
+            _fadeSlidePage(context, state, const EditProfileScreen()),
+      ),
+      GoRoute(
+        path: '/messages',
+        name: 'messages',
+        pageBuilder: (BuildContext context, GoRouterState state) =>
+            _fadeSlidePage(context, state, const MessagesScreen()),
+      ),
+      GoRoute(
+        path: '/messages/:id',
+        name: 'conversation',
+        pageBuilder: (BuildContext context, GoRouterState state) =>
+            _fadeSlidePage(
+                context,
+                state,
+                ConversationScreen(
+                    conversationId: state.pathParameters['id'] ?? '')),
       ),
       GoRoute(
         path: '/notifications',

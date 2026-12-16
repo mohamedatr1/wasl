@@ -51,10 +51,7 @@ export default function SellerOrdersPage() {
   const { data, loading, error, reload } = useAsync(
     async () =>
       toPage<AnyRecord>(
-        await firstSuccess([
-          () => api.get<unknown>(`/seller/orders${qs({ page, limit, status: status || undefined })}`),
-          () => api.get<unknown>(`/orders${qs({ page, limit, status: status || undefined })}`),
-        ]),
+        await api.get<unknown>(`/seller/orders${qs({ page, limit, status: status || undefined })}`),
         page,
         limit,
       ),

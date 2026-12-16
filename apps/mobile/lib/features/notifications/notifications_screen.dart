@@ -117,7 +117,9 @@ class NotificationsScreen extends ConsumerWidget {
                         }
                       }
                       if (!context.mounted) return;
-                      if (n.productId.isNotEmpty) {
+                      if (n.conversationId.isNotEmpty) {
+                        context.push('/messages/${n.conversationId}');
+                      } else if (n.productId.isNotEmpty) {
                         context.push('/product/${n.productId}');
                       } else if (n.orderId.isNotEmpty) {
                         context.push('/order/${n.orderId}');

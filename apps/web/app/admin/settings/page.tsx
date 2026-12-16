@@ -20,6 +20,14 @@ import {
 
 const SETTINGS_PATH = "/admin/settings";
 const FEE_KEY = "default_delivery_fee_minor";
+const RANK_KEYS = ["content", "collaborative", "popularity", "velocity", "affinity"] as const;
+const RANK_LABELS: Record<string, string> = {
+  content: "Content similarity",
+  collaborative: "Collaborative filtering",
+  popularity: "Popularity",
+  velocity: "Trending velocity",
+  affinity: "Category affinity",
+};
 
 const GROUPS: { title: string; hint: string; keys: string[] }[] = [
   {
@@ -64,6 +72,9 @@ export default function AdminSettingsPage() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<ApiError | null>(null);
   const [saved, setSaved] = useState(false);
+  const [weights, setWeights] = useState<Record<string, string>>({});
+  const [rankSaving, setRankSaving] = useState(false);
+  const [rankSaved, setRankSaved] = useState(false);
 
   useEffect(() => {
     if (!data) return;
@@ -76,7 +87,35 @@ export default function AdminSettingsPage() {
       }
     });
     setValues(out);
+    const rw = (data as AnyRecord).ranking_weights;
+    if (rw && typeof rw === "object") {
+      const w: Record<string, string> = {};
+      RANK_KEYS.forEach((k) => { w[k] = String((rw as AnyRecord)[k] ?? ""); });
+      setWeights(w);
+    }
   }, [data]);
+
+  async function saveWeights() {
+    setRankSaving(true);
+    setRankSaved(false);
+    const parsed: Record<string, number> = {};
+    RANK_KEYS.forEach((k) => {
+      const n = Number(weights[k]);
+      parsed[k] = Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 0;
+    });
+    try {
+      await firstSuccess([
+        () => api.put(SETTINGS_PATH, { ranking_weights: parsed }),
+        () => api.patch(SETTINGS_PATH, { ranking_weights: parsed }),
+      ]);
+      setRankSaved(true);
+      reload();
+    } catch (err) {
+      setSaveError(err instanceof ApiError ? err : new ApiError("Save failed"));
+    } finally {
+      setRankSaving(false);
+    }
+  }
 
   const entries = useMemo(() => Object.entries(values), [values]);
 
@@ -131,7 +170,7 @@ export default function AdminSettingsPage() {
     items: g.keys.filter((k) => k in values).map((k) => [k, values[k]] as [string, string]),
   })).filter((g) => g.items.length > 0);
   const groupedKeys = new Set(GROUPS.flatMap((g) => g.keys));
-  const otherItems = entries.filter(([k]) => !groupedKeys.has(k));
+  const otherItems = entries.filter(([k]) => !groupedKeys.has(k) && k !== "ranking_weights");
 
   function renderField(key: string, raw: string) {
     const original = data?.[key];
@@ -228,6 +267,38 @@ export default function AdminSettingsPage() {
               <div className="grid gap-4 md:grid-cols-2">{g.items.map(([k, raw]) => renderField(k, raw))}</div>
             </Card>
           ))}
+
+          {data && "ranking_weights" in data ? (
+            <Card className="p-5">
+              <h2 className="text-sm font-bold tracking-wide text-ink uppercase">Recommendation ranking</h2>
+              <p className="mt-0.5 mb-4 text-sm text-ink-soft">
+                Blend weights for personalized recommendations. The engine normalizes them; changes take effect within minutes.
+              </p>
+              <div className="grid gap-4 md:grid-cols-5">
+                {RANK_KEYS.map((k) => (
+                  <div key={k}>
+                    <label htmlFor={`rank-${k}`} className={labelCls}>{RANK_LABELS[k]}</label>
+                    <input
+                      id={`rank-${k}`}
+                      type="number"
+                      step="0.05"
+                      min="0"
+                      max="1"
+                      value={weights[k] ?? ""}
+                      onChange={(e) => setWeights((w) => ({ ...w, [k]: e.target.value }))}
+                      className={inputCls}
+                    />
+                  </div>
+                ))}
+              </div>
+              <div className="mt-4 flex items-center gap-3">
+                <button type="button" className={btnPrimary} disabled={rankSaving} onClick={() => void saveWeights()}>
+                  {rankSaving ? "Saving…" : "Save ranking"}
+                </button>
+                {rankSaved ? <span role="status" className="text-sm font-medium text-forest">Ranking updated.</span> : null}
+              </div>
+            </Card>
+          ) : null}
 
           {otherItems.length > 0 ? (
             <Card className="p-5">

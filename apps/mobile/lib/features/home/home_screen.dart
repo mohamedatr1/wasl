@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
-import '../../core/config/app_config.dart';
 import '../../core/design_system/components.dart';
 import '../../core/design_system/tokens.dart';
 import '../../core/errors/api_error.dart';
@@ -27,63 +26,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void dispose() {
     _promoController.dispose();
     super.dispose();
-  }
-
-  Future<void> _openLocationPicker() async {
-    final AppLocalizations l10n = context.l10n;
-    final String current = ref.read(wilayaProvider);
-    final String? picked = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      builder: (BuildContext sheetContext) => SizedBox(
-        height: MediaQuery.of(sheetContext).size.height * 0.75,
-        child: Column(
-          children: <Widget>[
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                children: <Widget>[
-                  Expanded(
-                    child: Text(
-                      l10n.t('select_wilaya'),
-                      style: Theme.of(sheetContext).textTheme.titleLarge,
-                    ),
-                  ),
-                  IconButton(
-                    icon: const Icon(LucideIcons.x),
-                    onPressed: () => Navigator.of(sheetContext).pop(),
-                  ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: ListView.builder(
-                itemCount: kWilayas.length,
-                itemBuilder: (BuildContext context, int index) {
-                  final String wilaya = kWilayas[index];
-                  final bool selected = wilaya == current;
-                  return ListTile(
-                    leading: Icon(
-                      selected ? LucideIcons.mapPin : LucideIcons.mapPin,
-                      color: selected ? VColors.ink : VColors.mineral,
-                    ),
-                    title: Text(wilaya),
-                    trailing: selected
-                        ? const Icon(LucideIcons.check, color: VColors.ink)
-                        : null,
-                    onTap: () => Navigator.of(sheetContext).pop(wilaya),
-                  );
-                },
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (picked != null && mounted) {
-      await ref.read(wilayaProvider.notifier).setWilaya(picked);
-      if (mounted) showAppSnack(context, l10n.t('location_saved'));
-    }
   }
 
   void _openPromotion(Promotion promo) {
@@ -121,7 +63,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Widget build(BuildContext context) {
     final AppLocalizations l10n = context.l10n;
     final AsyncValue<HomeData> homeAsync = ref.watch(homeProvider);
-    final String wilaya = ref.watch(wilayaProvider);
     final int cartCount = ref.watch(cartProvider).itemCount;
     final List<Product> recent = ref.watch(recentProvider);
     final bool loggedIn = ref.watch(authProvider).isLoggedIn;
@@ -148,47 +89,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         iconOnly: MediaQuery.sizeOf(context).width < 360,
                       ),
                       const SizedBox(width: 10),
-                      Expanded(
-                        child: Align(
-                          alignment: AlignmentDirectional.centerEnd,
-                          child: InkWell(
-                            onTap: _openLocationPicker,
-                            borderRadius: BorderRadius.circular(10),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 8),
-                              decoration: BoxDecoration(
-                                color: VColors.surfaceAlt,
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: VColors.border),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: <Widget>[
-                                  const Icon(LucideIcons.mapPin,
-                                      size: 15, color: VColors.primary),
-                                  const SizedBox(width: 5),
-                                  Flexible(
-                                    child: Text(
-                                      wilaya,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        fontSize: 12.5,
-                                        fontWeight: FontWeight.w700,
-                                        height: 1.3,
-                                        color: VColors.ink,
-                                      ),
-                                    ),
-                                  ),
-                                  const Icon(LucideIcons.chevronDown,
-                                      size: 15, color: VColors.muted),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
+                      const Spacer(),
                       const SizedBox(width: 8),
                       VIconButton(
                         icon: LucideIcons.bell,

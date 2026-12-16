@@ -246,7 +246,39 @@ def track_product_view(id_or_slug: str, request: Request, response: Response, db
 
 
 @router.get("/api/v1/recommendations")
-def recommendations_ep(request: Request, db: Session = Depends(get_db), user=Depends(get_optional_user), limit: int = Query(default=12)):
+def recommendations_ep(request: Request, db: Session = Depends(get_db), user=Depends(get_optional_user), limit: int = Query(default=12), session: bool = Query(default=False)):
+    if session:
+        from app.models import Order, OrderItem, ProductView
+        from app.ranking import related_products
+        guest_token = request.headers.get("x-guest-token")
+        vq = select(ProductView).order_by(ProductView.created_at.desc())
+        if user:
+            vq = vq.where(ProductView.user_id == user.id)
+        elif guest_token:
+            vq = vq.where(ProductView.guest_token == guest_token)
+        else:
+            vq = None
+        last = db.scalar(vq) if vq is not None else None
+        if last:
+            base_prod = db.get(Product, last.product_id)
+            if base_prod:
+                rel = related_products(db, base_prod, limit=limit * 2)
+                purchased = set()
+                if user:
+                    purchased = set(db.scalars(select(OrderItem.product_id).join(Order).where(Order.user_id == user.id)).all())
+                items = []
+                for rel_p in rel:
+                    if rel_p.id in purchased:
+                        continue
+                    out = product_out(rel_p, db, base_url=request.base_url)
+                    out["reason"] = {"code": "session_similar", "ref_product_id": last.product_id}
+                    out["score"] = round(max(0.0, 1 - len(items) / max(1, limit)), 4)
+                    items.append(out)
+                    if len(items) >= limit:
+                        break
+                if items:
+                    return {"items": items}
+
     from app.ranking import recommendations as _recommendations
     guest_token = request.headers.get("x-guest-token")
     items = _recommendations(db, user=user, guest_token=guest_token, limit=max(1, min(50, limit)), base_url=str(request.base_url))

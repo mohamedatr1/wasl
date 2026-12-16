@@ -11,6 +11,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/common_widgets.dart';
 import '../catalog/filter_sheet.dart';
+import '../messages/messages_screen.dart';
 
 class StoreScreen extends ConsumerStatefulWidget {
   const StoreScreen({super.key, required this.slug});
@@ -98,6 +99,12 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
       appBar: AppBar(
         title: Text(_store?.name ?? l10n.t('stores')),
         actions: <Widget>[
+          IconButton(
+            tooltip: l10n.t('message_store'),
+            icon: const Icon(LucideIcons.messageCircle),
+            onPressed: () =>
+                openConversationWith(context, ref, storeSlug: widget.slug),
+          ),
           IconButton(
             tooltip: l10n.t('your_bag'),
             icon: const Icon(LucideIcons.shoppingBag),

@@ -1,11 +1,12 @@
 from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy import select, func
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 from app.database import get_db
 from app.deps import require_seller, get_current_user, client_ip
 from app.errors import AppError
 from app.helpers import paged, paginate_params, product_out, audit, slugify, abs_url, parse_dt
-from app.models import User, Product, ProductVariant, ProductMedia, Order, Payout, InventoryMovement, SellerProfile, Coupon, Review
+from app.models import User, Product, ProductVariant, ProductMedia, Order, OrderItem, Payout, InventoryMovement, SellerProfile, Coupon, Review
 from app.schemas import ProductIn, ProductPatch, OrderStatusIn, SellerStoreIn, SellerPromotionIn
 from app.services import validate_transition, restore_stock, normalize_order_status_filter
 from app.home_cache import invalidate_home_cache
@@ -156,6 +157,39 @@ def patch_product(product_id: int, body: ProductPatch, request: Request, user: U
     db.commit()
     p = db.scalar(select(Product).options(selectinload(Product.variants), selectinload(Product.media), selectinload(Product.seller)).where(Product.id == p.id))
     return product_out(p, db)
+
+
+
+@router.delete("/api/v1/seller/products/{product_id}")
+def delete_product(product_id: int, request: Request, db: Session = Depends(get_db), user: User = Depends(require_seller)):
+    sp = seller_profile(user)
+    p = db.scalar(select(Product).where(Product.id == product_id, Product.seller_id == sp.id))
+    if not p:
+        raise AppError(404, "product_not_found", "Product not found")
+    has_orders = db.scalar(select(func.count(OrderItem.id)).where(OrderItem.product_id == p.id)) or 0
+    if has_orders:
+        p.status = "suspended"
+        for v in p.variants:
+            v.is_active = False
+        audit(db, user.id, "seller.product_archived", "product", p.id, {"reason": "has_orders"}, client_ip(request))
+        db.commit()
+        return {"ok": True, "archived": True}
+    try:
+        for m in list(p.media):
+            db.delete(m)
+        for v in list(p.variants):
+            db.delete(v)
+        db.flush()
+        db.delete(p)
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        p = db.get(Product, product_id)
+        p.status = "suspended"
+        db.commit()
+        return {"ok": True, "archived": True}
+    audit(db, user.id, "seller.product_deleted", "product", product_id, {}, client_ip(request))
+    return {"ok": True, "deleted": True}
 
 
 @router.get("/api/v1/seller/orders")

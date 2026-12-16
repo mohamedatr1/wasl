@@ -524,7 +524,6 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                             color: VColors.ink),
                       ),
                     ),
-
                   ],
                 ),
               ],

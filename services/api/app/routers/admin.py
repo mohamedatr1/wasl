@@ -8,10 +8,9 @@ from app.deps import require_roles, get_current_user, client_ip
 from app.errors import AppError
 from app.helpers import paged, paginate_params, user_out, product_out, audit, slugify, parse_dt
 from app.models import User, SellerProfile, Product, Category, Brand, Banner, Collection, CollectionItem, Coupon, AuditLog, Order, Review, DeliveryZone, PlatformSetting, Refund, Payment, ShipmentEvent
-from app.schemas import CategoryIn, BrandIn, BrandPatchIn, BannerIn, CollectionIn, PromotionIn, SellerStatusIn, ProductModerateIn, UserPatchIn, ReviewModerateIn
+from app.schemas import CategoryIn, BrandIn, BrandPatchIn, BannerIn, CollectionIn, PromotionIn, SellerStatusIn, ProductModerateIn, UserPatchIn, ReviewModerateIn, SellerAdminPatchIn
 from app.services import get_effective_settings, apply_review_status, normalize_order_status_filter, validate_transition
 from app.home_cache import invalidate_home_cache
-
 router = APIRouter(tags=["admin"])
 admin_dep = require_roles("admin", "super_admin")
 
@@ -107,12 +106,16 @@ def patch_seller(sid: int, body: SellerStatusIn, request: Request, user: User = 
     s = db.get(SellerProfile, sid)
     if not s:
         raise AppError(404, "seller_not_found", "Seller not found")
-    if body.status not in ("pending", "approved", "suspended"):
+    data = body.model_dump(exclude_unset=True)
+    if "status" in data and data["status"] not in ("pending", "approved", "suspended"):
         raise AppError(422, "validation_error", "Invalid seller status")
-    s.status = body.status
-    audit(db, user.id, "admin.seller_status", "seller", s.id, {"status": body.status}, client_ip(request))
+    for k, v in data.items():
+        if hasattr(s, k):
+            setattr(s, k, v)
+    audit(db, user.id, "admin.seller_status", "seller", s.id, {"fields": sorted(data.keys())}, client_ip(request))
     db.commit(); db.refresh(s)
-    return {"id": s.id, "status": s.status, "slug": s.slug}
+    from app.routers.seller import store_out as _seller_store_out
+    return _seller_store_out(s, base_url=str(request.base_url))
 
 
 @router.post("/api/v1/admin/sellers/{sid}/approve")

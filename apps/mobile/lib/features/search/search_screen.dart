@@ -3,6 +3,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
 import '../../core/errors/api_error.dart';
@@ -418,6 +419,19 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         }
         return ProductCard(
           product: _items[index],
+          onTap: () {
+            final Product tapped = _items[index];
+            final String q = _controller.text.trim();
+            if (q.isNotEmpty) {
+              unawaited(ref
+                  .read(apiClientProvider)
+                  .post('/search/events/click', data: <String, dynamic>{
+                'product_id': tapped.id,
+                'query': q,
+              }).catchError((Object _) => null));
+            }
+            context.push('/product/${tapped.routeId}');
+          },
           showCompareToggle: true,
           onCompareToggle: () async {
             final Product p = _items[index];

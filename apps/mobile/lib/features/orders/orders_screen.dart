@@ -11,6 +11,7 @@ import '../../core/models/market_models.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/common_widgets.dart';
+import '../messages/messages_screen.dart';
 
 class OrdersScreen extends ConsumerWidget {
   const OrdersScreen({super.key});
@@ -241,6 +242,8 @@ class OrderDetailScreen extends ConsumerWidget {
                   ),
                   child: Text(
                     orderStatusLabel(l10n, order.status),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: orderStatusColor(order.status),
                       fontWeight: FontWeight.w800,
@@ -249,35 +252,45 @@ class OrderDetailScreen extends ConsumerWidget {
                 ),
                 if (order.paymentStatus.isNotEmpty) ...<Widget>[
                   const SizedBox(width: 8),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                    decoration: BoxDecoration(
-                      color: AppColors.imageBackground,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: AppColors.border),
-                    ),
-                    child: Text(
-                      () {
-                        final String key = 'pay_status_${order.paymentStatus}';
-                        final String label = l10n.t(key);
-                        return label == key ? order.paymentStatus : label;
-                      }(),
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        height: 1.3,
-                        color: AppColors.charcoal,
+                  Flexible(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: AppColors.imageBackground,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: Text(
+                        () {
+                          final String key =
+                              'pay_status_${order.paymentStatus}';
+                          final String label = l10n.t(key);
+                          return label == key ? order.paymentStatus : label;
+                        }(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          height: 1.3,
+                          color: AppColors.charcoal,
+                        ),
                       ),
                     ),
                   ),
                 ],
-                const Spacer(),
-                Text(
-                  l10n.t('ordered_on', <String, String>{
-                    'date': formatDate(order.createdAt, l10n.languageCode),
-                  }),
-                  style: const TextStyle(color: AppColors.muted),
+                const SizedBox(width: 12),
+                Flexible(
+                  child: Text(
+                    l10n.t('ordered_on', <String, String>{
+                      'date': formatDate(order.createdAt, l10n.languageCode),
+                    }),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.end,
+                    style: const TextStyle(color: AppColors.muted),
+                  ),
                 ),
               ],
             ),
@@ -427,6 +440,20 @@ class OrderDetailScreen extends ConsumerWidget {
             const SizedBox(height: 24),
             Row(
               children: <Widget>[
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => openConversationWith(context, ref,
+                        sellerId:
+                            order.sellerId.isNotEmpty ? order.sellerId : null,
+                        storeSlug: order.sellerSlug.isNotEmpty
+                            ? order.sellerSlug
+                            : null,
+                        orderId: order.id),
+                    icon: const Icon(LucideIcons.messageCircle, size: 18),
+                    label: Text(l10n.t('message_seller')),
+                  ),
+                ),
+                const SizedBox(width: 10),
                 if (order.canCancel)
                   Expanded(
                     child: OutlinedButton.icon(

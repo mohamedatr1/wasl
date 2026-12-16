@@ -499,30 +499,27 @@ export function ProductForm({
         <p className="mt-1 mb-3 text-sm text-ink-soft">
           Paste one image link per line. Use permanent, publicly reachable image links — previews appear below.
         </p>
-        <label htmlFor="images" className={labelCls}>
-          Image links
-        </label>
-        <textarea
-          id="images"
-          rows={4}
-          value={imageText}
-          onChange={(e) => setImageText(e.target.value)}
-          className={`${inputCls} autogrow`}
-          placeholder={"https://…/photo-1.jpg\nhttps://…/photo-2.jpg"}
-        />
-        {imageUrls.length > 0 ? (
-          <div className="mt-3 flex flex-wrap gap-2" aria-label="Image previews">
-            {imageUrls.map((url, i) => (
-              <MediaImg
-                key={`${url}-${i}`}
-                src={url}
-                alt={`Product photo ${i + 1}`}
-                fallbackLabel={values.title_en || "Photo"}
-                className="h-20 w-28 rounded-lg border border-line object-cover text-xs"
+        <label className={labelCls}>Photos</label>
+        <div className="space-y-2">
+          {imageUrls.map((url, i) => (
+            <div key={i} className="flex items-center gap-2">
+              <MediaImg src={url} alt={`Product photo ${i + 1}`} fallbackLabel={values.title_en || "Photo"} className="h-12 w-16 shrink-0 rounded-lg border border-line object-cover text-xs" />
+              <input
+                value={url}
+                aria-label={`Photo ${i + 1} link`}
+                onChange={(e) => { const next = [...imageUrls]; next[i] = e.target.value; setImageText(next.join("\n")); }}
+                className={inputCls}
+                placeholder="https://…/photo.jpg"
               />
-            ))}
-          </div>
-        ) : null}
+              <button type="button" className={btnSmall} disabled={i === 0} aria-label="Move photo up" onClick={() => { const next = [...imageUrls]; const t = next[i - 1]; next[i - 1] = next[i]; next[i] = t; setImageText(next.join("\n")); }}>Up</button>
+              <button type="button" className={btnSmall} disabled={i === imageUrls.length - 1} aria-label="Move photo down" onClick={() => { const next = [...imageUrls]; const t = next[i + 1]; next[i + 1] = next[i]; next[i] = t; setImageText(next.join("\n")); }}>Down</button>
+              <button type="button" className={btnSmall} aria-label="Remove photo" onClick={() => setImageText(imageUrls.filter((_, j) => j !== i).join("\n"))}>Remove</button>
+              {i === 0 ? <span className="shrink-0 rounded-full bg-forest-soft px-2 py-0.5 text-[10px] font-bold tracking-wide text-forest uppercase">Cover</span> : null}
+            </div>
+          ))}
+          <button type="button" className={btnGhost} onClick={() => setImageText([...imageUrls, ""].join("\n"))}>+ Add photo</button>
+          <p className="text-xs text-ink-soft">Order matters: the first photo is the cover. Buyers see all photos as a swipeable gallery. Use permanent, publicly reachable image links.</p>
+        </div>
       </Card>
 
       <Card className="p-5">

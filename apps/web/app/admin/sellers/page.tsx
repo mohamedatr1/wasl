@@ -18,7 +18,10 @@ import {
   Spinner,
   StatusBadge,
   TableSkeleton,
+  btnPrimary,
   btnSmall,
+  inputCls,
+  labelCls,
   tableCls,
   tableScrollCls,
 } from "@/components/ui";
@@ -38,6 +41,9 @@ function AdminSellersInner() {
   const [actionError, setActionError] = useState<ApiError | null>(null);
   const [pending, setPending] = useState<{ seller: AnyRecord; action: "approve" | "suspend" } | null>(null);
   const [selected, setSelected] = useState<AnyRecord | null>(null);
+  const [editForm, setEditForm] = useState({ store_name: "", wilaya: "", logo_url: "", cover_url: "", description_en: "" });
+  const [editBusy, setEditBusy] = useState(false);
+  const [editMsg, setEditMsg] = useState<string | null>(null);
   const limit = 20;
 
   const { data, loading, error, reload } = useAsync(async () => {
@@ -65,6 +71,18 @@ function AdminSellersInner() {
   }, [openId, data]);
 
   const selectedId = selected ? idOf(selected) : "";
+
+  useEffect(() => {
+    if (!selected) return;
+    setEditMsg(null);
+    setEditForm({
+      store_name: storeName(selected),
+      wilaya: pickStr(selected, ["wilaya"]) || "",
+      logo_url: pickStr(selected, ["logo_url"]) || "",
+      cover_url: pickStr(selected, ["cover_url"]) || "",
+      description_en: localized(selected, "description") || "",
+    });
+  }, [selected]);
   const sellerProducts = useAsync(async () => {
     if (!selectedId) return [] as AnyRecord[];
     const matches: AnyRecord[] = [];
@@ -268,6 +286,58 @@ function AdminSellersInner() {
                     {busyId === selectedId ? <Spinner label="" /> : "Suspend"}
                   </button>
                 )}
+              </div>
+            </section>
+
+            <section className="border-t border-line pt-4">
+              <h3 className="text-sm font-bold text-ink">Edit store profile</h3>
+              <p className="mt-0.5 text-xs text-ink-soft">Name, location, logo, cover and description shown to customers.</p>
+              <div className="mt-3 space-y-3">
+                <div>
+                  <label htmlFor="seller-edit-name" className={labelCls}>Store name</label>
+                  <input id="seller-edit-name" value={editForm.store_name} onChange={(e) => setEditForm((f) => ({ ...f, store_name: e.target.value }))} className={inputCls} />
+                </div>
+                <div>
+                  <label htmlFor="seller-edit-wilaya" className={labelCls}>Wilaya</label>
+                  <input id="seller-edit-wilaya" value={editForm.wilaya} onChange={(e) => setEditForm((f) => ({ ...f, wilaya: e.target.value }))} className={inputCls} />
+                </div>
+                <div>
+                  <label htmlFor="seller-edit-logo" className={labelCls}>Logo URL</label>
+                  <input id="seller-edit-logo" value={editForm.logo_url} onChange={(e) => setEditForm((f) => ({ ...f, logo_url: e.target.value }))} className={inputCls} placeholder="https://…/logo.png" />
+                </div>
+                <div>
+                  <label htmlFor="seller-edit-cover" className={labelCls}>Cover URL</label>
+                  <input id="seller-edit-cover" value={editForm.cover_url} onChange={(e) => setEditForm((f) => ({ ...f, cover_url: e.target.value }))} className={inputCls} placeholder="https://…/cover.jpg" />
+                </div>
+                <div>
+                  <label htmlFor="seller-edit-desc" className={labelCls}>Description (English)</label>
+                  <textarea id="seller-edit-desc" rows={3} value={editForm.description_en} onChange={(e) => setEditForm((f) => ({ ...f, description_en: e.target.value }))} className={`${inputCls} autogrow`} />
+                </div>
+                <div className="flex items-center gap-3">
+                  <button type="button" className={btnPrimary} disabled={editBusy || !selectedId} onClick={async () => {
+                    setEditBusy(true);
+                    setEditMsg(null);
+                    try {
+                      const prevDesc = (selected?.description && typeof selected.description === "object") ? (selected.description as AnyRecord) : {};
+                      await api.patch(`/admin/sellers/${selectedId}`, {
+                        store_name: editForm.store_name,
+                        wilaya: editForm.wilaya,
+                        logo_url: editForm.logo_url || null,
+                        cover_url: editForm.cover_url || null,
+                        description: { ...prevDesc, en: editForm.description_en },
+                      });
+                      setEditMsg("Saved.");
+                      reload();
+                    } catch (e) {
+                      setEditMsg(e instanceof ApiError ? e.message : "Save failed");
+                    } finally {
+                      setEditBusy(false);
+                    }
+                  }}>
+                    {editBusy ? "Saving…" : "Save store profile"}
+                  </button>
+                  {editMsg ? <span className="text-sm text-ink-soft" role="status">{editMsg}</span> : null}
+                </div>
               </div>
             </section>
 

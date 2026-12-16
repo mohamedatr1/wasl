@@ -18,6 +18,19 @@ class CatalogRepository {
   CatalogRepository(this._api);
   final ApiClient _api;
 
+  Future<void> trackSearchClick(String productId, String query) async {
+    final int? pid = int.tryParse(productId);
+    if (pid == null || query.trim().isEmpty) return;
+    try {
+      await _api.post('/search/events/click', data: <String, dynamic>{
+        'product_id': pid,
+        'query': query.trim(),
+      });
+    } catch (_) {
+      // Best-effort analytics; never block navigation.
+    }
+  }
+
   Future<HomeData> getHome() async =>
       HomeData.fromJson(await _api.get('/home'));
 
@@ -116,6 +129,20 @@ class AuthRepository {
   Future<AppUser> me() async =>
       AppUser.fromJson(_m(await _api.get('/auth/me')));
 
+  Future<AppUser> updateMe({
+    String? fullName,
+    String? phone,
+    String? locale,
+    String? avatarUrl,
+  }) async {
+    final Map<String, dynamic> data = <String, dynamic>{};
+    if (fullName != null) data['full_name'] = fullName;
+    if (phone != null) data['phone'] = phone;
+    if (locale != null) data['locale'] = locale;
+    if (avatarUrl != null) data['avatar_url'] = avatarUrl;
+    return AppUser.fromJson(_m(await _api.patch('/auth/me', data: data)));
+  }
+
   Future<AuthTokens> login(String email, String password) async {
     final dynamic body = await _api.post('/auth/login', data: <String, dynamic>{
       'email': email.trim(),
@@ -155,6 +182,60 @@ class AuthRepository {
       'token': token.trim(),
       'new_password': newPassword,
     });
+  }
+}
+
+class MessagesRepository {
+  MessagesRepository(this._api);
+  final ApiClient _api;
+
+  Future<List<Conversation>> listConversations() async {
+    final dynamic body = await _api.get('/conversations');
+    final List<dynamic> items = body is Map
+        ? ((body['items'] as List<dynamic>?) ?? <dynamic>[])
+        : (body as List<dynamic>? ?? <dynamic>[]);
+    return items
+        .map((dynamic e) =>
+            e is Map ? Conversation.fromJson(_m(e)) : const Conversation())
+        .toList();
+  }
+
+  Future<ConversationDetail> getConversation(String id) async =>
+      ConversationDetail.fromJson(_m(await _api.get('/conversations/$id')));
+
+  Future<Conversation> startConversation({
+    String? sellerId,
+    String? storeSlug,
+    String? orderId,
+    String? message,
+  }) async {
+    final Map<String, dynamic> data = <String, dynamic>{};
+    if (sellerId != null && sellerId.isNotEmpty) {
+      final int? sid = int.tryParse(sellerId);
+      if (sid != null) data['seller_id'] = sid;
+    }
+    if (storeSlug != null && storeSlug.isNotEmpty)
+      data['store_slug'] = storeSlug;
+    if (orderId != null && orderId.isNotEmpty) {
+      final int? oid = int.tryParse(orderId);
+      if (oid != null) data['order_id'] = oid;
+    }
+    if (message != null && message.isNotEmpty) data['body'] = message;
+    final dynamic body = await _api.post('/conversations', data: data);
+    final dynamic conv = body is Map ? body['conversation'] : body;
+    return conv is Map ? Conversation.fromJson(_m(conv)) : const Conversation();
+  }
+
+  Future<ChatMessage> sendMessage(String conversationId, String body) async =>
+      ChatMessage.fromJson(_m(await _api.post(
+          '/conversations/$conversationId/messages',
+          data: <String, dynamic>{
+            'body': body,
+          })));
+
+  Future<void> markRead(String conversationId) async {
+    await _api
+        .post('/conversations/$conversationId/read', data: <String, dynamic>{});
   }
 }
 

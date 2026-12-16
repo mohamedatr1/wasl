@@ -634,9 +634,6 @@ class SectionHeader extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
-              Expanded(
-                child: Container(height: 1, color: VColors.border),
-              ),
               if (actionLabel != null) ...<Widget>[
                 const SizedBox(width: 8),
                 TextButton(

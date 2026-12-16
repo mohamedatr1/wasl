@@ -12,6 +12,7 @@ import {
   LayoutGrid,
   LogOut,
   Menu,
+  MessageCircle,
   Package,
   PanelLeft,
   Plus,
@@ -66,6 +67,7 @@ const sellerSections: NavSection[] = [
     label: "Sales",
     items: [
       { href: "/seller/orders", label: "Orders", icon: ShoppingCart },
+      { href: "/seller/messages", label: "Messages", icon: MessageCircle },
       { href: "/seller/reviews", label: "Reviews", icon: Star },
     ],
   },
@@ -105,6 +107,7 @@ const adminSections: NavSection[] = [
     items: [
       { href: "/admin/orders", label: "Orders & shipments", icon: ShoppingCart },
       { href: "/admin/refunds", label: "Refunds & returns", icon: RotateCcw },
+      { href: "/admin/messages", label: "Messages", icon: MessageCircle },
       { href: "/admin/reviews", label: "Review moderation", icon: Star },
     ],
   },

@@ -23,10 +23,7 @@ export default function AdminOverviewPage() {
   const orders = useAsync(
     async () =>
       toPage<AnyRecord>(
-        await firstSuccess([
-          () => api.get<unknown>(`/admin/orders${qs({ page: 1, limit: 8 })}`),
-          () => api.get<unknown>(`/orders${qs({ page: 1, limit: 8 })}`),
-        ]),
+        await api.get<unknown>(`/admin/orders${qs({ page: 1, limit: 8 })}`),
         1,
         8,
       ),
