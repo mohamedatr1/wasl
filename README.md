@@ -17,8 +17,6 @@ This repository contains, as of this delivery:
 | Brand identity | `assets/brand/`, `docs/BRAND_IDENTITY.md` | Logo, icon, tokens |
 | Documentation | `docs/` | Architecture, API, security, deployment, demo guide… |
 
-> No Docker anywhere in this project. Local PostgreSQL 16 runs directly on
-> the host (cluster `F:\market-app\.pgdata`, port `5433`, database `vorio`).
 
 ## Quick start (demo data)
 
